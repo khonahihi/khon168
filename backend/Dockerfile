@@ -18,11 +18,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Cài đặt thư viện Python (dùng prebuilt manylinux_aarch64 wheels)
-COPY requirements.txt .
+COPY backend/requirements.txt .
 RUN pip install --no-cache-dir --default-timeout=100 -r requirements.txt
 
-# Sao chép mã nguồn backend (thư mục ../images được mount read-only qua Docker Compose)
-COPY . .
+# Sao chép mã nguồn backend và thư mục ảnh template KHON168
+COPY backend/ .
+COPY images/ /app/images/
 
 RUN mkdir -p /tmp/khon168-generated
 
