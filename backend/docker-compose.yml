@@ -1,0 +1,30 @@
+services:
+  photobooth-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: khon168-photobooth-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - PORT=8787
+      - TEMPLATE_DIR=/app/images
+      - DATA_DIR=/tmp/khon168-generated
+    ports:
+      # Khuyến nghị chỉ mở trên localhost (127.0.0.1) khi dùng Nginx/Cloudflare Tunnel phía trước
+      - "127.0.0.1:8787:8787"
+    volumes:
+      # Mount thư mục images/ của KHON168 ở chế độ chỉ đọc (read-only)
+      - ../images:/app/images:ro
+      # Thư mục lưu ảnh tạm khi dùng IMAGE_STORE=file
+      - khon168_temp_images:/tmp/khon168-generated
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  khon168_temp_images:
