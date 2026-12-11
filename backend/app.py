@@ -309,17 +309,21 @@ def _capture_response(
     filename: str | None = None,
     extra: dict | None = None,
 ) -> JSONResponse:
-    """Định dạng JSON response tương thích với cả client Locket/Chunn và KHON168 API."""
+    """Định dạng JSON response thống nhất cho KHON168 client và tương thích Locket/Shadowrocket."""
     result_obj = {
         "status": 200,
         "imageUrl": image_url,
         "outputUrl": image_url,
         "url": image_url,
+        "khon_shot_index": shot_index,
+        "khon_total_shots": total_shots,
+        "khon_capture_complete": complete,
         "chunn_shot_index": shot_index,
         "chunn_total_shots": total_shots,
         "chunn_capture_complete": complete,
     }
     if capture_id:
+        result_obj["khon_capture_id"] = capture_id
         result_obj["chunn_capture_id"] = capture_id
 
     body: dict = {
@@ -407,6 +411,7 @@ async def list_presets(request: Request):
 
 
 @app.api_route("/images/{name}", methods=["GET", "HEAD"])
+@app.api_route("/pb-result/{name}", methods=["GET", "HEAD"])
 async def get_image(name: str, request: Request):
     """Phục vụ ảnh kết quả tạm thời trước khi hết hạn TTL."""
     trace = hashlib.sha256(name.encode()).hexdigest()[:16]
@@ -780,7 +785,8 @@ async def locket_generate_filtered_image(request: Request):
         payload = raw_body.get("data") if isinstance(raw_body.get("data"), dict) else raw_body
 
         preset_id = (
-            request.headers.get("x-chunn-filter-id")
+            request.headers.get("x-khon-filter-id")
+            or request.headers.get("x-chunn-filter-id")
             or payload.get("filter_id")
             or payload.get("filterId")
             or payload.get("presetId")
@@ -792,12 +798,19 @@ async def locket_generate_filtered_image(request: Request):
             raise ApiError(400, "invalid_input", "Thiếu filter_id/presetId.")
         preset_id = preset_id.strip()
 
-        request_id = request.headers.get("x-chunn-request-id", "").strip()
+        request_id = (
+            request.headers.get("x-khon-request-id", "").strip()
+            or request.headers.get("x-chunn-request-id", "").strip()
+        )
         capture_id = (
-            request.headers.get("x-chunn-capture-id", "").strip()
+            request.headers.get("x-khon-capture-id", "").strip()
+            or request.headers.get("x-chunn-capture-id", "").strip()
             or (payload.get("captureId") if isinstance(payload.get("captureId"), str) else "").strip()
         )
-        raw_shot_idx = request.headers.get("x-chunn-shot-index", "").strip()
+        raw_shot_idx = (
+            request.headers.get("x-khon-shot-index", "").strip()
+            or request.headers.get("x-chunn-shot-index", "").strip()
+        )
 
         # 1. Phân hệ DigiCam / Bộ lọc cục bộ
         if preset_id in filters.LOCAL_FILTERS:

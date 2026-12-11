@@ -3,18 +3,16 @@
  *
  * Vai trò:
  * 1. Xác thực yêu cầu từ client/Shadowrocket (APP_ACCESS_TOKEN).
- * 2. Kiểm tra hợp lệ cơ bản, giới hạn kích thước body và điều phối tới VPS xử lý ảnh.
- * 3. Ký xác thực Worker-to-VPS bằng X-Worker-Secret + HMAC-SHA256 (chống replay attack).
- * 4. Viết lại outputUrl về domain của Worker Gateway để ẩn hoàn toàn IP/domain VPS.
- * 5. (Tùy chọn) Đọc ảnh tạm /images/{name} trực tiếp từ Cloudflare R2 nếu có binding IMAGES_BUCKET.
+ * 2. Giảm tải VPS bằng Edge Cache (caches.default) cho /v1/camera/config, /v1/camera/catalog, /v1/presets.
+ * 3. Phục vụ ảnh tạm /images/{name} và /pb-result/{name} trực tiếp từ R2 (nếu gắn IMAGES_BUCKET) kèm Edge Cache.
+ * 4. Điều phối xử lý ảnh tới VPS, ký xác thực Worker-to-VPS bằng X-Worker-Secret + HMAC-SHA256.
+ * 5. Chuyển tiếp đầy đủ header chuẩn X-Khon-* (và tương thích X-Chunn-*), viết lại outputUrl về Gateway.
  */
 
 const MAX_BODY_BYTES = 64 * 1024;
 const SAFE_IMAGE_NAME = /^[a-f0-9]{48}\.(?:png|jpg|webp)$/;
+const CACHEABLE_GET_ROUTES = new Set(["/v1/camera/config", "/v1/camera/catalog", "/v1/presets"]);
 
-/**
- * So sánh chuỗi theo thời gian hằng (constant-time) để chống timing attack.
- */
 function timingSafeEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string") return false;
   const enc = new TextEncoder();
@@ -22,23 +20,15 @@ function timingSafeEqual(a, b) {
   const bufB = enc.encode(b);
   if (bufA.length !== bufB.length) return false;
   let diff = 0;
-  for (let i = 0; i < bufA.length; i++) {
-    diff |= bufA[i] ^ bufB[i];
-  }
+  for (let i = 0; i < bufA.length; i++) diff |= bufA[i] ^ bufB[i];
   return diff === 0;
 }
 
-/**
- * Tính mã băm SHA-256 dạng hex chữ thường.
- */
 async function sha256Hex(buffer) {
   const hash = await crypto.subtle.digest("SHA-256", buffer);
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/**
- * Tạo chữ ký HMAC-SHA256 cho request từ Worker gửi tới VPS.
- */
 async function signHmacSha256(secret, message) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
@@ -52,9 +42,6 @@ async function signHmacSha256(secret, message) {
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/**
- * Trả về phản hồi JSON lỗi chuẩn kèm header bảo mật.
- */
 function jsonError(status, code, message) {
   return new Response(JSON.stringify({ error: { code, message } }), {
     status,
@@ -67,9 +54,6 @@ function jsonError(status, code, message) {
   });
 }
 
-/**
- * Xác thực token của client gửi lên API Gateway.
- */
 function verifyClientAuth(request, env) {
   const expectedToken = (env.APP_ACCESS_TOKEN || "").trim();
   if (!expectedToken) return true;
@@ -85,23 +69,37 @@ function verifyClientAuth(request, env) {
   return false;
 }
 
-/**
- * Chuyển tiếp request đã xác thực từ Worker sang VPS kèm chữ ký bảo mật.
- */
-async function forwardToVps(request, env, pathWithQuery, bodyBuffer) {
+function edgeCache() {
+  return typeof caches !== "undefined" && caches.default ? caches.default : null;
+}
+
+async function forwardToVps(request, env, pathWithQuery, bodyBuffer, ctx) {
   const vpsOrigin = (env.VPS_ORIGIN || "").trim().replace(/\/+$/, "");
   if (!vpsOrigin) {
     return jsonError(503, "gateway_not_configured", "Chưa cấu hình VPS_ORIGIN trên Worker.");
   }
 
-  const targetUrl = `${vpsOrigin}${pathWithQuery}`;
   const pathOnly = pathWithQuery.split("?")[0];
-  const headers = new Headers();
+  const canEdgeCache = request.method === "GET" && CACHEABLE_GET_ROUTES.has(pathOnly);
+  const cache = canEdgeCache ? edgeCache() : null;
+  const cacheKey = cache ? new Request(request.url, { method: "GET" }) : null;
+  if (cache && cacheKey) {
+    const cached = await cache.match(cacheKey);
+    if (cached) return cached;
+  }
 
+  const targetUrl = `${vpsOrigin}${pathWithQuery}`;
+  const headers = new Headers();
   const contentType = request.headers.get("Content-Type");
   if (contentType) headers.set("Content-Type", contentType);
+
   const forwardHeaders = [
     "Authorization",
+    "X-Khon-Request-Id",
+    "X-Khon-Capture-Id",
+    "X-Khon-Shot-Index",
+    "X-Khon-Filter-Id",
+    "X-Khon-Prompt",
     "X-Chunn-Request-Id",
     "X-Chunn-Capture-Id",
     "X-Chunn-Shot-Index",
@@ -153,27 +151,32 @@ async function forwardToVps(request, env, pathWithQuery, bodyBuffer) {
     } catch {
       return jsonError(502, "invalid_vps_response", "Phản hồi JSON từ VPS không hợp lệ.");
     }
-    const gatewayOrigin = new URL(request.url).origin;
 
-    // Viết lại URL ảnh trả về để client luôn đi qua Worker Gateway
+    const gatewayOrigin = new URL(request.url).origin;
     if (data && typeof data.filename === "string") {
       const publicImageUrl = `${gatewayOrigin}/images/${data.filename}`;
       data.outputUrl = publicImageUrl;
       if (data.result && typeof data.result === "object") {
         data.result.imageUrl = publicImageUrl;
         data.result.outputUrl = publicImageUrl;
+        data.result.url = publicImageUrl;
       }
     }
 
-    return new Response(JSON.stringify(data), {
+    const resp = new Response(JSON.stringify(data), {
       status: vpsResponse.status,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": "no-store",
+        "Cache-Control": canEdgeCache && vpsResponse.status === 200 ? "public, max-age=300" : "no-store",
         "X-Content-Type-Options": "nosniff",
         "Access-Control-Allow-Origin": "*",
       },
     });
+    if (cache && cacheKey && vpsResponse.status === 200) {
+      const putTask = cache.put(cacheKey, resp.clone());
+      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(putTask);
+    }
+    return resp;
   }
 
   const respHeaders = new Headers(vpsResponse.headers);
@@ -186,69 +189,79 @@ async function forwardToVps(request, env, pathWithQuery, bodyBuffer) {
   });
 }
 
-/**
- * Phục vụ ảnh tạm /images/{name}: ưu tiên đọc trực tiếp từ R2 nếu có binding, ngược lại proxy qua VPS.
- */
-async function handleGetImage(request, env, filename) {
+async function handleGetImage(request, env, filename, ctx) {
   if (!SAFE_IMAGE_NAME.test(filename)) {
     return jsonError(400, "invalid_image_name", "Tên file ảnh không hợp lệ.");
   }
 
   if (env.IMAGES_BUCKET) {
+    const cache = request.method === "GET" ? edgeCache() : null;
+    const cacheKey = cache ? new Request(request.url, { method: "GET" }) : null;
+    if (cache && cacheKey) {
+      const cached = await cache.match(cacheKey);
+      if (cached) return cached;
+    }
+
     const key = `generated/${filename}`;
     const obj = await env.IMAGES_BUCKET.get(key);
     if (!obj) {
       return jsonError(404, "image_not_found", "Ảnh không tồn tại hoặc đã hết hạn.");
     }
+    const nowSec = Math.floor(Date.now() / 1000);
     const expiresAt = Number(obj.customMetadata?.["expires-at"] || "0");
-    if (expiresAt > 0 && expiresAt <= Math.floor(Date.now() / 1000)) {
+    if (expiresAt > 0 && expiresAt <= nowSec) {
       await env.IMAGES_BUCKET.delete(key);
       return jsonError(404, "image_expired", "Ảnh tạm đã hết hạn TTL.");
     }
-    return new Response(request.method === "HEAD" ? null : obj.body, {
+    const maxAge = expiresAt > nowSec ? Math.min(300, expiresAt - nowSec) : 300;
+    const resp = new Response(request.method === "HEAD" ? null : obj.body, {
       status: 200,
       headers: {
         "Content-Type": obj.httpMetadata?.contentType || "image/png",
-        "Cache-Control": "no-store",
+        "Cache-Control": `public, max-age=${maxAge}, immutable`,
         "X-Content-Type-Options": "nosniff",
         "Content-Length": String(obj.size),
+        "Access-Control-Allow-Origin": "*",
       },
     });
+    if (cache && cacheKey) {
+      const putTask = cache.put(cacheKey, resp.clone());
+      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(putTask);
+    }
+    return resp;
   }
 
-  return forwardToVps(request, env, `/images/${filename}`, null);
+  return forwardToVps(request, env, `/images/${filename}`, null, ctx);
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // Hỗ trợ CORS preflight
     if (request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
         headers: {
           "Access-Control-Allow-Origin": "*",
           "Access-Control-Allow-Methods": "GET, POST, HEAD, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Khon-Token, X-Chunn-Request-Id, X-Chunn-Capture-Id, X-Chunn-Shot-Index, X-Chunn-Filter-Id, X-Chunn-Prompt",
+          "Access-Control-Allow-Headers":
+            "Content-Type, Authorization, X-Khon-Token, X-Khon-Request-Id, X-Khon-Capture-Id, X-Khon-Shot-Index, X-Khon-Filter-Id, X-Khon-Prompt, X-Chunn-Request-Id, X-Chunn-Capture-Id, X-Chunn-Shot-Index, X-Chunn-Filter-Id, X-Chunn-Prompt",
           "Access-Control-Max-Age": "86400",
         },
       });
     }
 
-    // 1. Health check công khai của Gateway + kiểm tra kết nối VPS
     if (path === "/health" && request.method === "GET") {
-      return forwardToVps(request, env, "/health", null);
+      return forwardToVps(request, env, "/health", null, ctx);
     }
 
-    // 2. Truy xuất ảnh kết quả tạm qua capability URL (48-hex)
-    if (path.startsWith("/images/") && (request.method === "GET" || request.method === "HEAD")) {
-      const filename = path.slice("/images/".length);
-      return handleGetImage(request, env, filename);
+    if ((path.startsWith("/images/") || path.startsWith("/pb-result/")) && (request.method === "GET" || request.method === "HEAD")) {
+      const prefix = path.startsWith("/images/") ? "/images/" : "/pb-result/";
+      const filename = path.slice(prefix.length);
+      return handleGetImage(request, env, filename, ctx);
     }
 
-    // 3. Các endpoint API còn lại bắt buộc xác thực client token
     if (!verifyClientAuth(request, env)) {
       return jsonError(401, "unauthorized", "Token truy cập API Gateway không hợp lệ.");
     }
@@ -264,8 +277,7 @@ export default {
       "/v1/sessions",
       "/generateFilteredImage",
     ];
-    const isAllowed =
-      allowedRoutes.includes(path) || path.startsWith("/v1/sessions/");
+    const isAllowed = allowedRoutes.includes(path) || path.startsWith("/v1/sessions/");
     if (!isAllowed) {
       return jsonError(404, "not_found", "Endpoint không tồn tại trên API Gateway.");
     }
@@ -282,6 +294,6 @@ export default {
       }
     }
 
-    return forwardToVps(request, env, `${path}${url.search}`, bodyBuffer);
+    return forwardToVps(request, env, `${path}${url.search}`, bodyBuffer, ctx);
   },
 };

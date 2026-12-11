@@ -7,22 +7,24 @@ Tài liệu này hướng dẫn triển khai **KHON168 Camera & Photobooth Backe
 ## 1. Kiến trúc tổng thể
 
 ```text
-[Locket iOS / Shadowrocket]
-          │  (HTTPS + Bearer APP_ACCESS_TOKEN)
+[Locket iOS / Shadowrocket Scripts]
+  • js/forceGold.js (Remote Config: state=UPDATE, 171 filters)
+  • js/khonFilters.js (Client 2 pha $persistentStore, X-Khon-*)
+          │  (HTTPS + Bearer / X-Khon-Token)
           ▼
-[Cloudflare Worker — API Gateway]  (worker/src/index.js)
-          │  • Xác thực client token, giới hạn payload 64KB
-          │  • Ký X-Worker-Secret + X-Khon-Timestamp + X-Khon-Signature (HMAC-SHA256)
-          │  • Viết lại outputUrl về domain Gateway
+[Cloudflare Worker — API Gateway]  (https://gateway.khonahihi.workers.dev)
+  • Xác thực client token, giới hạn payload 64KB
+  • Edge Cache (5 phút) cho /v1/camera/config, /v1/camera/catalog, /v1/presets
+  • Phục vụ trực tiếp /images/{name} và /pb-result/{name} từ R2 + Edge Cache
+  • Ký X-Worker-Secret + X-Khon-Timestamp + X-Khon-Signature (HMAC-SHA256)
           ├──────────────────────────────────────┐
-          │ (Cloudflare Tunnel / HTTPS Origin)   │ (Tùy chọn: đọc /images/{name} từ R2)
+          │ (Cloudflare Tunnel / Render HTTPS)   │ (R2 Binding: IMAGES_BUCKET)
           ▼                                      ▼
-[Oracle Cloud ARM64 — Docker FastAPI]   [Cloudflare R2 Bucket]
-(127.0.0.1:8787, 1.75 CPU, 4 GB RAM)    (khon168-photobooth-temp)
+[Oracle Cloud ARM64 / Render FastAPI]   [Cloudflare R2 Bucket]
+(https://khon-ujrm.onrender.com)        (khon168-photobooth-temp)
   • core/camera_pipeline.py               • Metadata expires-at + Lifecycle Rule
-  • core/composition.py (Pillow + OpenCV)
-  • core/facecrop.py (YuNet ONNX)
-  • core/filters.py (DigiCam OpenCV/NumPy)
+  • core/effects.py & core/filters.py
+  • core/composition.py & core/facecrop.py
   • core/ai_providers.py (CF Workers AI / Gemini)
   • ../images/ (Mount read-only 290 ảnh)
 ```
@@ -151,7 +153,9 @@ Chạy trên máy cá nhân hoặc CI (không lưu secret trong git):
 ```bash
 cd worker
 npm install
-# Sửa VPS_ORIGIN trong wrangler.toml thành https://vps-photobooth.domain-cua-ban.com
+# Cấu hình tập trung trong config/endpoints.json và worker/wrangler.toml:
+#   VPS_ORIGIN = "https://khon-ujrm.onrender.com"
+#   GATEWAY_ORIGIN = "https://gateway.khonahihi.workers.dev"
 npx wrangler secret put APP_ACCESS_TOKEN
 npx wrangler secret put WORKER_SHARED_SECRET
 npx wrangler secret put VPS_HMAC_SECRET
@@ -161,7 +165,7 @@ npx wrangler deploy
 Kiểm tra Gateway:
 
 ```bash
-curl -s https://<worker-subdomain>.workers.dev/health
+curl -s https://gateway.khonahihi.workers.dev/health
 ```
 
 ---

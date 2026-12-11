@@ -5,7 +5,18 @@
 // Tác giả: @duyvinh09
 // Vui lòng khi chia sẽ hoặc lấy về, làm ơn để nguồn giúp mình. Mình cảm ơn
 // ============================================================
-var WORKER = "https://locket.dinhduyvinh.tech/generateFilteredImage";
+var KHON_DEFAULT_GATEWAY_URL = "https://gateway.khonahihi.workers.dev";
+var KHON_GATEWAY_URL = (function () {
+    try {
+        var stored = typeof $persistentStore !== "undefined" && $persistentStore && $persistentStore.read("khon_gateway_url");
+        if (stored && typeof stored === "string" && stored.trim()) {
+            return stored.trim().replace(/\/+$/, "");
+        }
+    } catch (e) {}
+    return KHON_DEFAULT_GATEWAY_URL;
+})();
+var GATEWAY_HOST = KHON_GATEWAY_URL.replace(/^https?:\/\//i, "").split("/")[0];
+var WORKER = KHON_GATEWAY_URL + "/generateFilteredImage";
 var NATIVE_API = /^https:\/\/(?:api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/(?:[^?#]*\/)?generateFilteredImage(?:\?|$)/i;
 var finished = false;
 
@@ -83,12 +94,17 @@ function getHeader(source, name) {
             String(result.error && result.error.message || "WORKER_HTTP_" + status));
         }
 
-        var imageUrl = result.result && result.result.data && result.result.data.output_url;
+        var imageUrl = result.outputUrl ||
+            (result.result && (result.result.outputUrl || result.result.imageUrl || result.result.url ||
+            (result.result.data && result.result.data.output_url)));
         if (typeof imageUrl !== "string") return respondError(502, "WORKER_OUTPUT_URL_MISSING");
         try {
             var parsed = new URL(imageUrl);
             if (parsed.protocol !== "https:") throw Error("NOT_HTTPS");
-            var allowedWorker = parsed.hostname === "locket.dinhduyvinh.tech" && /^\/locket-filters\/[0-9a-f-]{36}\.jpg$/.test(parsed.pathname);
+            var allowedWorker = parsed.hostname === GATEWAY_HOST && (
+                /^\/(?:images|pb-result)\/[a-f0-9]{48}\.(?:png|jpg|webp)$/.test(parsed.pathname) ||
+                /^\/locket-filters\/[0-9a-f-]{36}\.jpg$/.test(parsed.pathname)
+            );
             var allowedFirebase = parsed.hostname === "firebasestorage.googleapis.com" && parsed.pathname.indexOf("/v0/b/locket-filters/o/") === 0;
             if (!allowedWorker && !allowedFirebase) throw Error("OUTPUT_HOST_DENIED");
         } catch (e) { return respondError(502, "WORKER_OUTPUT_URL_INVALID"); }

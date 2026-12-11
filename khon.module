@@ -19,7 +19,7 @@ AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,UDP)),REJECT
 
 [URL Rewrite]
 # Chuyển hướng AI Filter sang server xử lý
-^https:\/\/api\.locketcamera\.com\/generateFilteredImage 'https://locket.dinhduyvinh.tech/generateFilteredImage' 307
+^https:\/\/api\.locketcamera\.com\/generateFilteredImage 'https://gateway.khonahihi.workers.dev/generateFilteredImage' 307
 
 # Chặn quảng cáo YouTube
 ^https?:\/\/[\w-]+\.googlevideo\.com\/(?!(dclk_video_ads|videoplayback\?)).+&oad _ reject-200
@@ -43,7 +43,7 @@ deleteHeader = type=http-request,pattern=^https:\/\/(api\.revenuecat\.com|fireba
 locket_rc = type=http-response,pattern=^https:\/\/firebaseremoteconfig\.googleapis\.com\/.+,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/forceGold.js,requires-body=true,max-size=-1,timeout=60
 
 # Xử lý chụp ảnh Photobooth / AI Filter
-locket_filters = type=http-request,pattern=^https:\/\/(api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/(?:[^?#]*\/)?generateFilteredImage(?:\?.*)?$,script-path=https://locket.dinhduyvinh.tech/js/Locket_Filters.js,requires-body=true,max-size=-1,timeout=120
+locket_filters = type=http-request,pattern=^https:\/\/(api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/(?:[^?#]*\/)?generateFilteredImage(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonFilters.js,requires-body=true,max-size=-1,timeout=120
 
 
 # ==========================================

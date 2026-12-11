@@ -3,8 +3,10 @@ main = "src/index.js"
 compatibility_date = "2025-02-01"
 
 [vars]
-# Địa chỉ HTTPS gốc của VPS xử lý ảnh (không có dấu / ở cuối)
-VPS_ORIGIN = "https://vps-photobooth.example.com"
+# Địa chỉ HTTPS gốc của Backend (Render) phía sau Gateway (không có dấu / ở cuối)
+VPS_ORIGIN = "https://khon-ujrm.onrender.com"
+# URL công khai của Cloudflare Worker Gateway
+GATEWAY_ORIGIN = "https://gateway.khonahihi.workers.dev"
 # Thời gian sống mặc định của ảnh kết quả (giây)
 IMAGE_TTL_SECONDS = "900"
 

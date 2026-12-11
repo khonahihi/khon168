@@ -134,6 +134,24 @@ class PhotoboothBackendTests(unittest.TestCase):
         self.assertEqual(img_resp.status_code, 200)
         self.assertEqual(img_resp.headers["content-type"], "image/png")
 
+        # Kiểm tra alias /pb-result/{filename} và header X-Khon-*
+        pb_resp = self.client.get(f"/pb-result/{body['filename']}")
+        self.assertEqual(pb_resp.status_code, 200)
+        khon_req = self.client.post(
+            "/generateFilteredImage",
+            headers={
+                "Content-Type": "application/json",
+                "X-Khon-Request-Id": "req_khon_1",
+                "X-Khon-Capture-Id": "cap_khon_1",
+                "X-Khon-Shot-Index": "1",
+                "X-Khon-Filter-Id": "pb_khung1_mona_lisa",
+            },
+            json={"data": {"filter_id": "pb_khung1_mona_lisa", "image_url": "https://cdn.locketcamera.com/shot1.png"}},
+        )
+        self.assertEqual(khon_req.status_code, 200)
+        self.assertEqual(khon_req.json()["result"]["khon_capture_id"], "cap_khon_1")
+        self.assertTrue(khon_req.json()["result"]["khon_capture_complete"])
+
     def test_multi_shot_capture_2_3_4_slots(self):
         """Chụp tuần tự 2, 3 và 4 ảnh cho các template tương ứng."""
         cases = [

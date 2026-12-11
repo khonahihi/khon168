@@ -197,6 +197,9 @@ test("Worker Gateway: timeout 504, invalid JSON 502 và R2 TTL /images/", async 
 
     const okImg = await worker.fetch(new Request(`https://gw.khon168.test/images/${validName}`), env);
     assert.equal(okImg.status, 200);
+
+    const pbResultImg = await worker.fetch(new Request(`https://gw.khon168.test/pb-result/${validName}`), env);
+    assert.equal(pbResultImg.status, 200);
   } finally {
     server.close();
   }
