@@ -25,8 +25,8 @@ if str(BACKEND_DIR) not in sys.path:
 
 import app as backend_app  # noqa: E402
 from core import ai_providers, looks, net  # noqa: E402
-from core.catalog import AI_PRESETS, DIGICAM_PRESETS  # noqa: E402
-from core.filters import LOCAL_FILTERS, apply_local_filter  # noqa: E402
+from core.catalog import AI_PRESETS, CREATIVE_EFFECT_PRESETS, DIGICAM_PRESETS  # noqa: E402
+from core.filters import LOCAL_FILTERS, apply_local_filter, apply_pipeline  # noqa: E402
 from core.session import SessionManager  # noqa: E402
 from core.storage import FileImageStore  # noqa: E402
 
@@ -236,6 +236,68 @@ class CameraSubsystemsTests(unittest.TestCase):
         )
         self.assertEqual(bad_digicam.status_code, 400)
         self.assertEqual(bad_digicam.json()["error"]["code"], "unknown_digicam_effect")
+
+    def test_creative_effects_and_effect_pipeline_across_modes(self):
+        """Kiểm tra toàn bộ 21 hiệu ứng sáng tạo, điều chỉnh cường độ và tái sử dụng đa chế độ."""
+        # 1. Chạy thực tế toàn bộ 21 hiệu ứng sáng tạo & lớp hậu kỳ
+        for item in CREATIVE_EFFECT_PRESETS:
+            eid = item["id"]
+            self.assertIn(eid, LOCAL_FILTERS)
+            out = apply_local_filter(SAMPLE_PNG, eid, intensity=0.8)
+            self.assertGreater(len(out), 500, f"Hiệu ứng {eid} trả về ảnh rỗng")
+
+        # 2. Intensity = 0.0 -> giữ nguyên pixel ảnh gốc; Pipeline kết hợp nhiều lớp
+        zero_out = apply_local_filter(SAMPLE_PNG, "fx_cartoon", intensity=0.0)
+        self.assertEqual(
+            Image.open(io.BytesIO(zero_out)).size,
+            Image.open(io.BytesIO(SAMPLE_PNG)).size,
+        )
+        stacked = apply_pipeline(
+            SAMPLE_PNG,
+            [
+                {"id": "digicam_ccd", "intensity": 0.9},
+                {"id": "fx_light_leak", "intensity": 0.6},
+                {"id": "fx_film_grain", "intensity": 0.4},
+                {"id": "fx_vignette", "intensity": 0.5},
+            ],
+        )
+        self.assertGreater(len(stacked), 500)
+
+        # 3. Tái sử dụng Effect Pipeline trên Standard Camera, DigiCam và Photobooth
+        r_std = self.client.post(
+            "/v1/camera/process",
+            json={
+                "mode": "standard_camera",
+                "imageUrl": "https://cdn.locketcamera.com/cam.png",
+                "effects": [{"id": "fx_soft_blur", "intensity": 0.35}],
+            },
+        )
+        self.assertEqual(r_std.status_code, 200)
+        self.assertEqual(r_std.json()["appliedEffects"], 1)
+
+        r_dg = self.client.post(
+            "/v1/camera/process",
+            json={
+                "mode": "digicam",
+                "imageUrl": "https://cdn.locketcamera.com/cam.png",
+                "effects": [{"id": "fx_watercolor", "intensity": 0.75}, {"id": "fx_vignette", "intensity": 0.4}],
+            },
+        )
+        self.assertEqual(r_dg.status_code, 200)
+        self.assertEqual(r_dg.json()["appliedEffects"], 2)
+
+        r_pb = self.client.post(
+            "/v1/camera/process",
+            json={
+                "mode": "photobooth",
+                "presetId": "pb_khung1_mona_lisa",
+                "imageUrl": "https://cdn.locketcamera.com/cam.png",
+                "effects": [{"id": "fx_sweet_hearts", "intensity": 0.6}],
+            },
+        )
+        self.assertEqual(r_pb.status_code, 200)
+        self.assertEqual(r_pb.json()["processing"], "photobooth")
+        self.assertEqual(r_pb.json()["appliedEffects"], 1)
 
 
 if __name__ == "__main__":

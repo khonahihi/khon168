@@ -97,6 +97,31 @@ DIGICAM_PRESETS: list[dict] = [
     {"id": "photo_effect_xanh_film", "name": "Xanh Film", "group": "camera_filters", "processing": "filter"},
 ]
 
+# Danh mục Effect Pipeline sáng tạo & lớp hậu kỳ (Blur / Glow / Grain / Light Leak / Artistic)
+CREATIVE_EFFECT_PRESETS: list[dict] = [
+    {"id": "fx_watercolor", "name": "Tranh Màu Nước", "group": "artistic", "processing": "filter"},
+    {"id": "fx_pixel_blocks", "name": "Khối Pixel 3D", "group": "artistic", "processing": "filter"},
+    {"id": "fx_cartoon", "name": "Hoạt Hình K-Means", "group": "artistic", "processing": "filter"},
+    {"id": "fx_pencil_sketch", "name": "Vẽ Chì Than", "group": "artistic", "processing": "filter"},
+    {"id": "fx_neon_glow", "name": "Viền Neon Phát Sáng", "group": "lighting", "processing": "filter"},
+    {"id": "fx_disco", "name": "Ánh Sáng Tiệc Disco", "group": "lighting", "processing": "filter"},
+    {"id": "fx_underwater", "name": "Khúc Xạ Dưới Nước", "group": "atmosphere", "processing": "filter"},
+    {"id": "fx_fireworks", "name": "Pháo Hoa Đêm", "group": "lighting", "processing": "filter"},
+    {"id": "fx_snow_fall", "name": "Mùa Đông Tuyết Rơi", "group": "atmosphere", "processing": "filter"},
+    {"id": "fx_golden_hour", "name": "Nắng Hoàng Hôn", "group": "lighting", "processing": "filter"},
+    {"id": "fx_blue_hour", "name": "Giờ Xanh", "group": "lighting", "processing": "filter"},
+    {"id": "fx_cutesy", "name": "Pastel Dễ Thương", "group": "overlay", "processing": "filter"},
+    {"id": "fx_sweet_hearts", "name": "Trái Tim Lấp Lánh", "group": "overlay", "processing": "filter"},
+    {"id": "fx_love_bug", "name": "Love Bug", "group": "overlay", "processing": "filter"},
+    {"id": "fx_soft_blur", "name": "Làm Mềm Dreamy", "group": "layer", "processing": "filter"},
+    {"id": "fx_bloom_glow", "name": "Quầng Sáng Bloom", "group": "layer", "processing": "filter"},
+    {"id": "fx_film_grain", "name": "Hạt Phim 35mm", "group": "layer", "processing": "filter"},
+    {"id": "fx_vignette", "name": "Tối Góc Ống Kính", "group": "layer", "processing": "filter"},
+    {"id": "fx_light_leak", "name": "Vệt Sáng Lọt Buồng Phim", "group": "layer", "processing": "filter"},
+    {"id": "fx_chromatic", "name": "Lệch Kênh RGB", "group": "layer", "processing": "filter"},
+    {"id": "fx_date_stamp", "name": "Dấu Ngày Tháng LED", "group": "layer", "processing": "filter"},
+]
+
 # Danh mục AI Camera / AI Filter của KHON168 (chạy qua Cloudflare Workers AI hoặc Gemini)
 AI_PRESETS: dict[str, dict] = {
     "ai_rose_flower": {
@@ -242,6 +267,7 @@ def build_unified_catalog(template_dir: Path | None = None, *, ai_providers: lis
         for aid, meta in AI_PRESETS.items()
     ]
     digicam_items = [item for item in DIGICAM_PRESETS if item["id"] in LOCAL_FILTERS]
+    creative_items = [item for item in CREATIVE_EFFECT_PRESETS if item["id"] in LOCAL_FILTERS]
 
     return {
         "project": "KHON168",
@@ -250,6 +276,12 @@ def build_unified_catalog(template_dir: Path | None = None, *, ai_providers: lis
         "digicam": {
             "count": len(digicam_items),
             "items": digicam_items,
+        },
+        "effects": {
+            "count": len(creative_items),
+            "supportsPipeline": True,
+            "maxPipelineSteps": 6,
+            "items": creative_items,
         },
         "aiCamera": {
             "enabled": bool(ai_providers),

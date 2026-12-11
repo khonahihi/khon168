@@ -1,11 +1,12 @@
 """Pipeline xử lý ảnh thống nhất cho 4 phân hệ Camera của KHON168.
 
-Dùng chung hạ tầng tải ảnh an toàn (chống SSRF), chuẩn hóa PNG sạch metadata
-và lưu trữ TTL; nhưng tách biệt hoàn toàn logic xử lý theo từng chế độ:
-- ``standard_camera``: Chuẩn hóa ảnh chụp thường, xoay EXIF, xóa metadata nhạy cảm.
-- ``digicam``: Bộ lọc màu & giả lập máy ảnh số/phim bằng OpenCV/Pillow (``processing: "filter"``).
-- ``ai_camera``: Tạo/biến đổi ảnh bằng AI thực sự qua Cloudflare Workers AI hoặc Gemini (``processing: "ai"``).
-- ``photobooth``: Ghép nhiều ảnh theo khung/overlay và nhận diện khuôn mặt YuNet (``processing: "photobooth"``).
+Dùng chung hạ tầng tải ảnh an toàn (chống SSRF), chuẩn hóa PNG sạch metadata,
+Effect Pipeline (``effects`` + ``intensity``) và lưu trữ TTL; nhưng tách biệt hoàn toàn
+logic xử lý theo từng chế độ:
+- ``standard_camera``: Chuẩn hóa ảnh chụp thường, xóa EXIF/GPS (tùy chọn áp hiệu ứng nhẹ).
+- ``digicam``: Bộ lọc màu, DigiCam & Effect Pipeline cục bộ (``processing: "filter"``).
+- ``ai_camera``: Tạo/biến đổi ảnh bằng AI thực sự (``processing: "ai"``), hỗ trợ hậu kỳ qua Effect Pipeline.
+- ``photobooth``: Ghép nhiều ảnh theo khung/overlay (``processing: "photobooth"``), hỗ trợ hậu kỳ qua Effect Pipeline.
 """
 from __future__ import annotations
 
@@ -92,6 +93,17 @@ def normalize_standard_photo(raw: bytes) -> bytes:
     return data
 
 
+def _apply_optional_effects(data: bytes, effects: list | None) -> tuple[bytes, int]:
+    """Áp dụng Effect Pipeline nếu người dùng truyền danh sách ``effects``."""
+    if not effects:
+        return data, 0
+    try:
+        out = filters.apply_pipeline(data, effects)
+        return out, len(effects)
+    except filters.FilterError as exc:
+        raise PipelineError(400, "filter_failed", str(exc)) from exc
+
+
 def process_camera_request(
     *,
     mode: str,
@@ -99,12 +111,14 @@ def process_camera_request(
     allowed_hosts: tuple[str, ...],
     preset_id: str | None = None,
     effect_id: str | None = None,
+    effects: list | None = None,
+    intensity: float = 1.0,
     prompt: str | None = None,
     preferred_provider: str | None = None,
     download_timeout: float = 8.0,
     ai_deadline_seconds: float = 40.0,
 ) -> ProcessResult:
-    """Điều phối xử lý ảnh theo đúng phân hệ ``mode``."""
+    """Điều phối xử lý ảnh theo đúng phân hệ ``mode`` và kết hợp Effect Pipeline khi cần."""
     clean_mode = (mode or "").strip().lower()
     if clean_mode not in ("standard_camera", "digicam", "ai_camera", "photobooth"):
         raise PipelineError(400, "invalid_mode", f"Chế độ '{mode}' không hợp lệ.")
@@ -115,22 +129,33 @@ def process_camera_request(
         if len(images) != 1:
             raise PipelineError(400, "invalid_source_count", "Camera thông thường chỉ nhận 1 ảnh.")
         out = normalize_standard_photo(images[0][0])
+        pipeline_steps = effects if effects else ([{"id": effect_id, "intensity": intensity}] if effect_id else None)
+        out, applied_count = _apply_optional_effects(out, pipeline_steps)
         return ProcessResult(
             data=out,
             mime="image/png",
             mode="standard_camera",
             processing="camera",
-            meta={"sourceImageCount": 1},
+            meta={"sourceImageCount": 1, "appliedEffects": applied_count},
         )
 
     if clean_mode == "digicam":
         if len(images) != 1:
             raise PipelineError(400, "invalid_source_count", "DigiCam chỉ nhận 1 ảnh.")
+        if effects:
+            out, applied_count = _apply_optional_effects(images[0][0], effects)
+            return ProcessResult(
+                data=out,
+                mime="image/png",
+                mode="digicam",
+                processing="filter",
+                meta={"appliedEffects": applied_count, "sourceImageCount": 1},
+            )
         target_id = effect_id or preset_id or ""
         if target_id not in filters.LOCAL_FILTERS:
             raise PipelineError(400, "unknown_digicam_effect", f"Hiệu ứng DigiCam '{target_id}' không tồn tại.")
         try:
-            out = filters.apply_local_filter(images[0][0], target_id)
+            out = filters.apply_local_filter(images[0][0], target_id, intensity=intensity)
         except filters.FilterError as exc:
             raise PipelineError(400, "filter_failed", str(exc)) from exc
         return ProcessResult(
@@ -138,7 +163,7 @@ def process_camera_request(
             mime="image/png",
             mode="digicam",
             processing="filter",
-            meta={"effectId": target_id, "sourceImageCount": 1},
+            meta={"effectId": target_id, "intensity": intensity, "sourceImageCount": 1},
         )
 
     if clean_mode == "photobooth":
@@ -147,12 +172,13 @@ def process_camera_request(
             out, mime, meta = compose_images(images, target_preset)
         except CompositionError as exc:
             raise PipelineError(exc.status, exc.code, exc.message) from exc
+        out, applied_count = _apply_optional_effects(out, effects)
         return ProcessResult(
             data=out,
             mime=mime,
             mode="photobooth",
             processing="photobooth",
-            meta={"presetId": target_preset, **meta},
+            meta={"presetId": target_preset, "appliedEffects": applied_count, **meta},
         )
 
     # clean_mode == "ai_camera"
@@ -184,10 +210,11 @@ def process_camera_request(
         }
         raise PipelineError(status_map.get(exc.code, 502), exc.code, str(exc)) from exc
 
+    out, applied_count = _apply_optional_effects(out, effects)
     return ProcessResult(
         data=out,
         mime="image/png",
         mode="ai_camera",
         processing="ai",
-        meta={"provider": used_provider, "effectId": target_effect, "sourceImageCount": 1},
+        meta={"provider": used_provider, "effectId": target_effect, "appliedEffects": applied_count, "sourceImageCount": 1},
     )

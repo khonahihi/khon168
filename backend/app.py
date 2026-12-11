@@ -452,6 +452,13 @@ async def camera_process(request: Request):
         else:
             await _admit_compose()
 
+        raw_intensity = body.get("intensity", 1.0)
+        if isinstance(raw_intensity, bool) or not isinstance(raw_intensity, (int, float)):
+            raise ApiError(400, "invalid_input", "intensity phải là số thực trong đoạn [0.0, 1.0].")
+        effects_list = body.get("effects")
+        if effects_list is not None and not isinstance(effects_list, list):
+            raise ApiError(400, "invalid_input", "effects phải là một mảng.")
+
         try:
             res = await run_in_threadpool(
                 _run_pipeline_sync,
@@ -459,6 +466,8 @@ async def camera_process(request: Request):
                 source_urls=source_urls,
                 preset_id=body.get("presetId"),
                 effect_id=body.get("effectId"),
+                effects=effects_list,
+                intensity=float(raw_intensity),
                 prompt=body.get("prompt"),
                 preferred_provider=body.get("provider"),
             )
@@ -602,15 +611,19 @@ async def images_filter(request: Request):
     try:
         _, body = await _read_raw_and_json(request)
         effect_id = body.get("effectId")
+        effects_list = body.get("effects")
+        raw_intensity = body.get("intensity", 1.0)
         image_url = body.get("imageUrl")
         if (
-            not isinstance(effect_id, str)
-            or effect_id not in filters.LOCAL_FILTERS
-            or not isinstance(image_url, str)
+            not isinstance(image_url, str)
             or not image_url
             or len(image_url) > 4096
+            or isinstance(raw_intensity, bool)
+            or not isinstance(raw_intensity, (int, float))
         ):
-            raise ApiError(400, "invalid_input", "effectId không được hỗ trợ hoặc thiếu imageUrl.")
+            raise ApiError(400, "invalid_input", "Thiếu imageUrl hợp lệ hoặc intensity không đúng.")
+        if effects_list is None and (not isinstance(effect_id, str) or effect_id not in filters.LOCAL_FILTERS):
+            raise ApiError(400, "invalid_input", "effectId không được hỗ trợ hoặc thiếu effects.")
 
         await _admit_compose()
         try:
@@ -618,7 +631,9 @@ async def images_filter(request: Request):
                 _run_pipeline_sync,
                 mode="digicam",
                 source_urls=[image_url],
-                effect_id=effect_id,
+                effect_id=effect_id if isinstance(effect_id, str) else None,
+                effects=effects_list if isinstance(effects_list, list) else None,
+                intensity=float(raw_intensity),
             )
             filename = await run_in_threadpool(store.save, res.data, res.mime)
         finally:
