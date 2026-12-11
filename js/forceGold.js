@@ -297,6 +297,28 @@ if (ua.includes("Locket")) {
         makePhotoboothFilter("photo_effect_tim_y2k", "Tím Y2K", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_tim_y2k.png", ["#8B5CF6", "#E7B5FF"], "Camera Filters", { sfSymbol: "camera.filters" }),
         makePhotoboothFilter("photo_effect_xanh_film", "Xanh Film", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_xanh_film.png", ["#50828B", "#B5D9D5"], "Camera Filters", { sfSymbol: "camera.filters" })
     ];
+    var DigiCamFilters = [
+        makePhotoboothFilter("digicam_ccd", "CCD Compact 2000s", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_tuong_phan.png", ["#334155", "#94A3B8"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "camera.aperture" }),
+        makePhotoboothFilter("digicam_digital", "Digital Camera Y2K", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_tim_y2k.png", ["#6366F1", "#C4B5FD"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "camera.aperture" }),
+        makePhotoboothFilter("digicam_disposable", "Máy Ảnh Dùng 1 Lần", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_lo_sang_film.png", ["#EA580C", "#FDE047"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "camera.aperture" }),
+        makePhotoboothFilter("digicam_film_warm", "Film Ấm", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_film.png", ["#B45309", "#FCD34D"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "film" }),
+        makePhotoboothFilter("digicam_film_green", "Film Xanh Fuji", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_xanh_film.png", ["#0F766E", "#99F6E4"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "film" }),
+        makePhotoboothFilter("digicam_film_vintage", "Film Cổ Điển", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_film_nau.png", ["#78350F", "#D6B990"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "film" }),
+        makePhotoboothFilter("digicam_retro70", "Retro Thập Niên 70", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_co_dien.png", ["#92400E", "#FBBF24"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "camera.filters" }),
+        makePhotoboothFilter("digicam_polaroid", "Polaroid Lấy Liền", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_nhat.png", ["#57534E", "#E7E5E4"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "photo.on.rectangle" }),
+        makePhotoboothFilter("digicam_vhs", "Băng VHS 90s", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_dem_xanh.png", ["#1E3A8A", "#EC4899"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "video.fill" }),
+        makePhotoboothFilter("digicam_lomo", "Lomography", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_am_ap.png", ["#B91C1C", "#F59E0B"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "camera.aperture" }),
+        makePhotoboothFilter("digicam_cross", "Cross-Process", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_matcha.png", ["#15803D", "#A3E635"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "camera.filters" }),
+        makePhotoboothFilter("digicam_cinematic", "Cinematic Teal & Orange", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_teal_va_cam.png", ["#0F766E", "#F97316"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "film" }),
+        makePhotoboothFilter("digicam_sepia", "Sepia Nâu Cũ", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_am_mat_ong.png", ["#78350F", "#FDE68A"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "camera.filters" }),
+        makePhotoboothFilter("digicam_pastel", "Pastel Dịu", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_pastel.png", ["#EC4899", "#C4B5FD"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "camera.filters" }),
+        makePhotoboothFilter("digicam_matte", "Matte Phẳng", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_matte.png", ["#52525B", "#D4D4D8"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "camera.filters" }),
+        makePhotoboothFilter("digicam_bright", "Sáng Trong High-Key", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_hong_milk.png", ["#F472B6", "#FCE7F3"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "sun.max.fill" }),
+        makePhotoboothFilter("digicam_moody", "Moody Trầm Tối", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_mat_lanh.png", ["#1E293B", "#64748B"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "moon.fill" }),
+        makePhotoboothFilter("digicam_infrared", "Hồng Ngoại Infrared", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_blue_hour.png", ["#9D174D", "#F472B6"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "camera.aperture" }),
+        makePhotoboothFilter("digicam_nightflash", "Night Flash Tiệc Đêm", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_dem_xanh.png", ["#0F172A", "#38BDF8"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "bolt.fill" }),
+        makePhotoboothFilter("digicam_noir", "Đen Trắng Noir", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/photo_effect_trang_den.png", ["#18181B", "#E4E4E7"], "DigiCam & Film", { filterType: "normal", overlay: false, sfSymbol: "camera.filters" })
+    ];
     var AIFilters = [
         makePhotoboothFilter("ai_rose_flower", "Ngậm Hoa Hồng", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/ai_rose_flower.png", ["#E11D48", "#FB7185"], "AI", { filterType: "normal", sfSymbol: "camera.macro", prompt: "Show the person in the photo with the exact same pose and background, but have them with a single rose in their mouth. If no person is present in the input, do not add anything to the output." }),
         makePhotoboothFilter("ai_shrek_ogre", "Tai Ogre Shrek", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/ai_shrek_ogre.png", ["#6C941D", "#BADA69"], "AI", { filterType: "normal", sfSymbol: "ear", prompt: "Show the person in the photo with the exact same pose and background, but transform them into Shrek with rounded ears, and rustic clothing while preserving the pose. Keep their hairstyle, but make it look natural in the Shrek style." }),
@@ -325,6 +347,7 @@ if (ua.includes("Locket")) {
         { id: "group_photobooth_3", title: { en: "Bộ Ba Bá Đạo 🤟" }, filter_ids: ["pb_khung3_photo_iphone", "pb_khung3_polaroid2", "pb_khung3_da_bao", "pb_khung3_mothaiba", "pb_khung3_ngay_mai_tuoi_sang", "pb_khung3_memory", "pb_khung3_Vinyl", "pb_khung3_Polaroid", "pb_khung3_photodump", "pb_khung3_love_so_much", "pb_khung3_hoi_ban_than", "pb_khung3_hen_nha"] },
         { id: "group_trend_comment_tiktok", title: { en: "Cư Dân Mạng Nói Gì 💬" }, filter_ids: ["cmt_siuu", "cmt_sontung", "cmt_locket", "cmt_binh_luan_minh_tue", "cmt_xinh", "cmt_posst", "cmt_flash", "cmt_duanma", "cmt_dichup", "cmt_chuano", "cmt_anhdim"] },
         { id: "group_camera_filters", title: { en: "Camera Filter 🎞️" }, filter_ids: ["photo_effect_co_dien", "photo_effect_dem_xanh", "photo_effect_film", "photo_effect_matte", "photo_effect_nhat", "photo_effect_pastel", "photo_effect_teal_va_cam", "photo_effect_trang_den", "photo_effect_tuong_phan", "photo_effect_am_ap", "photo_effect_mat_lanh", "photo_effect_am_mat_ong", "photo_effect_blue_hour", "photo_effect_film_nau", "photo_effect_hong_milk", "photo_effect_lo_sang_film", "photo_effect_matcha", "photo_effect_tim_y2k", "photo_effect_xanh_film"] },
+        { id: "group_digicam", title: { en: "DigiCam & Film 📷" }, filter_ids: ["digicam_ccd", "digicam_digital", "digicam_disposable", "digicam_film_warm", "digicam_film_green", "digicam_film_vintage", "digicam_retro70", "digicam_polaroid", "digicam_vhs", "digicam_lomo", "digicam_cross", "digicam_cinematic", "digicam_sepia", "digicam_pastel", "digicam_matte", "digicam_bright", "digicam_moody", "digicam_infrared", "digicam_nightflash", "digicam_noir"] },
         { id: "group_single_frame", title: { en: "Khung Viền Hot Trend 🖼️" }, filter_ids: ["pb_khung1_locket_camera", "pb_khung1_spotifyPC", "pb_khung1_spotify_hong", "pb_khung1_camfuji", "pb_khung1_menu_ios", "pb_khung1_iphone", "pb_khung1_tivi", "pb_khung1_the_gioi_cua_2_ta", "pb_khung1_Camera_iPhone", "pb_khung1_khong_buong", "pb_khung1_selflove", "pb_khung1_thu_tinh", "pb_khung1_ptb", "pb_khung1_oi_tinh_yeu", "pb_khung1_card", "pb_khung1_love_e_nhiu", "pb_khung1_ki_niem_tuoi_dep", "pb_khung1_ins", "pb_khung1_hoi_chieu_troi_mua", "pb_khung1_dia", "pb_khung1_chuong_cuoi", "pb_khung1_maytinh", "pb_khung1_mat_tin_hieu"] },
         { id: "group_trend", title: { en: "Trend Hot 🔥" }, filter_ids: ["weekday_depth", "pb_khung1_chua_som", "trend_bang_tin_khan", "trend_ve_giu_xe", "trend_vo_hoc_sinh", "trend_giao_vien_cham_bai", "trend_nhiem_vu_hom_nay_la", "trend_hoa_don_di_choi", "trend_binh_luan_duoc_ghim", "trend_camera_an_ninh", "trend_thong_bao_ngan_hang", "trend_chat_nhom_leak"] },
         { id: "group_goofy", title: { en: "Rạp Xiếc Trung Ương 🤪" }, filter_ids: ["pb_khung3_fruit", "pb_khung1_mona_lisa", "pb_khung2_monkey", "pb_khung1_messi", "pb_khung1_ronaldo_cup", "pb_khung2_cuoi_vespa", "pb_khung1_anh_tho", "pb_khung1_the_hinh", "pb_khung1_matmoc"] },
@@ -402,6 +425,11 @@ if (ua.includes("Locket")) {
                 "photo_effect_pastel", "photo_effect_teal_va_cam", "photo_effect_trang_den", "photo_effect_tuong_phan", "photo_effect_am_ap",
                 "photo_effect_mat_lanh", "photo_effect_am_mat_ong", "photo_effect_blue_hour", "photo_effect_film_nau", "photo_effect_hong_milk",
                 "photo_effect_lo_sang_film", "photo_effect_matcha", "photo_effect_tim_y2k", "photo_effect_xanh_film",
+                // DigiCam & Film 📷
+                "digicam_ccd", "digicam_digital", "digicam_disposable", "digicam_film_warm", "digicam_film_green",
+                "digicam_film_vintage", "digicam_retro70", "digicam_polaroid", "digicam_vhs", "digicam_lomo",
+                "digicam_cross", "digicam_cinematic", "digicam_sepia", "digicam_pastel", "digicam_matte",
+                "digicam_bright", "digicam_moody", "digicam_infrared", "digicam_nightflash", "digicam_noir",
                 // Khung Viền Hot Trend 🖼️
                 "pb_khung1_locket_camera", "pb_khung1_spotifyPC", "pb_khung1_spotify_hong", "pb_khung1_camfuji", "pb_khung1_menu_ios",
                 "pb_khung1_iphone", "pb_khung1_tivi", "pb_khung1_the_gioi_cua_2_ta", "pb_khung1_Camera_iPhone", "pb_khung1_khong_buong",
@@ -453,6 +481,7 @@ if (ua.includes("Locket")) {
                 ...photobooth3Filters,
                 ...singleFrameFilters,
                 ...CameraFilters,
+                ...DigiCamFilters,
             ],
             // promo: JSON.stringify({
             //     uid: "us_rollout",
@@ -729,8 +758,8 @@ if (ua.includes("Locket")) {
                     { overlay_id: "caption:time", source: "local", caption: { type: "time" }, sort_order: 7 },
                     { overlay_id: "caption:streak", source: "local", caption: { type: "streak" }, sort_order: 8 },
                     { overlay_id: "caption:star_sign", source: "local", caption: { type: "star_sign" }, sort_order: 9 },
-                    { overlay_id: "caption:quote", source: "local", caption: { type: "quote" }, sort_order: 10 },
-                    { overlay_id: "caption:breaking_news", source: "local", caption: { type: "breaking_news" }, sort_order: 11 },
+                    { overlay_id: "caption:quote", source: "local", caption: { type: "quote", editable: true }, sort_order: 10 },
+                    { overlay_id: "caption:breaking_news", source: "local", caption: { type: "breaking_news", editable: true }, sort_order: 11 },
                 ]
             },
             {

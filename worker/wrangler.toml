@@ -1,14 +1,21 @@
-name = "khon168-photobooth-gateway"
+name = "gateway"
 main = "src/index.js"
 compatibility_date = "2025-02-01"
+workers_dev = true
 
 [vars]
 # Địa chỉ HTTPS gốc của Backend (Render) phía sau Gateway (không có dấu / ở cuối)
 VPS_ORIGIN = "https://khon-ujrm.onrender.com"
 # URL công khai của Cloudflare Worker Gateway
 GATEWAY_ORIGIN = "https://gateway.khonahihi.workers.dev"
+# Timeout chờ Backend (ms) — tăng lên 90s để chịu được cold start trên Render
+VPS_TIMEOUT_MS = "90000"
 # Thời gian sống mặc định của ảnh kết quả (giây)
 IMAGE_TTL_SECONDS = "900"
+
+# (Tùy chọn) Bật Cron Trigger mỗi 10 phút để giữ Render không bị sleep:
+# [triggers]
+# crons = ["*/10 * * * *"]
 
 # Khai báo các biến bí mật bằng lệnh `wrangler secret put`:
 # - APP_ACCESS_TOKEN     : Token xác thực từ client/module gửi lên Worker

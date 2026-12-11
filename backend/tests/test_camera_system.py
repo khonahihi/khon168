@@ -217,6 +217,25 @@ class CameraSubsystemsTests(unittest.TestCase):
             self.assertEqual(resp.json()["error"]["code"], "generation_blocked")
             m_gem_never.assert_not_called()
 
+        # 5. Cấu hình VEXON AI API (https://api.vexonshop.shop)
+        env_vexon = {
+            "AI_PROVIDER": "vexon",
+            "VEXON_API_KEY": "test_vexon_key",
+            "VEXON_BASE_URL": "https://api.vexonshop.shop",
+            "VEXON_IMAGE_MODEL": "gemini-2.5-flash-image",
+        }
+        with patch.dict(os.environ, env_vexon, clear=False), patch.object(
+            ai_providers, "call_vexon_edit", return_value=(ai_out, "image/png")
+        ) as m_vexon:
+            resp = self.client.post(
+                "/generateFilteredImage",
+                json={"data": {"filter_id": "ai_fireworks", "image_url": "https://cdn.locketcamera.com/a.png"}},
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.json()["processing"], "ai")
+            self.assertTrue(resp.json()["provider"].startswith("vexon:"))
+            self.assertTrue(m_vexon.called)
+
     def test_custom_vietnamese_prompt_wrapper_and_errors(self):
         """Kiểm tra dịch prompt tiếng Việt và xử lý lỗi đầu vào của pipeline."""
         wrapped = looks.wrap_custom_prompt("đeo kính râm")

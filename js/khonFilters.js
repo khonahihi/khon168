@@ -5,6 +5,28 @@
 ***********************************************/
 var KHON_DEFAULT_GATEWAY_URL = "https://gateway.khonahihi.workers.dev";
 var KHON_STORE_PREFIX = "khon_pb_v1_";
+var KHON_STICKER_ID_MAP = {
+  stk_rose_flower: "ai_rose_flower", rose_flower: "ai_rose_flower",
+  stk_shrek_ogre: "ai_shrek_ogre", shrek_ogre: "ai_shrek_ogre",
+  stk_superhero_cape: "ai_superhero_cape", superhero_cape: "ai_superhero_cape",
+  stk_spooky_ghost: "ai_spooky_ghost", spooky_ghost: "ai_spooky_ghost",
+  stk_pirate_hat: "ai_pirate_hat", pirate_hat: "ai_pirate_hat",
+  stk_volcano_lava: "ai_volcano_lava", volcano_lava: "ai_volcano_lava",
+  stk_rain_storm: "ai_rain_storm", rain_storm: "ai_rain_storm",
+  stk_fortnite_llama: "ai_fortnite_llama", fortnite_llama: "ai_fortnite_llama",
+  stk_watercolor_art: "ai_watercolor_art", watercolor_art: "ai_watercolor_art",
+  stk_golden_hour: "ai_golden_hour", golden_hour: "ai_golden_hour",
+  stk_jungle_leaf: "ai_jungle_leaf", jungle_leaf: "ai_jungle_leaf",
+  stk_cute_zombie: "ai_cute_zombie", cute_zombie: "ai_cute_zombie",
+  stk_fireworks: "ai_fireworks", fireworks: "ai_fireworks",
+  stk_harry_potter: "ai_harry_potter", harry_potter: "ai_harry_potter",
+  stk_minecraft: "ai_minecraft", minecraft: "ai_minecraft",
+  stk_fire_flame: "ai_fire_flame", fire_flame: "ai_fire_flame",
+  stk_giant_spider: "ai_giant_spider", giant_spider: "ai_giant_spider",
+  stk_ocean_underwater: "ai_ocean_underwater", ocean_underwater: "ai_ocean_underwater",
+  stk_ufo_alien: "ai_ufo_alien", ufo_alien: "ai_ufo_alien",
+  stk_dio_disco: "disco_lights", disco: "disco_lights"
+};
 
 // SHA-256 đồng bộ (Shadowrocket JSC không đảm bảo luôn có WebCrypto)
 function khonSha256(value) {
@@ -111,7 +133,8 @@ function khonSha256(value) {
   try { parsed = JSON.parse(rawBody); } catch (e) { return finish({}); }
 
   var data = parsed && parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
-  var filterId = String((data && (data.filter_id || data.filterId || data.presetId || data.uid || data.id || data.prompt)) || "").trim();
+  var rawFilterId = String((data && (data.filter_id || data.filterId || data.presetId || data.uid || data.id || data.prompt)) || "").trim();
+  var filterId = KHON_STICKER_ID_MAP[rawFilterId] || rawFilterId;
   var prompt = String((data && data.prompt) || "").trim();
   if (!filterId && !prompt) return finish({});
 
@@ -223,11 +246,11 @@ function khonSha256(value) {
       }
 
       pending.body = bodyStr;
-      pending.consumed = !!responsePhase;
+      pending.consumed = !responsePhase;
       write(reqKey, JSON.stringify(pending));
       remember(reqKey, requestTtl);
       if (!responsePhase) write(latestRefKey, reqKey);
-      finish(responsePhase ? jsonResponse(bodyStr) : {});
+      finish(responsePhase ? jsonResponse(bodyStr) : { response: jsonResponse(bodyStr) });
     });
   } catch (e) {
     finish({});

@@ -76,6 +76,22 @@ LOCAL_FILTERS = {
     "fx_light_leak": "fx_light_leak",
     "fx_chromatic": "fx_chromatic",
     "fx_date_stamp": "fx_date_stamp",
+    # 5. Alias tương thích tên rút gọn / Locket native IDs
+    "ccd": "cam_ccd",
+    "digicam": "cam_digicam",
+    "disposable": "cam_disposable",
+    "retro70": "cam_retro70",
+    "polaroid": "cam_polaroid",
+    "vhs": "cam_vhs",
+    "lomo": "cam_lomo",
+    "cross": "cam_cross",
+    "infrared": "cam_infrared",
+    "nightflash": "cam_nightflash",
+    "noir": "fx_bw_noir",
+    "cutesy": "fx_cutesy",
+    "love_bug": "fx_love_bug",
+    "disco_lights": "fx_disco",
+    "sweet_hearts": "fx_sweet_hearts",
 }
 
 

@@ -296,4 +296,15 @@ export default {
 
     return forwardToVps(request, env, `${path}${url.search}`, bodyBuffer, ctx);
   },
+
+  async scheduled(event, env, ctx) {
+    const vpsOrigin = (env.VPS_ORIGIN || "").trim().replace(/\/+$/, "");
+    if (!vpsOrigin) return;
+    ctx.waitUntil(
+      fetch(`${vpsOrigin}/health`, {
+        method: "GET",
+        signal: AbortSignal.timeout(15000),
+      }).catch(() => {})
+    );
+  },
 };

@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: khon168-backend
+    runtime: python
+    plan: free
+    buildCommand: pip install --no-cache-dir -r backend/requirements.txt
+    startCommand: cd backend && uvicorn app:app --host 0.0.0.0 --port $PORT --workers 1 --timeout-keep-alive 30
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: OMP_NUM_THREADS
+        value: "2"
+      - key: OPENBLAS_NUM_THREADS
+        value: "2"
+      - key: IMAGE_STORE
+        value: file
+      - key: DATA_DIR
+        value: /tmp/khon168-generated
+      - key: PUBLIC_BASE_URL
+        value: https://gateway.khonahihi.workers.dev
+      - key: AI_PROVIDER
+        value: auto
+      - key: VEXON_BASE_URL
+        value: https://api.vexonshop.shop
+      - key: VEXON_IMAGE_MODEL
+        value: gemini-2.5-flash-image

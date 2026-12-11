@@ -168,10 +168,14 @@ def call_cloudflare_edit(
     except Exception as exc:
         raise ProviderError("provider_rejected_request", "Không thể chuẩn hóa ảnh đầu vào cho Workers AI.") from exc
 
-    body, ctype = _multipart(
-        {"prompt": prompt[:2048], "width": str(w), "height": str(h)},
-        {image_field: ("input.jpg", jpeg, "image/jpeg")},
-    )
+    if "img2img" in model.lower():
+        body = json.dumps({"prompt": prompt[:2048], "image": list(jpeg)}).encode("utf-8")
+        ctype = "application/json"
+    else:
+        body, ctype = _multipart(
+            {"prompt": prompt[:2048], "width": str(w), "height": str(h)},
+            {image_field: ("input.jpg", jpeg, "image/jpeg")},
+        )
     req = urllib.request.Request(
         f"https://{CF_HOST}/client/v4/accounts/{account_id}/ai/run/{model}",
         data=body,
@@ -198,8 +202,12 @@ def call_cloudflare_edit(
     else:
         try:
             result = json.loads(raw)
-            b64 = (result.get("result") or {}).get("image") or result.get("image")
-            out = base64.b64decode(b64, validate=True) if b64 else b""
+            res_obj = result.get("result") if isinstance(result.get("result"), dict) else {}
+            b64 = res_obj.get("image") or result.get("image")
+            if not b64 and isinstance(res_obj.get("images"), list) and res_obj["images"]:
+                first = res_obj["images"][0]
+                b64 = first.get("image") if isinstance(first, dict) else first
+            out = base64.b64decode(b64, validate=True) if isinstance(b64, str) and b64 else b""
         except Exception as exc:
             raise ProviderError("invalid_provider_response", "Phản hồi từ Cloudflare Workers AI không đọc được.") from exc
     if not out or len(out) > max_output_bytes:
@@ -367,7 +375,7 @@ def edit_image_with_ai(
     if not avail:
         raise ProviderError(
             "ai_not_configured",
-            "Chưa cấu hình AI provider (CF_ACCOUNT_ID/CF_API_TOKEN hoặc GEMINI_API_KEY).",
+            "Chưa cấu hình AI provider (CF_ACCOUNT_ID/CF_API_TOKEN, GEMINI_API_KEY hoặc VEXON_API_KEY).",
         )
 
     order = avail
