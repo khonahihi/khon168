@@ -160,6 +160,7 @@ async function forwardToVps(request, env, pathWithQuery, bodyBuffer, ctx) {
         data.result.imageUrl = publicImageUrl;
         data.result.outputUrl = publicImageUrl;
         data.result.url = publicImageUrl;
+        data.result.data = { ...(data.result.data && typeof data.result.data === "object" ? data.result.data : {}), output_url: publicImageUrl };
       }
     }
 

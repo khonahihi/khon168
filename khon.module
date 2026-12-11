@@ -39,6 +39,9 @@ deleteHeader = type=http-request,pattern=^https:\/\/(api\.revenuecat\.com|api\.r
 # Mở tính năng + Custom Captions + DigiCam của Khon
 locket_rc = type=http-response,pattern=^https:\/\/firebaseremoteconfig\.googleapis\.com\/.+,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/forceGold.js,requires-body=true,max-size=-1,timeout=60
 
+# Xử lý Breaking News / Quote caption cục bộ (không cần AI)
+locket_caption = type=http-request,pattern=^https:\/\/(us-central1-locket-4252a\.cloudfunctions\.net|api\.locketcamera\.com)\/(?:[^?#]*\/)?generateCaption(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonCaption.js,requires-body=true,max-size=2900000,timeout=35
+
 # Xử lý chụp ảnh Photobooth / DigiCam / AI Filter qua Cloudflare Gateway (2 pha request/response)
 locket_filters_req = type=http-request,pattern=^https:\/\/(api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/(?:[^?#]*\/)?generateFilteredImage(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonFilters.js,requires-body=true,max-size=-1,timeout=120
 locket_filters_resp = type=http-response,pattern=^https:\/\/(api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/(?:[^?#]*\/)?generateFilteredImage(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonFilters.js,requires-body=true,max-size=-1,timeout=120
