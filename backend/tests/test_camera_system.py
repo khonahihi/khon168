@@ -1,0 +1,242 @@
+"""Kiểm thử toàn diện 4 phân hệ Camera của KHON168.
+
+Bao gồm:
+1. Standard Camera: cấu hình ranh giới Backend/Frontend (flash, HDR, hẹn giờ, video, thư viện) và chuẩn hóa ảnh.
+2. DigiCam: toàn bộ preset CCD, Digital, Disposable, Film, Retro, Polaroid, VHS, Lomo, Infrared, NightFlash & photo_effect_*.
+3. AI Camera / AI Filter: cấu hình provider qua biến môi trường (Cloudflare Workers AI, Gemini, auto fallback, safety block, custom prompt).
+4. Unified Camera Pipeline & Catalog & Error handling.
+"""
+from __future__ import annotations
+
+import io
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+from PIL import Image
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+import app as backend_app  # noqa: E402
+from core import ai_providers, looks, net  # noqa: E402
+from core.catalog import AI_PRESETS, DIGICAM_PRESETS  # noqa: E402
+from core.filters import LOCAL_FILTERS, apply_local_filter  # noqa: E402
+from core.session import SessionManager  # noqa: E402
+from core.storage import FileImageStore  # noqa: E402
+
+
+def _make_png(color: tuple[int, int, int] = (140, 180, 210), size: tuple[int, int] = (320, 400)) -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", size, color).save(buf, format="PNG")
+    return buf.getvalue()
+
+
+SAMPLE_PNG = _make_png()
+
+
+def _fake_validate(url: str, allowed_hosts, timeout: float = 3.0):
+    if not url.startswith("https://cdn.locketcamera.com/"):
+        raise net.DownloadError("unsafe_image_url", "URL test không hợp lệ.")
+    return net.ValidatedUrl(url, "cdn.locketcamera.com", "/input.png", "", ("1.1.1.1",))
+
+
+def _fake_download(validated: net.ValidatedUrl, *, max_bytes: int = 10 * 1024 * 1024, timeout: float = 8.0):
+    return SAMPLE_PNG, "image/png"
+
+
+class CameraSubsystemsTests(unittest.TestCase):
+    """Kiểm thử 4 phân hệ Camera thông thường, DigiCam, AI Camera và Catalog."""
+
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.orig_store = backend_app.store
+        self.orig_sessions = backend_app.sessions
+        self.orig_worker_secret = backend_app.WORKER_SHARED_SECRET
+        self.orig_hmac_secret = backend_app.VPS_HMAC_SECRET
+        self.orig_access_token = backend_app.APP_ACCESS_TOKEN
+
+        backend_app.store = FileImageStore(self.tmpdir.name, ttl_seconds=600)
+        backend_app.sessions = SessionManager(ttl_seconds=600)
+        backend_app.WORKER_SHARED_SECRET = ""
+        backend_app.VPS_HMAC_SECRET = ""
+        backend_app.APP_ACCESS_TOKEN = ""
+
+        self.client = TestClient(backend_app.app)
+        self.p_val = patch.object(net, "validate_input_url", side_effect=_fake_validate)
+        self.p_dl = patch.object(net, "download_image", side_effect=_fake_download)
+        self.p_val.start()
+        self.p_dl.start()
+
+    def tearDown(self):
+        self.p_val.stop()
+        self.p_dl.stop()
+        backend_app.store = self.orig_store
+        backend_app.sessions = self.orig_sessions
+        backend_app.WORKER_SHARED_SECRET = self.orig_worker_secret
+        backend_app.VPS_HMAC_SECRET = self.orig_hmac_secret
+        backend_app.APP_ACCESS_TOKEN = self.orig_access_token
+        self.tmpdir.cleanup()
+
+    def test_standard_camera_config_and_process(self):
+        """Kiểm tra ranh giới Backend/Frontend cho Camera thông thường và chuẩn hóa ảnh."""
+        cfg = self.client.get("/v1/camera/config")
+        self.assertEqual(cfg.status_code, 200)
+        data = cfg.json()
+        self.assertEqual(data["project"], "KHON168")
+        std = data["standardCamera"]
+        self.assertTrue(std["photoNormalization"]["supportedOnBackend"])
+        self.assertFalse(std["flash"]["supportedOnBackend"])
+        self.assertTrue(std["flash"]["requiresFrontend"])
+        self.assertFalse(std["hdr"]["supportedOnBackend"])
+        self.assertTrue(std["hdr"]["requiresFrontend"])
+        self.assertFalse(std["timer"]["supportedOnBackend"])
+        self.assertFalse(std["video"]["supportedOnBackend"])
+        self.assertTrue(std["gallery"]["supportedOnBackend"])
+        self.assertTrue(std["gallery"]["requiresFrontend"])
+
+        proc = self.client.post(
+            "/v1/camera/process",
+            json={"mode": "standard_camera", "imageUrl": "https://cdn.locketcamera.com/cam.png"},
+        )
+        self.assertEqual(proc.status_code, 200)
+        self.assertEqual(proc.json()["processing"], "camera")
+        self.assertEqual(proc.json()["mode"], "standard_camera")
+
+    def test_unified_catalog_and_all_digicam_presets(self):
+        """Kiểm tra toàn bộ danh mục thống nhất và chạy thành công tất cả preset DigiCam."""
+        cat = self.client.get("/v1/camera/catalog")
+        self.assertEqual(cat.status_code, 200)
+        body = cat.json()
+        self.assertEqual(body["project"], "KHON168")
+        self.assertEqual(body["digicam"]["count"], len(DIGICAM_PRESETS))
+        self.assertEqual(body["aiCamera"]["count"], len(AI_PRESETS))
+        self.assertGreaterEqual(body["photobooth"]["count"], 230)
+
+        # Chạy thực tế mọi preset DigiCam trong LOCAL_FILTERS
+        for item in DIGICAM_PRESETS:
+            eid = item["id"]
+            self.assertIn(eid, LOCAL_FILTERS)
+            out = apply_local_filter(SAMPLE_PNG, eid)
+            self.assertGreater(len(out), 500, f"Filter {eid} trả về ảnh rỗng")
+
+        # Kiểm tra qua endpoint /v1/camera/process mode=digicam
+        resp = self.client.post(
+            "/v1/camera/process",
+            json={
+                "mode": "digicam",
+                "effectId": "digicam_vhs",
+                "imageUrl": "https://cdn.locketcamera.com/vhs.png",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()["processing"], "filter")
+
+    def test_ai_camera_providers_env_and_fallback(self):
+        """Kiểm tra AI Camera chọn provider qua biến môi trường, fallback và xử lý lỗi."""
+        ai_out = _make_png((250, 120, 160), (256, 256))
+
+        # 1. Cấu hình Cloudflare Workers AI
+        env_cf = {
+            "AI_PROVIDER": "cloudflare",
+            "CF_ACCOUNT_ID": "0123456789abcdef0123456789abcdef",
+            "CF_API_TOKEN": "test_cf_token",
+        }
+        with patch.dict(os.environ, env_cf, clear=False), patch.object(
+            ai_providers, "call_cloudflare_edit", return_value=(ai_out, "image/png")
+        ) as m_cf:
+            resp = self.client.post(
+                "/v1/images/edit",
+                json={"effectId": "ai_fireworks", "imageUrl": "https://cdn.locketcamera.com/a.png"},
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.json()["processing"], "ai")
+            self.assertEqual(resp.json()["provider"], "cloudflare")
+            self.assertTrue(m_cf.called)
+
+        # 2. Cấu hình Gemini Image API
+        env_gem = {
+            "AI_PROVIDER": "gemini",
+            "GEMINI_API_KEY": "test_gem_key",
+            "GEMINI_IMAGE_MODEL": "gemini-2.5-flash-image",
+        }
+        with patch.dict(os.environ, env_gem, clear=False), patch.object(
+            ai_providers, "call_gemini_edit", return_value=(ai_out, "image/png")
+        ) as m_gem:
+            resp = self.client.post(
+                "/generateFilteredImage",
+                json={"data": {"filter_id": "ai_watercolor_art", "image_url": "https://cdn.locketcamera.com/a.png"}},
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.json()["processing"], "ai")
+            self.assertTrue(resp.json()["provider"].startswith("gemini:"))
+            self.assertTrue(m_gem.called)
+
+        # 3. Auto mode: Cloudflare chạm quota (429) -> tự động fallback sang Gemini
+        env_auto = {
+            "AI_PROVIDER": "auto",
+            "CF_ACCOUNT_ID": "0123456789abcdef0123456789abcdef",
+            "CF_API_TOKEN": "test_cf_token",
+            "GEMINI_API_KEY": "test_gem_key",
+            "GEMINI_IMAGE_MODEL": "gemini-2.5-flash-image",
+        }
+        with patch.dict(os.environ, env_auto, clear=False), patch.object(
+            ai_providers,
+            "call_cloudflare_edit",
+            side_effect=ai_providers.ProviderError("provider_rate_limited", "quota"),
+        ), patch.object(
+            ai_providers, "call_gemini_edit", return_value=(ai_out, "image/png")
+        ):
+            resp = self.client.post(
+                "/v1/camera/process",
+                json={
+                    "mode": "ai_camera",
+                    "prompt": "đeo kính râm",
+                    "imageUrl": "https://cdn.locketcamera.com/a.png",
+                },
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertTrue(resp.json()["provider"].startswith("gemini:"))
+
+        # 4. Chặn an toàn (generation_blocked) -> trả 422 ngay, không fallback
+        with patch.dict(os.environ, env_auto, clear=False), patch.object(
+            ai_providers,
+            "call_cloudflare_edit",
+            side_effect=ai_providers.ProviderError("generation_blocked", "blocked"),
+        ), patch.object(ai_providers, "call_gemini_edit") as m_gem_never:
+            resp = self.client.post(
+                "/v1/images/edit",
+                json={"prompt": "test blocked", "imageUrl": "https://cdn.locketcamera.com/a.png"},
+            )
+            self.assertEqual(resp.status_code, 422)
+            self.assertEqual(resp.json()["error"]["code"], "generation_blocked")
+            m_gem_never.assert_not_called()
+
+    def test_custom_vietnamese_prompt_wrapper_and_errors(self):
+        """Kiểm tra dịch prompt tiếng Việt và xử lý lỗi đầu vào của pipeline."""
+        wrapped = looks.wrap_custom_prompt("đeo kính râm")
+        self.assertIn("dark sunglasses", wrapped)
+        self.assertIn("Keep the same person", wrapped)
+
+        bad_mode = self.client.post(
+            "/v1/camera/process",
+            json={"mode": "unknown_mode", "imageUrl": "https://cdn.locketcamera.com/a.png"},
+        )
+        self.assertEqual(bad_mode.status_code, 400)
+        self.assertEqual(bad_mode.json()["error"]["code"], "invalid_mode")
+
+        bad_digicam = self.client.post(
+            "/v1/camera/process",
+            json={"mode": "digicam", "effectId": "non_existent", "imageUrl": "https://cdn.locketcamera.com/a.png"},
+        )
+        self.assertEqual(bad_digicam.status_code, 400)
+        self.assertEqual(bad_digicam.json()["error"]["code"], "unknown_digicam_effect")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

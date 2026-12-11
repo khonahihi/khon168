@@ -4,7 +4,7 @@ Chỉ module gọi (app.py) mới tải ảnh nguồn; module này tuyệt đố
 không gọi API bên ngoài và không ghi ảnh gốc của người dùng xuống ổ đĩa.
 
 Hỗ trợ hai chế độ nạp template:
-1. Theo file manifest ``render-presets.json`` (chuẩn NawStore) nếu tồn tại.
+1. Theo file manifest ``render-presets.json`` (nếu tồn tại).
 2. Tự động nhận diện trực tiếp từ thư mục ``images/`` của KHON168
    (``pb_khung1_*``, ``pb_khung2_*``, ``pb_khung3_*``, ``pb_khung4_*``, ``cmt_*``)
    bằng cách phân tích kênh alpha để tìm các ô trong suốt hoặc chia lưới chuẩn.
@@ -37,7 +37,7 @@ DEFAULT_MANIFEST_PATH = Path(
     os.getenv("PRESET_MANIFEST_PATH", str(BACKEND_ROOT / "assets" / "render-presets.json"))
 ).resolve()
 
-PRESET_ID_RE = re.compile(r"[a-zA-Z0-9_]{1,100}")
+PRESET_ID_RE = re.compile(r"[a-zA-Z0-9_\- ]{1,100}")
 ASSET_PATH_RE = re.compile(r"assets/filters/[a-f0-9]{64}\.png\Z")
 MIME_FORMAT = {"image/png": "PNG", "image/jpeg": "JPEG", "image/webp": "WEBP"}
 

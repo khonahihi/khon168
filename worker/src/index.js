@@ -100,6 +100,18 @@ async function forwardToVps(request, env, pathWithQuery, bodyBuffer) {
 
   const contentType = request.headers.get("Content-Type");
   if (contentType) headers.set("Content-Type", contentType);
+  const forwardHeaders = [
+    "Authorization",
+    "X-Chunn-Request-Id",
+    "X-Chunn-Capture-Id",
+    "X-Chunn-Shot-Index",
+    "X-Chunn-Filter-Id",
+    "X-Chunn-Prompt",
+  ];
+  for (const name of forwardHeaders) {
+    const val = request.headers.get(name);
+    if (val) headers.set(name, val);
+  }
   headers.set("X-Forwarded-Proto", "https");
   headers.set("X-Forwarded-Host", new URL(request.url).host);
 
@@ -115,22 +127,32 @@ async function forwardToVps(request, env, pathWithQuery, bodyBuffer) {
     headers.set("X-Khon-Signature", signature);
   }
 
+  const timeoutMs = Math.max(1000, Number(env.VPS_TIMEOUT_MS || "45000") || 45000);
   const init = {
     method: request.method,
     headers,
     body: request.method === "GET" || request.method === "HEAD" ? undefined : bodyBuffer,
+    signal: AbortSignal.timeout(timeoutMs),
   };
 
   let vpsResponse;
   try {
     vpsResponse = await fetch(targetUrl, init);
-  } catch {
+  } catch (err) {
+    if (err && (err.name === "TimeoutError" || err.name === "AbortError")) {
+      return jsonError(504, "vps_timeout", "Máy chủ xử lý ảnh VPS phản hồi quá thời gian.");
+    }
     return jsonError(502, "vps_unreachable", "Không thể kết nối tới máy chủ xử lý ảnh VPS.");
   }
 
   const respType = vpsResponse.headers.get("Content-Type") || "";
   if (respType.includes("application/json")) {
-    const data = await vpsResponse.json();
+    let data;
+    try {
+      data = await vpsResponse.json();
+    } catch {
+      return jsonError(502, "invalid_vps_response", "Phản hồi JSON từ VPS không hợp lệ.");
+    }
     const gatewayOrigin = new URL(request.url).origin;
 
     // Viết lại URL ảnh trả về để client luôn đi qua Worker Gateway
@@ -209,7 +231,7 @@ export default {
         headers: {
           "Access-Control-Allow-Origin": "*",
           "Access-Control-Allow-Methods": "GET, POST, HEAD, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Khon-Token",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Khon-Token, X-Chunn-Request-Id, X-Chunn-Capture-Id, X-Chunn-Shot-Index, X-Chunn-Filter-Id, X-Chunn-Prompt",
           "Access-Control-Max-Age": "86400",
         },
       });
@@ -233,8 +255,12 @@ export default {
 
     const allowedRoutes = [
       "/v1/presets",
+      "/v1/camera/config",
+      "/v1/camera/catalog",
+      "/v1/camera/process",
       "/v1/images/compose",
       "/v1/images/filter",
+      "/v1/images/edit",
       "/v1/sessions",
       "/generateFilteredImage",
     ];

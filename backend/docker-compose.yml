@@ -4,6 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: khon168-photobooth-backend
+    platform: linux/arm64
     restart: unless-stopped
     env_file:
       - .env
@@ -11,20 +12,38 @@ services:
       - PORT=8787
       - TEMPLATE_DIR=/app/images
       - DATA_DIR=/tmp/khon168-generated
+      - OMP_NUM_THREADS=2
+      - OPENBLAS_NUM_THREADS=2
     ports:
-      # Khuyến nghị chỉ mở trên localhost (127.0.0.1) khi dùng Nginx/Cloudflare Tunnel phía trước
+      # Chỉ bind localhost để đi qua Cloudflare Tunnel hoặc Nginx Reverse Proxy
       - "127.0.0.1:8787:8787"
     volumes:
-      # Mount thư mục images/ của KHON168 ở chế độ chỉ đọc (read-only)
+      # Mount thư mục 290 ảnh template của KHON168 ở chế độ chỉ đọc
       - ../images:/app/images:ro
-      # Thư mục lưu ảnh tạm khi dùng IMAGE_STORE=file
+      # Lưu ảnh kết quả tạm (TTL tự xóa sau IMAGE_TTL_SECONDS)
       - khon168_temp_images:/tmp/khon168-generated
+    shm_size: "512m"
+    # Tối ưu tài nguyên cho Oracle Cloud Always Free (2 OCPU, 12 GB RAM)
+    # Chừa lại ~0.25 OCPU và ~8 GB RAM cho hệ điều hành, Docker, cloudflared/Nginx và page cache
+    deploy:
+      resources:
+        limits:
+          cpus: "1.75"
+          memory: 4096M
+        reservations:
+          cpus: "0.50"
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/health', timeout=3)"]
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 15s
+      start_period: 20s
 
 volumes:
   khon168_temp_images:

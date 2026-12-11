@@ -1,11 +1,14 @@
-"""KHON168 Photobooth Backend — FastAPI service chạy trên VPS.
+"""KHON168 Camera, DigiCam, AI Filter & Photobooth Backend — FastAPI service trên VPS.
 
-Đảm nhiệm xử lý ảnh cục bộ (Pillow + OpenCV + YuNet):
-- Ghép ảnh Photobooth / Khung viền 1..4 ô từ thư mục ``images/`` của KHON168.
-- Áp dụng bộ lọc màu cục bộ (Camera Filters).
-- Quản lý phiên chụp nhiều tấm (Photobooth Session) có TTL.
-- Lưu ảnh kết quả tạm thời trên ổ đĩa VPS (``FileImageStore``) hoặc Cloudflare R2 (``R2ImageStore``).
-- Chưa triển khai AI Filter ở giai đoạn này.
+Cung cấp pipeline xử lý ảnh thống nhất nhưng tách biệt rõ 4 phân hệ:
+1. ``standard_camera``: Chuẩn hóa ảnh chụp thường, xóa EXIF/GPS, lưu trữ TTL.
+   (Flash, HDR, hẹn giờ, quay video và thư viện ảnh thiết bị do frontend/iOS đảm nhiệm).
+2. ``digicam``: Giả lập CCD, Digital Camera, Disposable, Film, Retro, Polaroid, VHS, Lomo...
+   xử lý cục bộ bằng OpenCV/NumPy/Pillow (``processing: "filter"``).
+3. ``ai_camera``: Tạo/biến đổi ảnh bằng AI thực sự qua Cloudflare Workers AI hoặc Gemini
+   (cấu hình qua biến môi trường, ``processing: "ai"``).
+4. ``photobooth``: Chụp nhiều ảnh theo phiên (``captureId`` + ``shotIndex``) và ghép khung
+   từ thư mục ``images/`` (``processing: "photobooth"``).
 """
 from __future__ import annotations
 
@@ -25,15 +28,22 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from core import filters, net
+from core import ai_providers, filters, net
+from core.camera_pipeline import PipelineError, process_camera_request
+from core.catalog import (
+    AI_PRESETS,
+    STANDARD_CAMERA_CAPABILITIES,
+    build_unified_catalog,
+    list_photobooth_presets,
+)
 from core.composition import (
     DEFAULT_TEMPLATE_DIR,
     CompositionError,
-    compose_images,
+    _load_preset,
     validate_composition_request,
 )
-from core.session import SessionManager
-from core.storage import FileImageStore, image_type
+from core.session import CaptureError, SessionManager
+from core.storage import FileImageStore
 
 MIB = 1024 * 1024
 
@@ -69,12 +79,13 @@ IMAGE_TTL = _int_env("IMAGE_TTL_SECONDS", 900, 60, 86400)
 SESSION_TTL = _int_env("SESSION_TTL_SECONDS", 900, 60, 86400)
 
 LOCAL_RATE_LIMIT = _int_env("LOCAL_RATE_LIMIT_PER_MINUTE", 60, 1, 2000)
+AI_RATE_LIMIT = _int_env("AI_RATE_LIMIT_PER_MINUTE", 10, 1, 120)
 MAX_CONCURRENT = _int_env("MAX_CONCURRENT", 4, 1, 16)
 COMPOSE_QUEUE_SIZE = _int_env("COMPOSE_QUEUE_SIZE", 100, 1, 500)
 COMPOSE_QUEUE_SECONDS = _int_env("COMPOSE_QUEUE_SECONDS", 10, 1, 30)
 DOWNLOAD_TIMEOUT = _int_env("DOWNLOAD_TIMEOUT_MS", 8000, 1000, 20000) / 1000
+AI_DEADLINE = _int_env("AI_DEADLINE_MS", 40000, 5000, 110000) / 1000
 MAX_BODY_BYTES = 64 * 1024
-MAX_IMAGE_BYTES = 10 * MIB
 HMAC_SKEW_SECONDS = 300
 
 if IMAGE_STORE_MODE == "r2":
@@ -88,7 +99,9 @@ sessions = SessionManager(ttl_seconds=SESSION_TTL)
 
 _state_lock = threading.Lock()
 _local_times: deque[float] = deque()
+_ai_times: deque[float] = deque()
 _in_flight = 0
+_ai_in_flight = 0
 _last_cleanup = 0.0
 _compose_waiters: deque[object] = deque()
 
@@ -144,7 +157,7 @@ async def lifespan(application: FastAPI):
 
 
 app = FastAPI(
-    title="KHON168 Photobooth Backend",
+    title="KHON168 Camera & Photobooth Backend",
     docs_url=None,
     redoc_url=None,
     lifespan=lifespan,
@@ -191,7 +204,6 @@ def _verify_worker_or_token(request: Request, raw_body: bytes = b"") -> None:
         if not hmac.compare_digest(sig, expected_sig):
             raise ApiError(401, "invalid_signature", "Chữ ký HMAC không hợp lệ.")
 
-    # Nếu chưa bật lớp bảo vệ Worker (ví dụ chạy local), kiểm tra APP_ACCESS_TOKEN nếu có
     if not WORKER_SHARED_SECRET and not VPS_HMAC_SECRET and APP_ACCESS_TOKEN:
         header = request.headers.get("authorization", "")
         if not hmac.compare_digest(header, "Bearer " + APP_ACCESS_TOKEN):
@@ -219,24 +231,28 @@ async def _read_raw_and_json(request: Request, limit: int = MAX_BODY_BYTES) -> t
     return raw_bytes, body
 
 
-def _rate_gate() -> None:
-    global _in_flight
+def _rate_gate(*, is_ai: bool = False) -> None:
+    global _in_flight, _ai_in_flight
     with _state_lock:
-        if _in_flight >= MAX_CONCURRENT:
+        if _in_flight >= MAX_CONCURRENT or (is_ai and _ai_in_flight >= max(1, MAX_CONCURRENT - 1)):
             raise ApiError(429, "backend_busy", "Hệ thống đang xử lý ảnh khác, vui lòng thử lại.")
+        times = _ai_times if is_ai else _local_times
+        limit = AI_RATE_LIMIT if is_ai else LOCAL_RATE_LIMIT
         now = time.monotonic()
-        while _local_times and now - _local_times[0] >= 60:
-            _local_times.popleft()
-        if len(_local_times) >= LOCAL_RATE_LIMIT:
+        while times and now - times[0] >= 60:
+            times.popleft()
+        if len(times) >= limit:
             raise ApiError(429, "backend_rate_limited", "Vượt quá giới hạn số lượt xử lý mỗi phút.")
-        _local_times.append(now)
+        times.append(now)
         _in_flight += 1
+        if is_ai:
+            _ai_in_flight += 1
 
 
 async def _admit_compose() -> None:
-    """Hàng đợi FIFO nhẹ cho tác vụ ghép ảnh để không làm nghẽn worker thread."""
+    """Hàng đợi FIFO nhẹ cho tác vụ xử lý ảnh cục bộ để không làm nghẽn worker thread."""
     if len(_compose_waiters) >= COMPOSE_QUEUE_SIZE:
-        raise ApiError(429, "queue_full", "Hàng đợi ghép ảnh đang đầy.")
+        raise ApiError(429, "queue_full", "Hàng đợi xử lý ảnh đang đầy.")
     ticket = object()
     _compose_waiters.append(ticket)
     deadline = time.monotonic() + COMPOSE_QUEUE_SECONDS
@@ -244,93 +260,139 @@ async def _admit_compose() -> None:
         while time.monotonic() < deadline:
             if _compose_waiters[0] is ticket:
                 try:
-                    _rate_gate()
+                    _rate_gate(is_ai=False)
                     return
                 except ApiError as exc:
                     if exc.code != "backend_busy":
                         raise
             await asyncio.sleep(0.025)
-        raise ApiError(429, "queue_timeout", "Hết thời gian chờ trong hàng đợi ghép ảnh.")
+        raise ApiError(429, "queue_timeout", "Hết thời gian chờ trong hàng đợi xử lý ảnh.")
     finally:
         _compose_waiters.remove(ticket)
 
 
-def _release() -> None:
-    global _in_flight
+def _release(*, is_ai: bool = False) -> None:
+    global _in_flight, _ai_in_flight
     with _state_lock:
         _in_flight = max(0, _in_flight - 1)
+        if is_ai:
+            _ai_in_flight = max(0, _ai_in_flight - 1)
 
 
-def _url_error(value, exc: net.DownloadError) -> ApiError:
+def _extract_single_image_url(payload: dict) -> str | None:
+    for key in ("imageUrl", "image_url", "photoUrl", "photo_url", "url", "input_url"):
+        val = payload.get(key)
+        if isinstance(val, str) and val.strip():
+            return val.strip()
+    return None
+
+
+def _run_pipeline_sync(**kwargs):
     try:
-        from urllib.parse import urlsplit
-
-        host = (urlsplit(value).hostname or "?") if isinstance(value, str) else type(value).__name__
-    except Exception:
-        host = "?"
-    log.info("image_url_rejected code=%s host=%s", exc.code, host[:80])
-    return ApiError(502 if exc.code == "image_download_failed" else 400, exc.code, str(exc))
-
-
-def _download_sources(source_urls: list[str]) -> list[tuple[bytes, str]]:
-    """Tải và kiểm tra các ảnh nguồn theo danh sách URL (tái sử dụng nếu trùng URL trong cùng request)."""
-    images: list[tuple[bytes, str]] = []
-    downloaded: dict[str, tuple[bytes, str]] = {}
-    for url_str in source_urls:
-        if url_str not in downloaded:
-            try:
-                validated = net.validate_input_url(
-                    url_str, ALLOWED_HOSTS, timeout=min(3.0, DOWNLOAD_TIMEOUT)
-                )
-                data, mime = net.download_image(
-                    validated, max_bytes=MAX_IMAGE_BYTES, timeout=DOWNLOAD_TIMEOUT
-                )
-            except net.DownloadError as exc:
-                raise _url_error(url_str, exc)
-            if image_type(data) != mime:
-                raise ApiError(415, "invalid_image", "Ảnh đầu vào không đúng định dạng hỗ trợ.")
-            downloaded[url_str] = (data, mime)
-        images.append(downloaded[url_str])
-    return images
+        return process_camera_request(
+            allowed_hosts=ALLOWED_HOSTS,
+            download_timeout=DOWNLOAD_TIMEOUT,
+            ai_deadline_seconds=AI_DEADLINE,
+            **kwargs,
+        )
+    except PipelineError as exc:
+        raise ApiError(exc.status, exc.code, exc.message) from exc
 
 
-def _do_compose(source_urls: list[str], preset_id: str) -> tuple[bytes, dict]:
-    images = _download_sources(source_urls)
-    try:
-        generated, mime, meta = compose_images(images, preset_id)
-    except CompositionError as exc:
-        raise ApiError(exc.status, exc.code, exc.message)
-    if mime != "image/png":
-        raise ApiError(502, "invalid_generated_image", "Định dạng ảnh sau khi ghép không hợp lệ.")
-    return generated, meta
+def _capture_response(
+    *,
+    image_url: str,
+    capture_id: str | None,
+    shot_index: int,
+    total_shots: int,
+    complete: bool,
+    filename: str | None = None,
+    extra: dict | None = None,
+) -> JSONResponse:
+    """Định dạng JSON response tương thích với cả client Locket/Chunn và KHON168 API."""
+    result_obj = {
+        "status": 200,
+        "imageUrl": image_url,
+        "outputUrl": image_url,
+        "url": image_url,
+        "chunn_shot_index": shot_index,
+        "chunn_total_shots": total_shots,
+        "chunn_capture_complete": complete,
+    }
+    if capture_id:
+        result_obj["chunn_capture_id"] = capture_id
+
+    body: dict = {
+        "result": result_obj,
+        "outputUrl": image_url,
+        "expiresInSeconds": IMAGE_TTL,
+    }
+    if filename:
+        body["filename"] = filename
+    if extra:
+        body.update(extra)
+    return JSONResponse(body, headers={"Cache-Control": "no-store"})
 
 
-def _do_filter(image_url: str, effect_id: str) -> bytes:
-    images = _download_sources([image_url])
-    try:
-        return filters.apply_local_filter(images[0][0], effect_id)
-    except filters.FilterError as exc:
-        raise ApiError(400, "filter_failed", str(exc))
-
-
-# ------------------------------------------------------------------ Routes
+# ------------------------------------------------------------------ Routes hệ thống & danh mục
 @app.get("/health")
 async def health():
     """Health check cho Docker, VPS và Cloudflare Worker."""
+    ai_cfg = ai_providers.AIConfig.from_env()
+    ai_avail = ai_cfg.available_providers()
     tpl_count = len(list(DEFAULT_TEMPLATE_DIR.glob("*.png"))) if DEFAULT_TEMPLATE_DIR.is_dir() else 0
     return JSONResponse(
         {
             "ok": True,
-            "service": "khon168-photobooth-backend",
+            "service": "khon168-camera-backend",
             "storageMode": IMAGE_STORE_MODE,
             "imageTtlSeconds": IMAGE_TTL,
             "templateCount": tpl_count,
             "localFiltersCount": len(filters.LOCAL_FILTERS),
-            "aiFilterEnabled": False,
+            "aiEnabled": bool(ai_avail),
+            "aiProviders": ai_avail,
+            "aiProviderMode": ai_cfg.mode,
             "workerAuthEnabled": bool(WORKER_SHARED_SECRET or VPS_HMAC_SECRET),
         },
         headers={"Cache-Control": "no-store"},
     )
+
+
+@app.get("/v1/camera/config")
+async def camera_config(request: Request):
+    """Trả về cấu hình các phân hệ Camera (bao gồm ranh giới Backend vs Frontend)."""
+    try:
+        _verify_worker_or_token(request)
+        ai_cfg = ai_providers.AIConfig.from_env()
+        return JSONResponse(
+            {
+                "project": "KHON168",
+                "modes": ["standard_camera", "digicam", "ai_camera", "photobooth"],
+                "standardCamera": STANDARD_CAMERA_CAPABILITIES,
+                "aiCamera": {
+                    "enabled": bool(ai_cfg.available_providers()),
+                    "mode": ai_cfg.mode,
+                    "providers": ai_cfg.available_providers(),
+                },
+                "imageTtlSeconds": IMAGE_TTL,
+                "sessionTtlSeconds": SESSION_TTL,
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+    except ApiError as exc:
+        return _err(exc.status, exc.code, exc.message)
+
+
+@app.get("/v1/camera/catalog")
+async def camera_catalog(request: Request):
+    """Trả về danh mục thống nhất của cả 4 phân hệ Camera, DigiCam, AI và Photobooth."""
+    try:
+        _verify_worker_or_token(request)
+        ai_cfg = ai_providers.AIConfig.from_env()
+        data = build_unified_catalog(DEFAULT_TEMPLATE_DIR, ai_providers=ai_cfg.available_providers())
+        return JSONResponse(data, headers={"Cache-Control": "no-store"})
+    except ApiError as exc:
+        return _err(exc.status, exc.code, exc.message)
 
 
 @app.get("/v1/presets")
@@ -338,13 +400,7 @@ async def list_presets(request: Request):
     """Liệt kê các template Photobooth/Frame hiện có trong thư mục images/."""
     try:
         _verify_worker_or_token(request)
-        if not DEFAULT_TEMPLATE_DIR.is_dir():
-            return JSONResponse({"count": 0, "presets": []}, headers={"Cache-Control": "no-store"})
-        items = []
-        for p in sorted(DEFAULT_TEMPLATE_DIR.glob("*.png")):
-            pid = p.stem
-            if pid.startswith(("pb_khung", "cmt_")):
-                items.append({"id": pid, "file": p.name})
+        items = list_photobooth_presets(DEFAULT_TEMPLATE_DIR)
         return JSONResponse({"count": len(items), "presets": items}, headers={"Cache-Control": "no-store"})
     except ApiError as exc:
         return _err(exc.status, exc.code, exc.message)
@@ -370,6 +426,107 @@ async def get_image(name: str, request: Request):
         "Content-Length": str(len(data)),
     }
     return Response(b"" if request.method == "HEAD" else data, media_type=mime, headers=headers)
+
+
+# ------------------------------------------------------------------ Routes xử lý ảnh thống nhất
+@app.post("/v1/camera/process")
+async def camera_process(request: Request):
+    """Endpoint thống nhất cho cả 4 phân hệ: standard_camera, digicam, ai_camera, photobooth."""
+    try:
+        _, body = await _read_raw_and_json(request)
+        mode = body.get("mode")
+        if not isinstance(mode, str) or not mode.strip():
+            raise ApiError(400, "invalid_input", "Thiếu trường mode.")
+        clean_mode = mode.strip().lower()
+        source_urls = body.get("imageUrls") if isinstance(body.get("imageUrls"), list) else None
+        if source_urls is None:
+            single = _extract_single_image_url(body)
+            if single:
+                source_urls = [single]
+        if not source_urls or len(source_urls) not in (1, 2, 3, 4) or any(not isinstance(u, str) or not u for u in source_urls):
+            raise ApiError(400, "invalid_input", "Cần truyền imageUrl hoặc imageUrls (1..4 URL).")
+
+        is_ai = clean_mode == "ai_camera"
+        if is_ai:
+            _rate_gate(is_ai=True)
+        else:
+            await _admit_compose()
+
+        try:
+            res = await run_in_threadpool(
+                _run_pipeline_sync,
+                mode=clean_mode,
+                source_urls=source_urls,
+                preset_id=body.get("presetId"),
+                effect_id=body.get("effectId"),
+                prompt=body.get("prompt"),
+                preferred_provider=body.get("provider"),
+            )
+            filename = await run_in_threadpool(store.save, res.data, res.mime)
+        finally:
+            _release(is_ai=is_ai)
+
+        return JSONResponse(
+            {
+                "outputUrl": f"{_origin(request)}/images/{filename}",
+                "filename": filename,
+                "expiresInSeconds": IMAGE_TTL,
+                "mode": res.mode,
+                "processing": res.processing,
+                **res.meta,
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+    except ApiError as exc:
+        return _err(exc.status, exc.code, exc.message)
+    except Exception:
+        return _err(500, "internal_error", "Xử lý yêu cầu Camera gặp sự cố.")
+
+
+@app.post("/v1/images/edit")
+async def images_edit(request: Request):
+    """Endpoint chuyên biệt cho AI Camera / AI Filter (Cloudflare Workers AI hoặc Gemini)."""
+    try:
+        _, body = await _read_raw_and_json(request)
+        image_url = _extract_single_image_url(body)
+        effect_id = body.get("effectId")
+        prompt = body.get("prompt")
+        provider = body.get("provider")
+        if not image_url or len(image_url) > 4096:
+            raise ApiError(400, "invalid_input", "Thiếu imageUrl hợp lệ.")
+        if effect_id is not None and not isinstance(effect_id, str):
+            raise ApiError(400, "invalid_input", "effectId phải là chuỗi.")
+        if prompt is not None and (not isinstance(prompt, str) or len(prompt) > 4096):
+            raise ApiError(400, "invalid_input", "prompt không hợp lệ.")
+
+        _rate_gate(is_ai=True)
+        try:
+            res = await run_in_threadpool(
+                _run_pipeline_sync,
+                mode="ai_camera",
+                source_urls=[image_url],
+                effect_id=effect_id,
+                prompt=prompt,
+                preferred_provider=provider if isinstance(provider, str) else None,
+            )
+            filename = await run_in_threadpool(store.save, res.data, res.mime)
+        finally:
+            _release(is_ai=True)
+
+        return JSONResponse(
+            {
+                "outputUrl": f"{_origin(request)}/images/{filename}",
+                "filename": filename,
+                "expiresInSeconds": IMAGE_TTL,
+                "processing": "ai",
+                **res.meta,
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+    except ApiError as exc:
+        return _err(exc.status, exc.code, exc.message)
+    except Exception:
+        return _err(500, "internal_error", "Xử lý AI Filter gặp sự cố.")
 
 
 @app.post("/v1/images/compose")
@@ -402,10 +559,15 @@ async def images_compose(request: Request):
         await _admit_compose()
         started = time.monotonic()
         try:
-            out, meta = await run_in_threadpool(_do_compose, source_urls, preset_id)
-            filename = await run_in_threadpool(store.save, out, "image/png")
+            res = await run_in_threadpool(
+                _run_pipeline_sync,
+                mode="photobooth",
+                source_urls=source_urls,
+                preset_id=preset_id,
+            )
+            filename = await run_in_threadpool(store.save, res.data, res.mime)
         finally:
-            _release()
+            _release(is_ai=False)
 
         trace = hashlib.sha256(filename.encode()).hexdigest()[:16]
         log.info(
@@ -415,15 +577,16 @@ async def images_compose(request: Request):
             len(source_urls),
             (started - arrival) * 1000,
             (time.monotonic() - started) * 1000,
-            len(out),
+            len(res.data),
         )
         return JSONResponse(
             {
                 "outputUrl": f"{_origin(request)}/images/{filename}",
                 "filename": filename,
                 "expiresInSeconds": IMAGE_TTL,
-                "sourceImageCount": meta["sourceImageCount"],
-                "slotCount": meta["slotCount"],
+                "sourceImageCount": res.meta["sourceImageCount"],
+                "slotCount": res.meta["slotCount"],
+                "processing": "photobooth",
             },
             headers={"Cache-Control": "no-store"},
         )
@@ -435,7 +598,7 @@ async def images_compose(request: Request):
 
 @app.post("/v1/images/filter")
 async def images_filter(request: Request):
-    """Áp dụng bộ lọc màu cục bộ (Camera Filters) lên 1 ảnh."""
+    """Áp dụng bộ lọc DigiCam / Camera Filters cục bộ lên 1 ảnh."""
     try:
         _, body = await _read_raw_and_json(request)
         effect_id = body.get("effectId")
@@ -451,10 +614,15 @@ async def images_filter(request: Request):
 
         await _admit_compose()
         try:
-            out = await run_in_threadpool(_do_filter, image_url, effect_id)
-            filename = await run_in_threadpool(store.save, out, "image/png")
+            res = await run_in_threadpool(
+                _run_pipeline_sync,
+                mode="digicam",
+                source_urls=[image_url],
+                effect_id=effect_id,
+            )
+            filename = await run_in_threadpool(store.save, res.data, res.mime)
         finally:
-            _release()
+            _release(is_ai=False)
 
         return JSONResponse(
             {
@@ -462,6 +630,7 @@ async def images_filter(request: Request):
                 "filename": filename,
                 "expiresInSeconds": IMAGE_TTL,
                 "processing": "filter",
+                "effectId": effect_id,
             },
             headers={"Cache-Control": "no-store"},
         )
@@ -471,6 +640,7 @@ async def images_filter(request: Request):
         return _err(500, "internal_error", "Xử lý bộ lọc gặp sự cố.")
 
 
+# ------------------------------------------------------------------ Routes phiên Photobooth
 @app.post("/v1/sessions")
 async def create_session(request: Request):
     """Khởi tạo phiên chụp Photobooth nhiều tấm cho một presetId."""
@@ -479,20 +649,21 @@ async def create_session(request: Request):
         preset_id = body.get("presetId")
         if not isinstance(preset_id, str) or not preset_id:
             raise ApiError(400, "invalid_input", "Thiếu presetId.")
-        from core.composition import _load_preset
-
         try:
             preset = _load_preset(preset_id)
         except CompositionError as exc:
             raise ApiError(exc.status, exc.code, exc.message)
 
-        sess = sessions.create(preset_id, len(preset.slots))
+        capture_id = body.get("captureId") if isinstance(body.get("captureId"), str) else None
+        sess = sessions.create(preset_id, len(preset.slots), capture_id=capture_id)
         return JSONResponse(
             {
                 "sessionId": sess.session_id,
+                "captureId": sess.session_id,
                 "presetId": sess.preset_id,
                 "slotCount": sess.slot_count,
-                "shotsCount": 0,
+                "shotsCount": len(sess.shots),
+                "nextShot": sess.next_shot,
                 "status": sess.status,
                 "expiresInSeconds": SESSION_TTL,
             },
@@ -507,8 +678,8 @@ async def add_session_shot(session_id: str, request: Request):
     """Thêm ảnh vừa chụp vào phiên; tự động ghép khi đủ số lượng ô (slotCount)."""
     try:
         _, body = await _read_raw_and_json(request)
-        image_url = body.get("imageUrl")
-        if not isinstance(image_url, str) or not image_url or len(image_url) > 4096:
+        image_url = _extract_single_image_url(body)
+        if not image_url or len(image_url) > 4096:
             raise ApiError(400, "invalid_input", "Thiếu imageUrl hợp lệ.")
         try:
             sess = sessions.add_shot(session_id, image_url)
@@ -527,10 +698,15 @@ async def add_session_shot(session_id: str, request: Request):
         if sess.status == "ready":
             await _admit_compose()
             try:
-                out, meta = await run_in_threadpool(_do_compose, sess.shots, sess.preset_id)
-                filename = await run_in_threadpool(store.save, out, "image/png")
+                res = await run_in_threadpool(
+                    _run_pipeline_sync,
+                    mode="photobooth",
+                    source_urls=sess.ordered_shots,
+                    preset_id=sess.preset_id,
+                )
+                filename = await run_in_threadpool(store.save, res.data, res.mime)
             finally:
-                _release()
+                _release(is_ai=False)
             sessions.mark_completed(sess.session_id, filename)
             payload.update(
                 {
@@ -538,7 +714,7 @@ async def add_session_shot(session_id: str, request: Request):
                     "outputUrl": f"{_origin(request)}/images/{filename}",
                     "filename": filename,
                     "expiresInSeconds": IMAGE_TTL,
-                    "sourceImageCount": meta["sourceImageCount"],
+                    "sourceImageCount": res.meta["sourceImageCount"],
                 }
             )
         return JSONResponse(payload, headers={"Cache-Control": "no-store"})
@@ -558,9 +734,12 @@ async def get_session(session_id: str, request: Request):
             raise ApiError(404, "session_not_found", "Phiên chụp không tồn tại hoặc đã hết hạn.")
         data = {
             "sessionId": sess.session_id,
+            "captureId": sess.session_id,
             "presetId": sess.preset_id,
             "slotCount": sess.slot_count,
             "shotsCount": len(sess.shots),
+            "nextShot": sess.next_shot,
+            "complete": sess.complete,
             "status": sess.status,
         }
         if sess.output_filename:
@@ -571,80 +750,293 @@ async def get_session(session_id: str, request: Request):
         return _err(exc.status, exc.code, exc.message)
 
 
+# ------------------------------------------------------------------ Endpoint tương thích Locket iOS
 @app.post("/generateFilteredImage")
 async def locket_generate_filtered_image(request: Request):
-    """Endpoint tương thích trực tiếp với luồng ``generateFilteredImage`` của Locket iOS.
+    """Endpoint tương thích luồng ``generateFilteredImage`` của Locket iOS / Shadowrocket.
 
-    Chấp nhận cả payload chuẩn Firebase callable (``{"data": {...}}``) lẫn JSON phẳng.
-    - Nếu là Photobooth / Frame -> ghép ảnh qua ``compose_images``.
-    - Nếu là Camera Filter cục bộ -> xử lý qua ``filters.apply_local_filter``.
-    - Nếu là AI Filter -> trả về ``501 ai_filter_not_implemented`` (chưa triển khai AI ở giai đoạn này).
+    Tự động phân luồng sang đúng phân hệ:
+    - DigiCam / Camera Filters cục bộ (``LOCAL_FILTERS``) -> ``digicam`` (``processing: "filter"``).
+    - AI Camera / AI Filter (``ai_*`` hoặc prompt AI) -> ``ai_camera`` (``processing: "ai"``).
+    - Photobooth / Frame (1..4 ảnh theo ``captureId`` + ``shotIndex``) -> ``photobooth`` (``processing: "photobooth"``).
     """
     try:
         _, raw_body = await _read_raw_and_json(request)
         payload = raw_body.get("data") if isinstance(raw_body.get("data"), dict) else raw_body
 
-        preset_id = payload.get("presetId") or payload.get("filterId") or payload.get("prompt")
+        preset_id = (
+            request.headers.get("x-chunn-filter-id")
+            or payload.get("filter_id")
+            or payload.get("filterId")
+            or payload.get("presetId")
+            or payload.get("uid")
+            or payload.get("id")
+            or payload.get("prompt")
+        )
         if not isinstance(preset_id, str) or not preset_id.strip():
-            raise ApiError(400, "invalid_input", "Thiếu presetId/filterId/prompt.")
+            raise ApiError(400, "invalid_input", "Thiếu filter_id/presetId.")
         preset_id = preset_id.strip()
 
+        request_id = request.headers.get("x-chunn-request-id", "").strip()
+        capture_id = (
+            request.headers.get("x-chunn-capture-id", "").strip()
+            or (payload.get("captureId") if isinstance(payload.get("captureId"), str) else "").strip()
+        )
+        raw_shot_idx = request.headers.get("x-chunn-shot-index", "").strip()
+
+        # 1. Phân hệ DigiCam / Bộ lọc cục bộ
         if preset_id in filters.LOCAL_FILTERS:
-            image_url = payload.get("imageUrl")
-            if not isinstance(image_url, str) or not image_url:
-                raise ApiError(400, "invalid_input", "Thiếu imageUrl cho bộ lọc.")
+            image_url = _extract_single_image_url(payload)
+            if not image_url:
+                raise ApiError(400, "invalid_input", "Thiếu imageUrl cho bộ lọc DigiCam.")
             await _admit_compose()
             try:
-                out = await run_in_threadpool(_do_filter, image_url, preset_id)
-                filename = await run_in_threadpool(store.save, out, "image/png")
+                res = await run_in_threadpool(
+                    _run_pipeline_sync,
+                    mode="digicam",
+                    source_urls=[image_url],
+                    effect_id=preset_id,
+                )
+                filename = await run_in_threadpool(store.save, res.data, res.mime)
             finally:
-                _release()
+                _release(is_ai=False)
             out_url = f"{_origin(request)}/images/{filename}"
-            return JSONResponse(
-                {
-                    "result": {"imageUrl": out_url, "outputUrl": out_url},
-                    "outputUrl": out_url,
-                    "filename": filename,
-                    "expiresInSeconds": IMAGE_TTL,
-                    "processing": "filter",
-                },
-                headers={"Cache-Control": "no-store"},
+            return _capture_response(
+                image_url=out_url,
+                capture_id=capture_id or None,
+                shot_index=1,
+                total_shots=1,
+                complete=True,
+                filename=filename,
+                extra={"processing": "filter", "mode": "digicam"},
             )
 
-        # Kiểm tra nếu là AI filter -> chưa triển khai
-        if preset_id.startswith("ai_"):
-            raise ApiError(501, "ai_filter_not_implemented", "AI Filter chưa được triển khai trong phiên bản này.")
+        # 2. Phân hệ AI Camera / AI Filter (Cloudflare Workers AI hoặc Gemini)
+        prompt_text = payload.get("prompt") if isinstance(payload.get("prompt"), str) else ""
+        is_photobooth_tpl = (
+            preset_id.startswith(("pb_", "cmt_", "trend_"))
+            or preset_id == "weekday_depth"
+            or (DEFAULT_TEMPLATE_DIR / f"{preset_id}.png").is_file()
+        )
+        if preset_id in AI_PRESETS or preset_id.startswith("ai_") or (
+            prompt_text and not is_photobooth_tpl
+        ):
+            image_url = _extract_single_image_url(payload)
+            if not image_url:
+                raise ApiError(400, "invalid_input", "Thiếu imageUrl cho AI Filter.")
+            _rate_gate(is_ai=True)
+            try:
+                res = await run_in_threadpool(
+                    _run_pipeline_sync,
+                    mode="ai_camera",
+                    source_urls=[image_url],
+                    effect_id=preset_id if preset_id in AI_PRESETS else None,
+                    prompt=prompt_text.strip() or None,
+                )
+                filename = await run_in_threadpool(store.save, res.data, res.mime)
+            finally:
+                _release(is_ai=True)
+            out_url = f"{_origin(request)}/images/{filename}"
+            return _capture_response(
+                image_url=out_url,
+                capture_id=capture_id or None,
+                shot_index=1,
+                total_shots=1,
+                complete=True,
+                filename=filename,
+                extra={"processing": "ai", "mode": "ai_camera", "provider": res.meta.get("provider")},
+            )
 
-        source_urls = payload.get("imageUrls")
-        if not isinstance(source_urls, list) and isinstance(payload.get("imageUrl"), str):
-            source_urls = [payload["imageUrl"]]
-        if not isinstance(source_urls, list) or len(source_urls) not in (1, 2, 3, 4):
-            raise ApiError(400, "invalid_input", "Cần truyền imageUrl hoặc danh sách 1..4 imageUrls.")
-
+        # 3. Phân hệ Photobooth / Khung viền
         try:
-            validate_composition_request(preset_id, len(source_urls))
+            preset = _load_preset(preset_id)
         except CompositionError as exc:
             raise ApiError(exc.status, exc.code, exc.message)
 
-        await _admit_compose()
-        try:
-            out, meta = await run_in_threadpool(_do_compose, source_urls, preset_id)
-            filename = await run_in_threadpool(store.save, out, "image/png")
-        finally:
-            _release()
+        total_shots = len(preset.slots)
+        source_urls = payload.get("imageUrls") or payload.get("image_urls")
+        if isinstance(source_urls, list) and not capture_id:
+            if len(source_urls) != total_shots:
+                raise ApiError(
+                    400,
+                    "invalid_source_count",
+                    f"Preset '{preset_id}' yêu cầu đúng {total_shots} ảnh, nhận được {len(source_urls)}.",
+                )
+            await _admit_compose()
+            try:
+                res = await run_in_threadpool(
+                    _run_pipeline_sync,
+                    mode="photobooth",
+                    source_urls=source_urls,
+                    preset_id=preset_id,
+                )
+                filename = await run_in_threadpool(store.save, res.data, res.mime)
+            finally:
+                _release(is_ai=False)
+            out_url = f"{_origin(request)}/images/{filename}"
+            return _capture_response(
+                image_url=out_url,
+                capture_id=None,
+                shot_index=total_shots,
+                total_shots=total_shots,
+                complete=True,
+                filename=filename,
+                extra={
+                    "processing": "photobooth",
+                    "mode": "photobooth",
+                    "sourceImageCount": res.meta["sourceImageCount"],
+                    "slotCount": res.meta["slotCount"],
+                },
+            )
 
-        out_url = f"{_origin(request)}/images/{filename}"
-        return JSONResponse(
-            {
-                "result": {"imageUrl": out_url, "outputUrl": out_url},
-                "outputUrl": out_url,
-                "filename": filename,
-                "expiresInSeconds": IMAGE_TTL,
-                "sourceImageCount": meta["sourceImageCount"],
-                "slotCount": meta["slotCount"],
-            },
-            headers={"Cache-Control": "no-store"},
-        )
+        image_url = _extract_single_image_url(payload)
+        if not image_url or len(image_url) > 4096:
+            raise ApiError(400, "invalid_input", "Thiếu imageUrl hợp lệ.")
+
+        shot_index = 1
+        if raw_shot_idx:
+            try:
+                shot_index = int(raw_shot_idx)
+            except ValueError:
+                raise ApiError(400, "invalid_shot_index", "X-Chunn-Shot-Index phải là số nguyên.")
+        elif isinstance(payload.get("shotIndex"), int):
+            shot_index = payload["shotIndex"]
+
+        if not capture_id:
+            if total_shots != 1:
+                raise ApiError(
+                    400,
+                    "missing_capture_id",
+                    f"Preset '{preset_id}' ({total_shots} ảnh) yêu cầu X-Chunn-Capture-Id.",
+                )
+            await _admit_compose()
+            try:
+                res = await run_in_threadpool(
+                    _run_pipeline_sync,
+                    mode="photobooth",
+                    source_urls=[image_url],
+                    preset_id=preset_id,
+                )
+                filename = await run_in_threadpool(store.save, res.data, res.mime)
+            finally:
+                _release(is_ai=False)
+            out_url = f"{_origin(request)}/images/{filename}"
+            return _capture_response(
+                image_url=out_url,
+                capture_id=None,
+                shot_index=1,
+                total_shots=1,
+                complete=True,
+                filename=filename,
+                extra={
+                    "processing": "photobooth",
+                    "mode": "photobooth",
+                    "sourceImageCount": res.meta["sourceImageCount"],
+                    "slotCount": res.meta["slotCount"],
+                },
+            )
+
+        session = sessions.get_or_create(capture_id, preset_id, total_shots)
+        with session.lock:
+            try:
+                cached, should_compose = sessions.prepare_capture_shot(
+                    session,
+                    request_id=request_id,
+                    preset_id=preset_id,
+                    shot_index=shot_index,
+                    image_url=image_url,
+                )
+            except CaptureError as exc:
+                raise ApiError(exc.status, exc.code, exc.message)
+
+            if cached is not None:
+                resp_url = cached.output_url or cached.image_url
+                if cached.output_filename:
+                    resp_url = f"{_origin(request)}/images/{cached.output_filename}"
+                return _capture_response(
+                    image_url=resp_url,
+                    capture_id=cached.capture_id,
+                    shot_index=cached.shot_index,
+                    total_shots=cached.total_shots,
+                    complete=cached.complete,
+                    filename=cached.output_filename,
+                    extra={
+                        "idempotentReplay": True,
+                        "processing": "photobooth",
+                        "mode": "photobooth",
+                        "sourceImageCount": cached.source_image_count,
+                        "slotCount": cached.total_shots,
+                    },
+                )
+
+            if not should_compose:
+                try:
+                    await run_in_threadpool(
+                        net.validate_input_url,
+                        image_url,
+                        ALLOWED_HOSTS,
+                        min(3.0, DOWNLOAD_TIMEOUT),
+                    )
+                except net.DownloadError as exc:
+                    status = 502 if exc.code == "image_download_failed" else 400
+                    raise ApiError(status, exc.code, str(exc))
+
+                rec = sessions.commit_capture_shot(
+                    session,
+                    request_id=request_id,
+                    shot_index=shot_index,
+                    image_url=image_url,
+                )
+                return _capture_response(
+                    image_url=image_url,
+                    capture_id=rec.capture_id,
+                    shot_index=rec.shot_index,
+                    total_shots=rec.total_shots,
+                    complete=False,
+                    extra={
+                        "processing": "photobooth",
+                        "mode": "photobooth",
+                        "sourceImageCount": rec.source_image_count,
+                        "slotCount": rec.total_shots,
+                    },
+                )
+
+            shots_to_compose = [session.shots[i] for i in range(1, total_shots)] + [image_url]
+            await _admit_compose()
+            try:
+                res = await run_in_threadpool(
+                    _run_pipeline_sync,
+                    mode="photobooth",
+                    source_urls=shots_to_compose,
+                    preset_id=preset_id,
+                )
+                filename = await run_in_threadpool(store.save, res.data, res.mime)
+            finally:
+                _release(is_ai=False)
+
+            out_url = f"{_origin(request)}/images/{filename}"
+            rec = sessions.commit_capture_shot(
+                session,
+                request_id=request_id,
+                shot_index=shot_index,
+                image_url=image_url,
+                output_filename=filename,
+                output_url=out_url,
+            )
+            return _capture_response(
+                image_url=out_url,
+                capture_id=rec.capture_id,
+                shot_index=rec.shot_index,
+                total_shots=rec.total_shots,
+                complete=True,
+                filename=filename,
+                extra={
+                    "processing": "photobooth",
+                    "mode": "photobooth",
+                    "sourceImageCount": res.meta["sourceImageCount"],
+                    "slotCount": res.meta["slotCount"],
+                },
+            )
     except ApiError as exc:
         return _err(exc.status, exc.code, exc.message)
     except Exception:
