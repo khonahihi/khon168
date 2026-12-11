@@ -50,11 +50,14 @@ class AIConfig:
     cf_image_field: str
     gemini_api_key: str
     gemini_image_models: tuple[str, ...]
+    vexon_api_key: str = ""
+    vexon_base_url: str = "https://api.vexonshop.shop"
+    vexon_image_model: str = "gemini-2.5-flash-image"
 
     @classmethod
     def from_env(cls) -> "AIConfig":
         mode = os.getenv("AI_PROVIDER", "auto").strip().lower() or "auto"
-        if mode not in ("auto", "cloudflare", "gemini", "none"):
+        if mode not in ("auto", "cloudflare", "gemini", "vexon", "none"):
             mode = "auto"
         gemini_models = tuple(
             m.strip()
@@ -69,6 +72,9 @@ class AIConfig:
             cf_image_field=os.getenv("CF_IMAGE_FIELD", "input_image_0").strip() or "input_image_0",
             gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
             gemini_image_models=gemini_models or ("gemini-2.5-flash-image",),
+            vexon_api_key=os.getenv("VEXON_API_KEY", "").strip(),
+            vexon_base_url=os.getenv("VEXON_BASE_URL", "https://api.vexonshop.shop").strip().rstrip("/"),
+            vexon_image_model=os.getenv("VEXON_IMAGE_MODEL", "gemini-2.5-flash-image").strip() or "gemini-2.5-flash-image",
         )
 
     def available_providers(self) -> list[str]:
@@ -78,14 +84,19 @@ class AIConfig:
         avail: list[str] = []
         cf_ready = bool(self.cf_account_id and self.cf_api_token)
         gem_ready = bool(self.gemini_api_key)
+        vexon_ready = bool(self.vexon_api_key and self.vexon_base_url.startswith("https://"))
         if self.mode == "cloudflare":
             return ["cloudflare"] if cf_ready else []
         if self.mode == "gemini":
             return ["gemini"] if gem_ready else []
+        if self.mode == "vexon":
+            return ["vexon"] if vexon_ready else []
         if cf_ready:
             avail.append("cloudflare")
         if gem_ready:
             avail.append("gemini")
+        if vexon_ready:
+            avail.append("vexon")
         return avail
 
 
@@ -291,6 +302,57 @@ def normalize_ai_png(raw: bytes) -> bytes:
     return data
 
 
+def call_vexon_edit(
+    api_key: str,
+    base_url: str,
+    model: str,
+    image: tuple[bytes, str],
+    prompt: str,
+    *,
+    timeout: float = 35.0,
+) -> tuple[bytes, str]:
+    """Gọi VEXON AI API (OpenAI-compatible /v1/images/edits) để chỉnh sửa ảnh."""
+    if not api_key or not base_url.startswith("https://"):
+        raise ProviderError("ai_not_configured", "Thiếu VEXON_API_KEY hoặc VEXON_BASE_URL.")
+    img_bytes, mime = image
+    ext = "jpg" if mime == "image/jpeg" else "png"
+    body, ctype = _multipart(
+        {"model": model, "prompt": prompt, "response_format": "b64_json"},
+        {"image": (f"input.{ext}", img_bytes, mime)},
+    )
+    req = urllib.request.Request(
+        f"{base_url.rstrip('/')}/v1/images/edits",
+        data=body,
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": ctype,
+            "Accept": "application/json",
+            "User-Agent": "KHON168-Camera/1.0",
+        },
+    )
+    opener = _no_redirect_opener()
+    try:
+        with opener.open(req, timeout=timeout) as resp:
+            raw = resp.read(MAX_OUTPUT_BYTES * 2)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 429:
+            raise ProviderError("rate_limited", "VEXON AI đang giới hạn tần suất.") from exc
+        if exc.code in (400, 422):
+            raise ProviderError("generation_blocked", "Yêu cầu bị từ chối bởi VEXON AI.") from exc
+        raise ProviderError("provider_unavailable", f"VEXON AI lỗi HTTP {exc.code}.") from exc
+    except Exception as exc:
+        raise ProviderError("provider_unavailable", "Không thể kết nối VEXON AI.") from exc
+
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+        b64 = payload["data"][0]["b64_json"]
+        out_bytes = base64.b64decode(b64, validate=True)
+    except Exception as exc:
+        raise ProviderError("provider_unavailable", "Phản hồi từ VEXON AI không hợp lệ.") from exc
+    return out_bytes, "image/png"
+
+
 def edit_image_with_ai(
     image: tuple[bytes, str],
     prompt: str,
@@ -311,7 +373,7 @@ def edit_image_with_ai(
     order = avail
     if preferred_provider:
         pref = preferred_provider.strip().lower()
-        if pref not in ("cloudflare", "gemini"):
+        if pref not in ("cloudflare", "gemini", "vexon"):
             raise ProviderError("invalid_provider", f"Provider AI '{preferred_provider}' không hợp lệ.")
         if pref not in avail:
             raise ProviderError("ai_not_configured", f"Provider AI '{pref}' chưa được cấu hình.")
@@ -331,6 +393,20 @@ def edit_image_with_ai(
                         image,
                         prompt,
                         image_field=cfg.cf_image_field,
+                        timeout=max(3.0, deadline - time.monotonic()),
+                    ),
+                )
+            )
+        elif prov == "vexon":
+            attempts.append(
+                (
+                    f"vexon:{cfg.vexon_image_model}",
+                    lambda: call_vexon_edit(
+                        cfg.vexon_api_key,
+                        cfg.vexon_base_url,
+                        cfg.vexon_image_model,
+                        image,
+                        prompt,
                         timeout=max(3.0, deadline - time.monotonic()),
                     ),
                 )
