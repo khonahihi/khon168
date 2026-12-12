@@ -876,7 +876,7 @@ if (ua.includes("Locket")) {
         link_caption_link_enabled: "true",
         overlay_dynamic_captions: JSON.stringify([
             "standard", "poll", "color_palette", "review", "music", "location",
-            "weather", "time", "streak", "star_sign", "quote", "breaking_news",
+            "weather", "time", "streak", "star_sign",
             "party_time", "locket_count", "good_morning", "goodnight", "ootd",
             "miss_you", "custom", "halloween_2026"
         ]),
@@ -894,8 +894,8 @@ if (ua.includes("Locket")) {
                     { overlay_id: "caption:time", source: "local", caption: { type: "time" }, sort_order: 7 },
                     { overlay_id: "caption:streak", source: "local", caption: { type: "streak" }, sort_order: 8 },
                     { overlay_id: "caption:star_sign", source: "local", caption: { type: "star_sign" }, sort_order: 9 },
-                    { overlay_id: "caption:quote", source: "local", caption: { type: "quote", editable: true }, sort_order: 10 },
-                    { overlay_id: "caption:breaking_news", source: "local", caption: { type: "breaking_news", editable: true }, sort_order: 11 },
+                    { overlay_id: "caption:quote", source: "local", caption: { type: "standard", text: "Trích dẫn...", icon: { data: "quote.bubble.fill", type: "sf_symbol", color: "#FFFFFF" }, background: { colors: ["#334155", "#0F172A"] }, text_color: "#FFFFFF" }, sort_order: 10 },
+                    { overlay_id: "caption:breaking_news", source: "local", caption: { type: "standard", text: "TIN NÓNG...", icon: { data: "megaphone.fill", type: "sf_symbol", color: "#FFFFFF" }, background: { colors: ["#DC2626", "#991B1B"] }, text_color: "#FFFFFF" }, sort_order: 11 },
                 ]
             },
             {
