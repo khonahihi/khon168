@@ -60,11 +60,15 @@ function verifyClientAuth(request, env) {
 
   const authHeader = request.headers.get("Authorization") || "";
   const customHeader = request.headers.get("X-Khon-Token") || "";
+  const queryToken = new URL(request.url).searchParams.get("k") || "";
   if (authHeader.startsWith("Bearer ")) {
     return timingSafeEqual(authHeader.slice(7).trim(), expectedToken);
   }
   if (customHeader) {
     return timingSafeEqual(customHeader.trim(), expectedToken);
+  }
+  if (queryToken) {
+    return timingSafeEqual(queryToken.trim(), expectedToken);
   }
   return false;
 }
@@ -94,6 +98,7 @@ async function forwardToVps(request, env, pathWithQuery, bodyBuffer, ctx) {
   if (contentType) headers.set("Content-Type", contentType);
 
   const forwardHeaders = [
+    "Accept",
     "Authorization",
     "X-Khon-Request-Id",
     "X-Khon-Capture-Id",
@@ -144,6 +149,23 @@ async function forwardToVps(request, env, pathWithQuery, bodyBuffer, ctx) {
   }
 
   const respType = vpsResponse.headers.get("Content-Type") || "";
+  if (respType.includes("text/event-stream")) {
+    const rawText = await vpsResponse.text();
+    const gatewayOrigin = new URL(request.url).origin;
+    const rewritten = rawText.replace(
+      /https?:\/\/[^"'\s]+\/images\/([a-f0-9]{48}\.(?:png|jpg|webp))/gi,
+      `${gatewayOrigin}/images/$1`
+    );
+    return new Response(rewritten, {
+      status: vpsResponse.status,
+      headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Access-Control-Allow-Origin": "*",
+      },
+    });
+  }
   if (respType.includes("application/json")) {
     let data;
     try {

@@ -299,6 +299,10 @@ def _run_pipeline_sync(**kwargs):
         raise ApiError(exc.status, exc.code, exc.message) from exc
 
 
+def _wants_stream(request: Request | None) -> bool:
+    return bool(request and "text/event-stream" in (request.headers.get("accept") or "").lower())
+
+
 def _capture_response(
     *,
     image_url: str,
@@ -308,13 +312,26 @@ def _capture_response(
     complete: bool,
     filename: str | None = None,
     extra: dict | None = None,
-) -> JSONResponse:
-    """Định dạng JSON response thống nhất cho KHON168 client và tương thích Locket/Shadowrocket."""
+    request: Request | None = None,
+) -> Response:
+    """Định dạng JSON / SSE response thống nhất cho KHON168 client và Locket iOS."""
+    url_fields = {
+        "imageUrl": image_url,
+        "image_url": image_url,
+        "outputUrl": image_url,
+        "output_url": image_url,
+        "url": image_url,
+        "filteredImageUrl": image_url,
+        "filtered_image_url": image_url,
+        "resultUrl": image_url,
+        "result_url": image_url,
+        "mediaUrl": image_url,
+        "media_url": image_url,
+    }
     result_obj = {
         "status": 200,
-        "imageUrl": image_url,
-        "outputUrl": image_url,
-        "url": image_url,
+        **url_fields,
+        "data": dict(url_fields),
         "khon_shot_index": shot_index,
         "khon_total_shots": total_shots,
         "khon_capture_complete": complete,
@@ -335,6 +352,12 @@ def _capture_response(
         body["filename"] = filename
     if extra:
         body.update(extra)
+    if _wants_stream(request):
+        return Response(
+            "data: " + json.dumps({"result": result_obj}) + "\n\n",
+            media_type="text/event-stream; charset=utf-8",
+            headers={"Cache-Control": "no-store"},
+        )
     return JSONResponse(body, headers={"Cache-Control": "no-store"})
 
 
@@ -802,10 +825,12 @@ async def locket_generate_filtered_image(request: Request):
             request.headers.get("x-khon-request-id", "").strip()
             or request.headers.get("x-chunn-request-id", "").strip()
         )
+        booth_param = (request.query_params.get("d") or "").strip()
         capture_id = (
             request.headers.get("x-khon-capture-id", "").strip()
             or request.headers.get("x-chunn-capture-id", "").strip()
             or (payload.get("captureId") if isinstance(payload.get("captureId"), str) else "").strip()
+            or (f"{booth_param}:{preset_id}" if booth_param else "")
         )
         raw_shot_idx = (
             request.headers.get("x-khon-shot-index", "").strip()
@@ -837,6 +862,7 @@ async def locket_generate_filtered_image(request: Request):
                 complete=True,
                 filename=filename,
                 extra={"processing": "filter", "mode": "digicam"},
+                request=request,
             )
 
         # 2. Phân hệ AI Camera / AI Filter (Cloudflare Workers AI hoặc Gemini)
@@ -873,6 +899,7 @@ async def locket_generate_filtered_image(request: Request):
                 complete=True,
                 filename=filename,
                 extra={"processing": "ai", "mode": "ai_camera", "provider": res.meta.get("provider")},
+                request=request,
             )
 
         # 3. Phân hệ Photobooth / Khung viền
@@ -929,6 +956,11 @@ async def locket_generate_filtered_image(request: Request):
                 raise ApiError(400, "invalid_shot_index", "X-Chunn-Shot-Index phải là số nguyên.")
         elif isinstance(payload.get("shotIndex"), int):
             shot_index = payload["shotIndex"]
+        elif booth_param and capture_id:
+            existing = sessions.get(capture_id)
+            shot_index = (len(existing.shots) + 1) if (existing and not existing.completed and len(existing.shots) < total_shots) else 1
+            if existing and existing.completed:
+                sessions.delete(capture_id)
 
         if not capture_id:
             if total_shots != 1:
