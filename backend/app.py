@@ -1,13 +1,11 @@
-"""KHON168 Camera, DigiCam, AI Filter & Photobooth Backend — FastAPI service trên VPS.
+"""KHON168 Camera, AI Filter & Photobooth Backend — FastAPI service trên VPS.
 
-Cung cấp pipeline xử lý ảnh thống nhất nhưng tách biệt rõ 4 phân hệ:
+Cung cấp pipeline xử lý ảnh thống nhất nhưng tách biệt rõ 3 phân hệ:
 1. ``standard_camera``: Chuẩn hóa ảnh chụp thường, xóa EXIF/GPS, lưu trữ TTL.
    (Flash, HDR, hẹn giờ, quay video và thư viện ảnh thiết bị do frontend/iOS đảm nhiệm).
-2. ``digicam``: Giả lập CCD, Digital Camera, Disposable, Film, Retro, Polaroid, VHS, Lomo...
-   xử lý cục bộ bằng OpenCV/NumPy/Pillow (``processing: "filter"``).
-3. ``ai_camera``: Tạo/biến đổi ảnh bằng AI thực sự qua Cloudflare Workers AI hoặc Gemini
+2. ``ai_camera``: Tạo/biến đổi ảnh bằng AI thực sự qua Cloudflare Workers AI hoặc Gemini
    (cấu hình qua biến môi trường, ``processing: "ai"``).
-4. ``photobooth``: Chụp nhiều ảnh theo phiên (``captureId`` + ``shotIndex``) và ghép khung
+3. ``photobooth``: Chụp nhiều ảnh theo phiên (``captureId`` + ``shotIndex``) và ghép khung
    từ thư mục ``images/`` (``processing: "photobooth"``).
 """
 from __future__ import annotations
@@ -26,10 +24,10 @@ from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timedelta, timezone
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from core import ai_providers, filters, net
+from core import ai_providers, filters, fortune, net, studio
 from core.camera_pipeline import PipelineError, process_camera_request
 from core.catalog import (
     AI_PRESETS,
@@ -64,6 +62,7 @@ def _int_env(name: str, default: int, lo: int, hi: int) -> int:
 APP_ACCESS_TOKEN = os.getenv("APP_ACCESS_TOKEN", "").strip()
 WORKER_SHARED_SECRET = os.getenv("WORKER_SHARED_SECRET", "").strip()
 VPS_HMAC_SECRET = os.getenv("VPS_HMAC_SECRET", "").strip()
+STUDIO_ADMIN_TOKEN = os.getenv("STUDIO_ADMIN_TOKEN", "").strip()
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").strip().rstrip("/")
 ALLOWED_HOSTS = (
     tuple(
@@ -371,7 +370,11 @@ def _run_pipeline_sync(**kwargs):
 
 
 def _render_progress_card(shot_index: int, total_shots: int) -> bytes:
-    """Tạo ảnh thông báo tiến độ Photobooth (1/N..N-1/N) để Locket hiển thị rõ ràng."""
+    """Trả về ảnh tiến độ Photobooth (1/N..N-1/N) từ images/slot {i}-{N}.png hoặc vẽ dự phòng."""
+    slot_path = DEFAULT_TEMPLATE_DIR / f"slot {shot_index}-{total_shots}.png"
+    if slot_path.is_file():
+        return slot_path.read_bytes()
+
     import io
     from PIL import Image, ImageDraw
 
@@ -486,7 +489,7 @@ async def camera_config(request: Request):
         return JSONResponse(
             {
                 "project": "KHON168",
-                "modes": ["standard_camera", "digicam", "ai_camera", "photobooth"],
+                "modes": ["standard_camera", "ai_camera", "photobooth"],
                 "standardCamera": STANDARD_CAMERA_CAPABILITIES,
                 "aiCamera": {
                     "enabled": bool(ai_cfg.available_providers()),
@@ -504,7 +507,7 @@ async def camera_config(request: Request):
 
 @app.get("/v1/camera/catalog")
 async def camera_catalog(request: Request):
-    """Trả về danh mục thống nhất của cả 4 phân hệ Camera, DigiCam, AI và Photobooth."""
+    """Trả về danh mục thống nhất của cả 3 phân hệ Camera, AI và Photobooth."""
     try:
         _verify_worker_or_token(request)
         ai_cfg = ai_providers.AIConfig.from_env()
@@ -551,7 +554,7 @@ async def get_image(name: str, request: Request):
 # ------------------------------------------------------------------ Routes xử lý ảnh thống nhất
 @app.post("/v1/camera/process")
 async def camera_process(request: Request):
-    """Endpoint thống nhất cho cả 4 phân hệ: standard_camera, digicam, ai_camera, photobooth."""
+    """Endpoint thống nhất cho cả 3 phân hệ: standard_camera, ai_camera, photobooth."""
     try:
         _, body = await _read_raw_and_json(request)
         mode = body.get("mode")
@@ -738,56 +741,6 @@ async def images_compose(request: Request):
         return _err(500, "internal_error", "Xử lý ghép ảnh gặp sự cố.")
 
 
-@app.post("/v1/images/filter")
-async def images_filter(request: Request):
-    """Áp dụng bộ lọc DigiCam / Camera Filters cục bộ lên 1 ảnh."""
-    try:
-        _, body = await _read_raw_and_json(request)
-        effect_id = body.get("effectId")
-        effects_list = body.get("effects")
-        raw_intensity = body.get("intensity", 1.0)
-        image_url = body.get("imageUrl")
-        if (
-            not isinstance(image_url, str)
-            or not image_url
-            or len(image_url) > 4096
-            or isinstance(raw_intensity, bool)
-            or not isinstance(raw_intensity, (int, float))
-        ):
-            raise ApiError(400, "invalid_input", "Thiếu imageUrl hợp lệ hoặc intensity không đúng.")
-        if effects_list is None and (not isinstance(effect_id, str) or effect_id not in filters.LOCAL_FILTERS):
-            raise ApiError(400, "invalid_input", "effectId không được hỗ trợ hoặc thiếu effects.")
-
-        await _admit_compose()
-        try:
-            res = await run_in_threadpool(
-                _run_pipeline_sync,
-                mode="digicam",
-                source_urls=[image_url],
-                effect_id=effect_id if isinstance(effect_id, str) else None,
-                effects=effects_list if isinstance(effects_list, list) else None,
-                intensity=float(raw_intensity),
-            )
-            filename = await run_in_threadpool(store.save, res.data, res.mime)
-        finally:
-            _release(is_ai=False)
-
-        return JSONResponse(
-            {
-                "outputUrl": f"{_origin(request)}/images/{filename}",
-                "filename": filename,
-                "expiresInSeconds": IMAGE_TTL,
-                "processing": "filter",
-                "effectId": effect_id,
-            },
-            headers={"Cache-Control": "no-store"},
-        )
-    except ApiError as exc:
-        return _err(exc.status, exc.code, exc.message)
-    except Exception:
-        return _err(500, "internal_error", "Xử lý bộ lọc gặp sự cố.")
-
-
 # ------------------------------------------------------------------ Routes phiên Photobooth
 @app.post("/v1/sessions")
 async def create_session(request: Request):
@@ -898,13 +851,113 @@ async def get_session(session_id: str, request: Request):
         return _err(exc.status, exc.code, exc.message)
 
 
+# ------------------------------------------------------------------ Studio Test Lab (Admin)
+def _verify_studio_admin(request: Request) -> None:
+    if not STUDIO_ADMIN_TOKEN:
+        raise ApiError(404, "studio_disabled", "KHON168 Studio chưa được bật trên server.")
+    provided = request.headers.get("x-studio-token", "").strip() or (request.query_params.get("token") or "").strip()
+    if not provided or not hmac.compare_digest(provided, STUDIO_ADMIN_TOKEN):
+        raise ApiError(401, "unauthorized_studio", "Sai hoặc thiếu STUDIO_ADMIN_TOKEN.")
+
+
+@app.get("/studio")
+async def studio_page():
+    if not STUDIO_ADMIN_TOKEN:
+        return _err(404, "studio_disabled", "KHON168 Studio chưa được bật trên server.")
+    return HTMLResponse(studio.render_studio_html(), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/studio/api/summary")
+async def studio_summary(request: Request):
+    try:
+        _verify_studio_admin(request)
+        ai_cfg = ai_providers.AIConfig.from_env()
+        pb = list_photobooth_presets(DEFAULT_TEMPLATE_DIR)
+        single_pb = [p["id"] for p in pb if p["slotCount"] == 1][:40]
+        test_presets = sorted(filters.LOCAL_FILTERS.keys()) + sorted(fortune.FORTUNE_PRESETS.keys()) + single_pb
+        return JSONResponse(
+            {
+                "templateCount": len(pb),
+                "localFiltersCount": len(filters.LOCAL_FILTERS),
+                "aiProviders": ai_cfg.available_providers(),
+                "testPresets": test_presets,
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+    except ApiError as exc:
+        return _err(exc.status, exc.code, exc.message)
+
+
+def _decode_b64_payload(raw_b64: str) -> bytes:
+    import base64
+
+    val = (raw_b64 or "").strip()
+    if "," in val and val.lower().startswith("data:"):
+        val = val.split(",", 1)[1]
+    try:
+        out = base64.b64decode(val, validate=True)
+    except Exception as exc:
+        raise ApiError(400, "invalid_input", "Dữ liệu ảnh base64 không hợp lệ.") from exc
+    if not out or len(out) > 10 * MIB:
+        raise ApiError(400, "invalid_input", "Ảnh phải nhỏ hơn 10MB.")
+    return out
+
+
+@app.post("/studio/api/test")
+async def studio_test_run(request: Request):
+    try:
+        _verify_studio_admin(request)
+        body = await request.json()
+        if not isinstance(body, dict):
+            raise ApiError(400, "invalid_input", "Body phải là JSON object.")
+        raw = _decode_b64_payload(str(body.get("imageBase64") or ""))
+        preset_id = str(body.get("presetId") or "digicam_ccd").strip()
+
+        def _run_in_memory() -> bytes:
+            if preset_id in fortune.FORTUNE_PRESETS:
+                return fortune.render_fortune_card(raw, preset_id)
+            if preset_id in filters.LOCAL_FILTERS:
+                return filters.apply_local_filter(raw, preset_id)
+            from core.composition import compose_images
+
+            return compose_images([(raw, "image/png")], preset_id)
+
+        out_bytes = await run_in_threadpool(_run_in_memory)
+        import base64
+
+        b64 = base64.b64encode(out_bytes).decode("ascii")
+        return JSONResponse({"dataUrl": f"data:image/png;base64,{b64}"}, headers={"Cache-Control": "no-store"})
+    except ApiError as exc:
+        return _err(exc.status, exc.code, exc.message)
+    except (CompositionError, fortune.FortuneError, filters.FilterError) as exc:
+        return _err(400, "studio_test_failed", str(exc))
+    except Exception:
+        return _err(500, "internal_error", "Không thể chạy test trên Studio.")
+
+
+@app.post("/studio/api/draft")
+async def studio_inspect_draft(request: Request):
+    try:
+        _verify_studio_admin(request)
+        body = await request.json()
+        if not isinstance(body, dict):
+            raise ApiError(400, "invalid_input", "Body phải là JSON object.")
+        raw = _decode_b64_payload(str(body.get("frameBase64") or ""))
+        name = str(body.get("name") or "draft_frame")
+        info = await run_in_threadpool(studio.inspect_draft_frame, raw, name)
+        return JSONResponse(info, headers={"Cache-Control": "no-store"})
+    except ApiError as exc:
+        return _err(exc.status, exc.code, exc.message)
+    except studio.StudioError as exc:
+        return _err(exc.status, exc.code, exc.message)
+
+
 # ------------------------------------------------------------------ Endpoint tương thích Locket iOS
 @app.post("/generateFilteredImage")
 async def locket_generate_filtered_image(request: Request):
     """Endpoint tương thích luồng ``generateFilteredImage`` của Locket iOS / Shadowrocket.
 
     Tự động phân luồng sang đúng phân hệ:
-    - DigiCam / Camera Filters cục bộ (``LOCAL_FILTERS``) -> ``digicam`` (``processing: "filter"``).
     - AI Camera / AI Filter (``ai_*`` hoặc prompt AI) -> ``ai_camera`` (``processing: "ai"``).
     - Photobooth / Frame (1..4 ảnh theo ``captureId`` + ``shotIndex``) -> ``photobooth`` (``processing: "photobooth"``).
     """
@@ -943,20 +996,24 @@ async def locket_generate_filtered_image(request: Request):
             or request.headers.get("x-chunn-shot-index", "").strip()
         )
 
-        # 1. Phân hệ DigiCam / Bộ lọc cục bộ
-        if preset_id in filters.LOCAL_FILTERS:
+        # 0. Phân hệ Bói Toán cục bộ (miễn phí, không tốn AI)
+        if preset_id in fortune.FORTUNE_PRESETS:
             image_url = _extract_single_image_url(payload)
             if not image_url:
-                raise ApiError(400, "invalid_input", "Thiếu imageUrl cho bộ lọc DigiCam.")
+                raise ApiError(400, "invalid_input", "Thiếu imageUrl cho Bói Toán.")
             await _admit_compose()
             try:
-                res = await run_in_threadpool(
-                    _run_pipeline_sync,
-                    mode="digicam",
-                    source_urls=[image_url],
-                    effect_id=preset_id,
-                )
-                filename = await run_in_threadpool(store.save, res.data, res.mime)
+                def _run_fortune():
+                    validated = net.validate_input_url(image_url, ALLOWED_HOSTS, timeout=DOWNLOAD_TIMEOUT)
+                    img_data, _ = net.download_image(validated, timeout=DOWNLOAD_TIMEOUT)
+                    return fortune.render_fortune_card(img_data, preset_id)
+
+                out_bytes = await run_in_threadpool(_run_fortune)
+                filename = await run_in_threadpool(store.save, out_bytes, "image/png")
+            except net.DownloadError as exc:
+                raise ApiError(502 if exc.code == "image_download_failed" else 400, exc.code, str(exc))
+            except fortune.FortuneError as exc:
+                raise ApiError(exc.status, exc.code, exc.message)
             finally:
                 _release(is_ai=False)
             out_url = f"{_origin(request)}/images/{filename}"
@@ -967,11 +1024,45 @@ async def locket_generate_filtered_image(request: Request):
                 total_shots=1,
                 complete=True,
                 filename=filename,
-                extra={"processing": "filter", "mode": "digicam"},
+                extra={"processing": "filter", "mode": "fortune"},
                 request=request,
             )
 
-        # 2. Phân hệ AI Camera / AI Filter (Cloudflare Workers AI hoặc Gemini)
+        # 0b. Phân hệ Giải Bài Tập AI (Gemini Vision)
+        if preset_id == fortune.HOMEWORK_ID:
+            image_url = _extract_single_image_url(payload)
+            if not image_url:
+                raise ApiError(400, "invalid_input", "Thiếu imageUrl cho Giải Bài Tập.")
+            _check_daily_quota(dev_key, "ai")
+            _rate_gate(is_ai=True)
+            try:
+                def _run_homework():
+                    validated = net.validate_input_url(image_url, ALLOWED_HOSTS, timeout=DOWNLOAD_TIMEOUT)
+                    img_data, img_mime = net.download_image(validated, timeout=DOWNLOAD_TIMEOUT)
+                    return fortune.solve_homework_on_image(img_data, img_mime)
+
+                out_bytes = await run_in_threadpool(_run_homework)
+                filename = await run_in_threadpool(store.save, out_bytes, "image/png")
+            except net.DownloadError as exc:
+                raise ApiError(502 if exc.code == "image_download_failed" else 400, exc.code, str(exc))
+            except fortune.FortuneError as exc:
+                raise ApiError(exc.status, exc.code, exc.message)
+            finally:
+                _release(is_ai=True)
+            remaining_ai = _record_daily_usage(dev_key, "ai")
+            out_url = f"{_origin(request)}/images/{filename}"
+            return _capture_response(
+                image_url=out_url,
+                capture_id=capture_id or None,
+                shot_index=1,
+                total_shots=1,
+                complete=True,
+                filename=filename,
+                extra={"processing": "ai", "mode": "homework", "dailyRemaining": remaining_ai},
+                request=request,
+            )
+
+        # 1. Phân hệ AI Camera / AI Filter (Cloudflare Workers AI hoặc Gemini)
         prompt_text = payload.get("prompt") if isinstance(payload.get("prompt"), str) else ""
         is_photobooth_tpl = (
             preset_id.startswith(("pb_", "cmt_", "trend_"))
@@ -1075,8 +1166,8 @@ async def locket_generate_filtered_image(request: Request):
             shot_index = payload["shotIndex"]
         elif booth_param and capture_id:
             existing = sessions.get(capture_id)
-            shot_index = (len(existing.shots) + 1) if (existing and not existing.completed and len(existing.shots) < total_shots) else 1
-            if existing and existing.completed:
+            shot_index = (len(existing.shots) + 1) if (existing and not existing.complete and len(existing.shots) < total_shots) else 1
+            if existing and existing.complete:
                 sessions.delete(capture_id)
 
         if not capture_id:

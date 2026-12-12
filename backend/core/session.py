@@ -258,6 +258,11 @@ class SessionManager:
                 session.status = "completed"
                 session.output_filename = output_filename
 
+    def delete(self, session_id: str) -> None:
+        """Xóa phiên chụp khỏi bộ nhớ (dùng khi bắt đầu lượt Photobooth mới)."""
+        with self._lock:
+            self._sessions.pop(session_id, None)
+
     def cleanup(self) -> int:
         """Dọn dẹp các phiên đã hết hạn TTL."""
         with self._lock:

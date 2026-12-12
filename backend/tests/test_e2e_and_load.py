@@ -133,8 +133,8 @@ class E2EAndLoadTests(unittest.TestCase):
             headers.update(extra_headers)
         return client.post(f"{self.base_url}{path}", content=raw, headers=headers, timeout=15.0)
 
-    def test_e2e_http_photobooth_digicam_and_standard_camera(self):
-        """E2E qua HTTP socket thật: Standard Camera -> DigiCam -> Photobooth 2 ảnh -> tải PNG."""
+    def test_e2e_http_photobooth_and_standard_camera(self):
+        """E2E qua HTTP socket thật: Standard Camera -> Photobooth 2 ảnh -> tải PNG."""
         with httpx.Client() as client:
             # 1. Standard Camera
             r_std = self._signed_post(
@@ -145,16 +145,7 @@ class E2EAndLoadTests(unittest.TestCase):
             self.assertEqual(r_std.status_code, 200)
             self.assertEqual(r_std.json()["processing"], "camera")
 
-            # 2. DigiCam
-            r_dg = self._signed_post(
-                client,
-                "/v1/camera/process",
-                {"mode": "digicam", "effectId": "digicam_ccd", "imageUrl": "https://cdn.locketcamera.com/1.png"},
-            )
-            self.assertEqual(r_dg.status_code, 200)
-            self.assertEqual(r_dg.json()["processing"], "filter")
-
-            # 3. Photobooth 2 ảnh (including weekday_depth 1-shot check)
+            # 2. Photobooth 2 ảnh (including weekday_depth 1-shot check)
             r_wd = self._signed_post(
                 client,
                 "/generateFilteredImage",
@@ -187,7 +178,7 @@ class E2EAndLoadTests(unittest.TestCase):
             self.assertTrue(img.content.startswith(b"\x89PNG"))
 
     def test_gradual_load_5_15_30_concurrent_users(self):
-        """Load test tăng dần 5 -> 15 -> 30 người dùng đồng thời trên DigiCam & Photobooth."""
+        """Load test tăng dần 5 -> 15 -> 30 người dùng đồng thời trên Standard Camera."""
         for workers in (5, 15, 30):
             latencies: list[float] = []
 
@@ -198,8 +189,8 @@ class E2EAndLoadTests(unittest.TestCase):
                         client,
                         "/v1/camera/process",
                         {
-                            "mode": "digicam",
-                            "effectId": "digicam_polaroid",
+                            "mode": "standard_camera",
+                            "effects": [{"id": "fx_film_vintage", "intensity": 0.8}],
                             "imageUrl": "https://cdn.locketcamera.com/load.png",
                         },
                     )

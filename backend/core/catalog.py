@@ -1,12 +1,10 @@
 """Danh mục thống nhất cho toàn bộ hệ thống Camera KHON168.
 
-Phân tách rõ 4 phân hệ:
+Phân tách rõ 3 phân hệ:
 1. ``standard_camera``: Cấu hình Camera thông thường (flash, HDR, hẹn giờ, video, thư viện ảnh)
    và ranh giới rõ ràng giữa phần cứng/UI (chờ frontend) với phần API backend hỗ trợ.
-2. ``digicam``: Các chế độ giả lập máy ảnh số & phim (CCD, Digital, Disposable, Film, Retro,
-   Polaroid, VHS, Lomo, Cross, Infrared, NightFlash...) xử lý cục bộ bằng OpenCV/Pillow.
-3. ``ai_camera``: Các bộ lọc AI tạo/biến đổi ảnh thực sự qua Cloudflare Workers AI hoặc Gemini.
-4. ``photobooth``: Danh sách template 1–4 ô nạp trực tiếp từ thư mục ``images/`` của KHON168.
+2. ``ai_camera``: Các bộ lọc AI tạo/biến đổi ảnh thực sự qua Cloudflare Workers AI hoặc Gemini.
+3. ``photobooth``: Danh sách template 1–4 ô nạp trực tiếp từ thư mục ``images/`` của KHON168.
 """
 from __future__ import annotations
 
@@ -52,50 +50,6 @@ STANDARD_CAMERA_CAPABILITIES = {
         "note": "Thư viện ảnh thiết bị (Camera Roll) do iOS quản lý; backend cung cấp lưu trữ ảnh kết quả tạm thời qua /images/{name} với TTL.",
     },
 }
-
-# Danh mục DigiCam & Film (xử lý cục bộ bằng OpenCV/NumPy/Pillow)
-DIGICAM_PRESETS: list[dict] = [
-    {"id": "digicam_ccd", "name": "CCD Compact 2000s", "group": "digicam", "processing": "filter"},
-    {"id": "digicam_digital", "name": "Digital Camera Y2K", "group": "digicam", "processing": "filter"},
-    {"id": "digicam_disposable", "name": "Máy Ảnh Dùng 1 Lần", "group": "digicam", "processing": "filter"},
-    {"id": "digicam_film_warm", "name": "Film Ấm", "group": "film", "processing": "filter"},
-    {"id": "digicam_film_green", "name": "Film Xanh Fuji", "group": "film", "processing": "filter"},
-    {"id": "digicam_film_vintage", "name": "Film Cổ Điển", "group": "film", "processing": "filter"},
-    {"id": "digicam_retro70", "name": "Retro Thập Niên 70", "group": "retro", "processing": "filter"},
-    {"id": "digicam_polaroid", "name": "Polaroid Lấy Liền", "group": "polaroid", "processing": "filter"},
-    {"id": "digicam_vhs", "name": "Băng VHS 90s", "group": "vhs", "processing": "filter"},
-    {"id": "digicam_lomo", "name": "Lomography", "group": "lomo", "processing": "filter"},
-    {"id": "digicam_cross", "name": "Cross-Process", "group": "film", "processing": "filter"},
-    {"id": "digicam_cinematic", "name": "Cinematic Teal & Orange", "group": "cinematic", "processing": "filter"},
-    {"id": "digicam_sepia", "name": "Sepia Nâu Cũ", "group": "retro", "processing": "filter"},
-    {"id": "digicam_pastel", "name": "Pastel Dịu", "group": "tone", "processing": "filter"},
-    {"id": "digicam_matte", "name": "Matte Phẳng", "group": "tone", "processing": "filter"},
-    {"id": "digicam_bright", "name": "Sáng Trong High-Key", "group": "tone", "processing": "filter"},
-    {"id": "digicam_moody", "name": "Moody Trầm Tối", "group": "tone", "processing": "filter"},
-    {"id": "digicam_infrared", "name": "Hồng Ngoại Infrared", "group": "experimental", "processing": "filter"},
-    {"id": "digicam_nightflash", "name": "Night Flash Tiệc Đêm", "group": "digicam", "processing": "filter"},
-    {"id": "digicam_noir", "name": "Đen Trắng Noir", "group": "retro", "processing": "filter"},
-    # Nhóm photo_effect_* của KHON168
-    {"id": "photo_effect_co_dien", "name": "Nâu Cổ Điển", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_dem_xanh", "name": "Đêm Xanh", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_film", "name": "Film 35mm", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_matte", "name": "Xám Matte", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_nhat", "name": "Tông Phai", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_pastel", "name": "Pastel Dịu", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_teal_va_cam", "name": "Xanh Teal & Cam", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_trang_den", "name": "Trắng Đen", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_tuong_phan", "name": "Tương Phản Cao", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_am_ap", "name": "Nắng Ấm", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_mat_lanh", "name": "Xanh Mát Lạnh", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_am_mat_ong", "name": "Vàng Mật Ong", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_blue_hour", "name": "Blue Hour", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_film_nau", "name": "Film Nâu", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_hong_milk", "name": "Hồng Sữa", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_lo_sang_film", "name": "Film Lộ Sáng", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_matcha", "name": "Xanh Matcha", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_tim_y2k", "name": "Tím Y2K", "group": "camera_filters", "processing": "filter"},
-    {"id": "photo_effect_xanh_film", "name": "Xanh Film", "group": "camera_filters", "processing": "filter"},
-]
 
 # Danh mục Effect Pipeline sáng tạo & lớp hậu kỳ (Blur / Glow / Grain / Light Leak / Artistic)
 CREATIVE_EFFECT_PRESETS: list[dict] = [
@@ -224,6 +178,41 @@ AI_PRESETS: dict[str, dict] = {
         "group": "holiday",
         "prompt": "Show the person in the photo with the exact same pose and background, surrounded by soft glowing floating heart bokeh lights.",
     },
+    "ai_giai_bai": {
+        "name": "Giải Bài Tập AI",
+        "group": "studio_ai",
+        "prompt": "Solve the exercise visible in the photo.",
+    },
+    "ai_gojo_satoru": {
+        "name": "Gojo Satoru",
+        "group": "ai_3d",
+        "prompt": "Show the person in the photo with the exact same pose and background, wearing Gojo Satoru's dark jujutsu uniform, blindfold or glowing blue eyes, and subtle cursed energy aura.",
+    },
+    "ai_jollibee": {
+        "name": "Jollibee",
+        "group": "mischief",
+        "prompt": "Show the person in the photo with the exact same pose and background, wearing a cute red Jollibee bee mascot hat and holding a bucket of crispy fried chicken.",
+    },
+    "ai_mu_ngu_khoc": {
+        "name": "MU Ngủ Khóc",
+        "group": "mischief",
+        "prompt": "Show the person in the photo with the exact same pose and background, wearing a red football jersey with humorous sleepy crying cartoon tears.",
+    },
+    "ai_nak_ve_than": {
+        "name": "Nakroth Vệ Thần",
+        "group": "ai_3d",
+        "prompt": "Show the person in the photo with the exact same pose and background, wearing futuristic glowing blue cyber-knight armor with twin energy blades behind them.",
+    },
+    "ai_shopee_food": {
+        "name": "Shipper ShopeeFood",
+        "group": "mischief",
+        "prompt": "Show the person in the photo with the exact same pose and background, wearing an orange food delivery helmet and jacket with a delivery box.",
+    },
+    "ai_tai_tho": {
+        "name": "Tai Thỏ Dễ Thương",
+        "group": "appearance",
+        "prompt": "Show the person in the photo with the exact same pose, expression, and background, wearing cute fluffy pastel bunny ears headband.",
+    },
 }
 
 
@@ -254,7 +243,7 @@ def list_photobooth_presets(template_dir: Path | None = None) -> list[dict]:
 
 
 def build_unified_catalog(template_dir: Path | None = None, *, ai_providers: list[str] | None = None) -> dict:
-    """Tổng hợp toàn bộ danh mục 4 phân hệ Camera của KHON168."""
+    """Tổng hợp toàn bộ danh mục 3 phân hệ Camera của KHON168."""
     pb_items = list_photobooth_presets(template_dir)
     ai_items = [
         {
@@ -266,17 +255,12 @@ def build_unified_catalog(template_dir: Path | None = None, *, ai_providers: lis
         }
         for aid, meta in AI_PRESETS.items()
     ]
-    digicam_items = [item for item in DIGICAM_PRESETS if item["id"] in LOCAL_FILTERS]
     creative_items = [item for item in CREATIVE_EFFECT_PRESETS if item["id"] in LOCAL_FILTERS]
 
     return {
         "project": "KHON168",
-        "modes": ["standard_camera", "digicam", "ai_camera", "photobooth"],
+        "modes": ["standard_camera", "ai_camera", "photobooth"],
         "standardCamera": STANDARD_CAMERA_CAPABILITIES,
-        "digicam": {
-            "count": len(digicam_items),
-            "items": digicam_items,
-        },
         "effects": {
             "count": len(creative_items),
             "supportsPipeline": True,
@@ -288,6 +272,15 @@ def build_unified_catalog(template_dir: Path | None = None, *, ai_providers: lis
             "providers": ai_providers or [],
             "count": len(ai_items),
             "items": ai_items,
+        },
+        "fortune": {
+            "count": 4,
+            "items": [
+                {"id": "fx_boi_toan", "name": "Bói Toán Hôm Nay", "group": "fortune", "processing": "filter"},
+                {"id": "fx_boi_tinh_duyen", "name": "Bói Tình Duyên", "group": "fortune", "processing": "filter"},
+                {"id": "fx_boi_tai_loc", "name": "Bói Tài Lộc", "group": "fortune", "processing": "filter"},
+                {"id": "fx_boi_hoc_hanh", "name": "Bói Học Hành", "group": "fortune", "processing": "filter"},
+            ],
         },
         "photobooth": {
             "count": len(pb_items),

@@ -1,5 +1,5 @@
 #!name=Khonahihi
-#!desc=Locket Gold (Custom Captions) + Photobooth + DigiCam + AI Filter + YouTube + Spotify Premium + SoundCloud Go+
+#!desc=Locket Gold (Custom Captions) + Photobooth + AI Filter + YouTube + Spotify Premium + SoundCloud Go+
 # Author: Khon
 # GitHub: https://github.com/khonahihi/khon168
 
@@ -36,13 +36,13 @@ revenuecat = type=http-response,pattern=^https:\/\/api\.(revenuecat|rc-backup)\.
 # Xóa header cache chống lỗi 304
 deleteHeader = type=http-request,pattern=^https:\/\/(api\.revenuecat\.com|api\.rc-backup\.com|firebaseremoteconfig\.googleapis\.com)\/.+,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/header.js,timeout=60
 
-# Mở tính năng + Custom Captions + DigiCam của Khon
+# Mở tính năng + Custom Captions của Khon
 locket_rc = type=http-response,pattern=^https:\/\/firebaseremoteconfig\.googleapis\.com\/.+,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/forceGold.js,requires-body=true,max-size=-1,timeout=60
 
 # Xử lý Breaking News / Quote caption cục bộ (không cần AI)
-locket_caption = type=http-request,pattern=^https:\/\/(us-central1-locket-4252a\.cloudfunctions\.net|api\.locketcamera\.com)\/(?:[^?#]*\/)?generateCaption(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonCaption.js,requires-body=true,max-size=2900000,timeout=35
+locket_caption = type=http-request,pattern=^https?:\/\/(us-central1-locket-4252a\.cloudfunctions\.net|api\.locketcamera\.com)\/(?:[^?#]*\/)?generateCaption(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonCaption.js,requires-body=true,max-size=-1,timeout=35
 
-# Xử lý chụp ảnh Photobooth / DigiCam / AI Filter qua Cloudflare Gateway (307 Redirect)
+# Xử lý chụp ảnh Photobooth / AI Filter qua Cloudflare Gateway (307 Redirect)
 locket_filters = type=http-request,pattern=^https?:\/\/(api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/(?:[^?#]*\/)?generateFilteredImage(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonFilters.js,requires-body=true,max-size=-1,timeout=120
 
 # Gỡ thông tin đăng nhập Locket trước khi request đi tới Gateway sau 307 Redirect
@@ -50,6 +50,12 @@ locket_auth = type=http-request,pattern=^https:\/\/gateway\.khonahihi\.workers\.
 
 # Trang kiểm tra nhanh trạng thái Module & Gateway (http://khon168.invalid)
 locket_status = type=http-request,pattern=^http:\/\/khon168\.invalid(?:\/|$),script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonStatus.js,requires-body=false,max-size=8192,timeout=15
+
+# Nhận diện tài khoản Locket cục bộ trên máy để mở nhóm khung Ngoại lệ
+locket_user = type=http-response,pattern=^https?:\/\/(?:api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/[A-Za-z0-9_]*[Uu]ser[A-Za-z0-9_]*\/?(?:\?[^#]*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonUser.js,requires-body=true,max-size=2097152,timeout=10
+
+# Probe bắt cấu trúc JSON API thật (chỉ chạy khi bật ở http://khon168.invalid)
+locket_probe = type=http-response,pattern=^https?:\/\/(api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/(?:[^?#]*\/)?(?:generateFilteredImage|generateCaption)(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonProbe.js,requires-body=true,max-size=-1,timeout=20
 
 # ==========================================
 # YOUTUBE

@@ -1,10 +1,9 @@
-"""Kiểm thử toàn diện 4 phân hệ Camera của KHON168.
+"""Kiểm thử toàn diện 3 phân hệ Camera của KHON168.
 
 Bao gồm:
 1. Standard Camera: cấu hình ranh giới Backend/Frontend (flash, HDR, hẹn giờ, video, thư viện) và chuẩn hóa ảnh.
-2. DigiCam: toàn bộ preset CCD, Digital, Disposable, Film, Retro, Polaroid, VHS, Lomo, Infrared, NightFlash & photo_effect_*.
-3. AI Camera / AI Filter: cấu hình provider qua biến môi trường (Cloudflare Workers AI, Gemini, auto fallback, safety block, custom prompt).
-4. Unified Camera Pipeline & Catalog & Error handling.
+2. AI Camera / AI Filter: cấu hình provider qua biến môi trường (Cloudflare Workers AI, Gemini, auto fallback, safety block, custom prompt).
+3. Unified Camera Pipeline & Catalog & Error handling.
 """
 from __future__ import annotations
 
@@ -25,7 +24,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 import app as backend_app  # noqa: E402
 from core import ai_providers, looks, net  # noqa: E402
-from core.catalog import AI_PRESETS, CREATIVE_EFFECT_PRESETS, DIGICAM_PRESETS  # noqa: E402
+from core.catalog import AI_PRESETS, CREATIVE_EFFECT_PRESETS  # noqa: E402
 from core.filters import LOCAL_FILTERS, apply_local_filter, apply_pipeline  # noqa: E402
 from core.session import SessionManager  # noqa: E402
 from core.storage import FileImageStore  # noqa: E402
@@ -113,34 +112,16 @@ class CameraSubsystemsTests(unittest.TestCase):
         self.assertEqual(proc.json()["processing"], "camera")
         self.assertEqual(proc.json()["mode"], "standard_camera")
 
-    def test_unified_catalog_and_all_digicam_presets(self):
-        """Kiểm tra toàn bộ danh mục thống nhất và chạy thành công tất cả preset DigiCam."""
+    def test_unified_catalog(self):
+        """Kiểm tra toàn bộ danh mục thống nhất của 3 phân hệ Camera."""
         cat = self.client.get("/v1/camera/catalog")
         self.assertEqual(cat.status_code, 200)
         body = cat.json()
         self.assertEqual(body["project"], "KHON168")
-        self.assertEqual(body["digicam"]["count"], len(DIGICAM_PRESETS))
+        self.assertNotIn("digicam", body)
+        self.assertNotIn("digicam", body["modes"])
         self.assertEqual(body["aiCamera"]["count"], len(AI_PRESETS))
         self.assertGreaterEqual(body["photobooth"]["count"], 230)
-
-        # Chạy thực tế mọi preset DigiCam trong LOCAL_FILTERS
-        for item in DIGICAM_PRESETS:
-            eid = item["id"]
-            self.assertIn(eid, LOCAL_FILTERS)
-            out = apply_local_filter(SAMPLE_PNG, eid)
-            self.assertGreater(len(out), 500, f"Filter {eid} trả về ảnh rỗng")
-
-        # Kiểm tra qua endpoint /v1/camera/process mode=digicam
-        resp = self.client.post(
-            "/v1/camera/process",
-            json={
-                "mode": "digicam",
-                "effectId": "digicam_vhs",
-                "imageUrl": "https://cdn.locketcamera.com/vhs.png",
-            },
-        )
-        self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.json()["processing"], "filter")
 
     def test_ai_camera_providers_env_and_fallback(self):
         """Kiểm tra AI Camera chọn provider qua biến môi trường, fallback và xử lý lỗi."""
@@ -254,12 +235,12 @@ class CameraSubsystemsTests(unittest.TestCase):
         self.assertEqual(bad_mode.status_code, 400)
         self.assertEqual(bad_mode.json()["error"]["code"], "invalid_mode")
 
-        bad_digicam = self.client.post(
+        removed_digicam = self.client.post(
             "/v1/camera/process",
-            json={"mode": "digicam", "effectId": "non_existent", "imageUrl": "https://cdn.locketcamera.com/a.png"},
+            json={"mode": "digicam", "effectId": "digicam_ccd", "imageUrl": "https://cdn.locketcamera.com/a.png"},
         )
-        self.assertEqual(bad_digicam.status_code, 400)
-        self.assertEqual(bad_digicam.json()["error"]["code"], "unknown_digicam_effect")
+        self.assertEqual(removed_digicam.status_code, 400)
+        self.assertEqual(removed_digicam.json()["error"]["code"], "invalid_mode")
 
     def test_creative_effects_and_effect_pipeline_across_modes(self):
         """Kiểm tra toàn bộ 21 hiệu ứng sáng tạo, điều chỉnh cường độ và tái sử dụng đa chế độ."""
@@ -279,7 +260,7 @@ class CameraSubsystemsTests(unittest.TestCase):
         stacked = apply_pipeline(
             SAMPLE_PNG,
             [
-                {"id": "digicam_ccd", "intensity": 0.9},
+                {"id": "fx_golden_hour", "intensity": 0.9},
                 {"id": "fx_light_leak", "intensity": 0.6},
                 {"id": "fx_film_grain", "intensity": 0.4},
                 {"id": "fx_vignette", "intensity": 0.5},
@@ -287,7 +268,7 @@ class CameraSubsystemsTests(unittest.TestCase):
         )
         self.assertGreater(len(stacked), 500)
 
-        # 3. Tái sử dụng Effect Pipeline trên Standard Camera, DigiCam và Photobooth
+        # 3. Tái sử dụng Effect Pipeline trên Standard Camera và Photobooth
         r_std = self.client.post(
             "/v1/camera/process",
             json={
@@ -298,17 +279,6 @@ class CameraSubsystemsTests(unittest.TestCase):
         )
         self.assertEqual(r_std.status_code, 200)
         self.assertEqual(r_std.json()["appliedEffects"], 1)
-
-        r_dg = self.client.post(
-            "/v1/camera/process",
-            json={
-                "mode": "digicam",
-                "imageUrl": "https://cdn.locketcamera.com/cam.png",
-                "effects": [{"id": "fx_watercolor", "intensity": 0.75}, {"id": "fx_vignette", "intensity": 0.4}],
-            },
-        )
-        self.assertEqual(r_dg.status_code, 200)
-        self.assertEqual(r_dg.json()["appliedEffects"], 2)
 
         r_pb = self.client.post(
             "/v1/camera/process",
@@ -385,6 +355,67 @@ class CameraSubsystemsTests(unittest.TestCase):
         )
         self.assertEqual(r_pb_limit.status_code, 429)
         self.assertEqual(r_pb_limit.json()["error"]["code"], "daily_limit_exceeded")
+
+    def test_fortune_homework_and_studio_endpoints(self):
+        """Kiểm tra Bói Toán cục bộ, Giải Bài Tập AI (mock) và Studio Test Lab."""
+        # 1. Bói Toán cục bộ miễn phí
+        r_ft = self.client.post(
+            "/generateFilteredImage?d=fortune1111111111111111111111111",
+            json={"data": {"filter_id": "fx_boi_tinh_duyen", "image_url": "https://cdn.locketcamera.com/cam.png"}},
+        )
+        self.assertEqual(r_ft.status_code, 200)
+        self.assertEqual(r_ft.json()["mode"], "fortune")
+
+        # 2. Giải Bài Tập AI (mock Gemini response)
+        with patch.dict("os.environ", {"GEMINI_API_KEY": "fake_key"}, clear=False), patch(
+            "core.fortune._ask_gemini_homework", return_value="Bước 1: x = 2\nĐáp án: 2"
+        ):
+            r_hw = self.client.post(
+                "/generateFilteredImage?d=homework111111111111111111111111",
+                json={"data": {"filter_id": "ai_giai_bai", "image_url": "https://cdn.locketcamera.com/cam.png"}},
+            )
+            self.assertEqual(r_hw.status_code, 200)
+            self.assertEqual(r_hw.json()["mode"], "homework")
+
+        # 3. Studio Test Lab (tắt khi chưa set STUDIO_ADMIN_TOKEN, bật khi có token)
+        orig_studio = backend_app.STUDIO_ADMIN_TOKEN
+        try:
+            backend_app.STUDIO_ADMIN_TOKEN = ""
+            self.assertEqual(self.client.get("/studio").status_code, 404)
+
+            backend_app.STUDIO_ADMIN_TOKEN = "secret_studio_123"
+            self.assertEqual(self.client.get("/studio").status_code, 200)
+            self.assertEqual(self.client.get("/studio/api/summary").status_code, 401)
+            r_sum = self.client.get("/studio/api/summary", headers={"X-Studio-Token": "secret_studio_123"})
+            self.assertEqual(r_sum.status_code, 200)
+            self.assertIn("fx_boi_toan", r_sum.json()["testPresets"])
+
+            import base64
+
+            r_test = self.client.post(
+                "/studio/api/test",
+                headers={"X-Studio-Token": "secret_studio_123"},
+                json={"imageBase64": base64.b64encode(SAMPLE_PNG).decode("ascii"), "presetId": "fx_boi_toan"},
+            )
+            self.assertEqual(r_test.status_code, 200)
+            self.assertTrue(r_test.json()["dataUrl"].startswith("data:image/png;base64,"))
+
+            # Khung PNG nháp có lỗ trong suốt ở giữa
+            draft_im = Image.new("RGBA", (600, 600), (255, 255, 255, 255))
+            for x in range(100, 500):
+                for y in range(100, 500):
+                    draft_im.putpixel((x, y), (0, 0, 0, 0))
+            draft_buf = io.BytesIO()
+            draft_im.save(draft_buf, format="PNG")
+            r_draft = self.client.post(
+                "/studio/api/draft",
+                headers={"X-Studio-Token": "secret_studio_123"},
+                json={"frameBase64": base64.b64encode(draft_buf.getvalue()).decode("ascii"), "name": "pb_khung1_draft"},
+            )
+            self.assertEqual(r_draft.status_code, 200)
+            self.assertEqual(r_draft.json()["slotCount"], 1)
+        finally:
+            backend_app.STUDIO_ADMIN_TOKEN = orig_studio
 
 
 if __name__ == "__main__":

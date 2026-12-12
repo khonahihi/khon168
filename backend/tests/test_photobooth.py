@@ -178,6 +178,12 @@ class PhotoboothBackendTests(unittest.TestCase):
                 self.assertEqual(res["chunn_total_shots"], total)
                 if idx < total:
                     self.assertFalse(res["chunn_capture_complete"])
+                    slot_file = backend_app.DEFAULT_TEMPLATE_DIR / f"slot {idx}-{total}.png"
+                    if slot_file.is_file():
+                        fname = resp.json()["filename"]
+                        img_resp = self.client.get(f"/images/{fname}")
+                        self.assertEqual(img_resp.status_code, 200)
+                        self.assertEqual(img_resp.content, slot_file.read_bytes())
                 else:
                     self.assertTrue(res["chunn_capture_complete"])
                     fname = resp.json()["filename"]
@@ -347,8 +353,8 @@ class PhotoboothBackendTests(unittest.TestCase):
             self.assertEqual(s2, 200)
             self.assertTrue(done)
 
-    def test_v1_sessions_and_compose_and_filter_and_ai_disabled(self):
-        """Kiểm tra đồng bộ các API /v1/sessions, /v1/images/compose, /v1/images/filter và chặn AI."""
+    def test_v1_sessions_and_compose_and_ai_disabled(self):
+        """Kiểm tra đồng bộ các API /v1/sessions, /v1/images/compose và chặn AI."""
         # 1. /v1/sessions
         s_resp = self.client.post("/v1/sessions", json={"presetId": "pb_khung2_soulmate"})
         self.assertEqual(s_resp.status_code, 200)
@@ -377,15 +383,7 @@ class PhotoboothBackendTests(unittest.TestCase):
         self.assertEqual(c_resp.status_code, 200)
         self.assertEqual(c_resp.json()["slotCount"], 3)
 
-        # 3. /v1/images/filter
-        f_resp = self.client.post(
-            "/v1/images/filter",
-            json={"effectId": "photo_effect_co_dien", "imageUrl": "https://cdn.locketcamera.com/shot1.png"},
-        )
-        self.assertEqual(f_resp.status_code, 200)
-        self.assertEqual(f_resp.json()["processing"], "filter")
-
-        # 4. AI Filter khi chưa cấu hình provider -> 503 ai_not_configured
+        # 3. AI Filter khi chưa cấu hình provider -> 503 ai_not_configured
         ai_resp = self.client.post(
             "/generateFilteredImage",
             json={"data": {"filter_id": "ai_fireworks", "image_url": "https://cdn.locketcamera.com/shot1.png"}},
@@ -422,6 +420,33 @@ class PhotoboothBackendTests(unittest.TestCase):
             },
         )
         self.assertEqual(ok.status_code, 200)
+
+    def test_booth_param_multi_shot_without_headers_and_new_round(self):
+        """Luồng 307 Redirect (?d=boothId, không header X-Khon-Shot-Index) cho 2/3/4 ảnh và chụp lượt mới."""
+        booth = "c" * 32
+        for preset_id, slots in [
+            ("pb_khung2_soulmate", 2),
+            ("pb_khung3_photo_iphone", 3),
+            ("pb_khung4_4cut", 4),
+        ]:
+            for round_idx in range(2):
+                for s in range(1, slots + 1):
+                    r = self.client.post(
+                        f"/generateFilteredImage?d={booth}",
+                        json={
+                            "data": {
+                                "filter_id": preset_id,
+                                "image_url": f"https://cdn.locketcamera.com/shot{s}.png",
+                            }
+                        },
+                    )
+                    self.assertEqual(r.status_code, 200, f"{preset_id} round={round_idx} shot={s}: {r.text}")
+                    res = r.json()["result"]
+                    self.assertEqual(res["khon_shot_index"], s)
+                    self.assertEqual(res["khon_total_shots"], slots)
+                    self.assertEqual(res["khon_capture_complete"], s == slots)
+                    img_resp = self.client.get(res["outputUrl"].replace("http://testserver", ""))
+                    self.assertEqual(img_resp.status_code, 200)
 
 
 class AllTemplatesAuditTests(unittest.TestCase):

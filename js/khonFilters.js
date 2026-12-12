@@ -1,5 +1,5 @@
 /***********************************************
-> KHON168 • Locket Photobooth, DigiCam & AI Filter Client
+> KHON168 • Locket Photobooth & AI Filter Client
 > Cơ chế 307 Redirect: điều hướng request /generateFilteredImage sang Cloudflare Gateway
 > để Locket iOS tự re-POST và nhận phản hồi thật (JSON hoặc SSE text/event-stream).
 ***********************************************/

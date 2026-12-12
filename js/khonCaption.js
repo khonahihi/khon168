@@ -8,12 +8,19 @@
   if (($request.method || "POST").toUpperCase() !== "POST") return $done({});
   var raw = typeof $request.body === "string" ? $request.body : "";
   var parsed = {};
-  try { parsed = raw ? JSON.parse(raw) : {}; } catch (e) { return $done({}); }
-  var d = parsed && parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
-  if (!d || typeof d !== "object") return $done({});
+  try { parsed = raw ? JSON.parse(raw) : {}; } catch (e) { parsed = {}; }
+  var d = parsed && parsed.data && typeof parsed.data === "object" ? parsed.data : (parsed && typeof parsed === "object" ? parsed : {});
 
-  var textBlob = JSON.stringify(d);
-  var isNews = /breaking[_ -]*news|tin nóng|headline/i.test(textBlob);
+  var reqHeaders = ($request && $request.headers) || {};
+  var accept = "";
+  Object.keys(reqHeaders).some(function (k) {
+    if (k.toLowerCase() === "accept") { accept = String(reqHeaders[k] || ""); return true; }
+    return false;
+  });
+  var wantsStream = /text\/event-stream/i.test(accept);
+
+  var textBlob = raw || JSON.stringify(d);
+  var isNews = /breaking[_ -]*news|live[_ -]*now|tin nóng|headline/i.test(textBlob);
 
   function defaultValue(key, schema) {
     if (schema && Array.isArray(schema.enum) && schema.enum.length) return schema.enum[0];
@@ -52,11 +59,15 @@
     captionValue = isNews ? "TIN NÓNG: Nhập nội dung của bạn..." : "Nhập trích dẫn của bạn...";
   }
 
+  var resultJson = JSON.stringify({ result: { caption: captionValue } });
   $done({
     response: {
       status: 200,
-      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
-      body: JSON.stringify({ result: { caption: captionValue } }),
+      headers: {
+        "Content-Type": wantsStream ? "text/event-stream; charset=utf-8" : "application/json; charset=utf-8",
+        "Cache-Control": "no-store"
+      },
+      body: wantsStream ? ("data: " + resultJson + "\n\n") : resultJson,
     },
   });
 })();
