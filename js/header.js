@@ -1,6 +1,6 @@
 /***********************************************
-> deleteHeader author:duyvinh09 - rewrite: Khon
-***********************************************/	
+> KHON168 • deleteHeader
+***********************************************/
 if (typeof $request === "undefined" || !$request || !$request.headers) {
     $done({});
 }

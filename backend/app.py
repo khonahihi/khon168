@@ -299,6 +299,25 @@ def _run_pipeline_sync(**kwargs):
         raise ApiError(exc.status, exc.code, exc.message) from exc
 
 
+def _render_progress_card(shot_index: int, total_shots: int) -> bytes:
+    """Tạo ảnh thông báo tiến độ Photobooth (1/N..N-1/N) để Locket hiển thị rõ ràng."""
+    import io
+    from PIL import Image, ImageDraw
+
+    im = Image.new("RGB", (720, 720), (15, 20, 34))
+    draw = ImageDraw.Draw(im)
+    draw.rounded_rectangle([(36, 36), (684, 684)], radius=48, outline=(245, 158, 11), width=6)
+    title = f"PHOTOBOOTH  {shot_index} / {total_shots}"
+    sub = f"DA NHAN ANH {shot_index}/{total_shots}"
+    hint = "Nhan X de chup tam tiep theo"
+    draw.text((360, 290), title, fill=(245, 158, 11), anchor="mm")
+    draw.text((360, 360), sub, fill=(248, 250, 252), anchor="mm")
+    draw.text((360, 420), hint, fill=(148, 163, 184), anchor="mm")
+    buf = io.BytesIO()
+    im.save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def _wants_stream(request: Request | None) -> bool:
     return bool(request and "text/event-stream" in (request.headers.get("accept") or "").lower())
 
@@ -942,6 +961,7 @@ async def locket_generate_filtered_image(request: Request):
                     "sourceImageCount": res.meta["sourceImageCount"],
                     "slotCount": res.meta["slotCount"],
                 },
+                request=request,
             )
 
         image_url = _extract_single_image_url(payload)
@@ -994,6 +1014,7 @@ async def locket_generate_filtered_image(request: Request):
                     "sourceImageCount": res.meta["sourceImageCount"],
                     "slotCount": res.meta["slotCount"],
                 },
+                request=request,
             )
 
         session = sessions.get_or_create(capture_id, preset_id, total_shots)
@@ -1027,6 +1048,7 @@ async def locket_generate_filtered_image(request: Request):
                         "sourceImageCount": cached.source_image_count,
                         "slotCount": cached.total_shots,
                     },
+                    request=request,
                 )
 
             if not should_compose:
@@ -1047,18 +1069,23 @@ async def locket_generate_filtered_image(request: Request):
                     shot_index=shot_index,
                     image_url=image_url,
                 )
+                card_bytes = await run_in_threadpool(_render_progress_card, rec.shot_index, rec.total_shots)
+                card_name = await run_in_threadpool(store.save, card_bytes, "image/png")
+                card_url = f"{_origin(request)}/images/{card_name}"
                 return _capture_response(
-                    image_url=image_url,
+                    image_url=card_url,
                     capture_id=rec.capture_id,
                     shot_index=rec.shot_index,
                     total_shots=rec.total_shots,
                     complete=False,
+                    filename=card_name,
                     extra={
                         "processing": "photobooth",
                         "mode": "photobooth",
                         "sourceImageCount": rec.source_image_count,
                         "slotCount": rec.total_shots,
                     },
+                    request=request,
                 )
 
             shots_to_compose = [session.shots[i] for i in range(1, total_shots)] + [image_url]
@@ -1096,6 +1123,7 @@ async def locket_generate_filtered_image(request: Request):
                     "sourceImageCount": res.meta["sourceImageCount"],
                     "slotCount": res.meta["slotCount"],
                 },
+                request=request,
             )
     except ApiError as exc:
         return _err(exc.status, exc.code, exc.message)

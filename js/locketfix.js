@@ -1,6 +1,5 @@
-// ========= ID ========= //
 // ============================================================
-// Locket Gold - Author: DuyVinh09 (rewrite: Khon)
+// KHON168 • Locket Gold
 // ============================================================
 var ua = $request.headers["User-Agent"] || $request.headers["user-agent"],
     obj = JSON.parse($response.body);

@@ -1,16 +1,17 @@
 // ============================================================
-// Locket Remote Config Rewrite
+// KHON168 • Locket Remote Config Rewrite
 // Endpoint: firebaseremoteconfig.googleapis.com
-// Dùng cho: Loon / Quantumult X / Surge / Shadowrocket
-// Tác giả: @duyvinh09
-// Viết lại: Khon
-// Vui lòng khi chia sẽ hoặc lấy về, làm ơn để nguồn giúp mình. Mình cảm ơn
 // ============================================================
 
 var ua = $request.headers["User-Agent"] || $request.headers["user-agent"] || "";
 var obj = JSON.parse($response.body);
 
 if (ua.includes("Locket")) {
+    function parseConfigEntry(val) {
+        if (!val) return {};
+        if (typeof val === "object") return val;
+        try { return JSON.parse(val) || {}; } catch (e) { return {}; }
+    }
     obj.state = "UPDATE";
     obj.templateVersion = Date.now().toString();
     obj.Attention = "Chúc mừng bạn! Vui lòng không sử dụng chúng dưới mục đích thương mại!";
@@ -67,8 +68,8 @@ if (ua.includes("Locket")) {
             title: "Đã Kich Hoạt 💛",
             feature_set: [
                 {
-                    title: "Rewrite by Khon💖",
-                    body: "Source by NMS✨ & Duy Vinh💛",
+                    title: "KHON168 💖",
+                    body: "Locket Gold • Photobooth • DigiCam • AI",
                     imageURL: "https://i.postimg.cc/D0hvWHdj/khon16.png"
                 }
             ],
@@ -81,8 +82,8 @@ if (ua.includes("Locket")) {
         android_subscribe_gold_button_enabled: "false",
         profile_badge_visible: "true",
         lunar_new_year_app_icon_enabled: "true",
-        settings_instagram_url: "https://www.instagram.com/dvinh.09/",
-        settings_tiktok_url: "https://tiktok.com/@duyvinh.09",
+        settings_instagram_url: "https://github.com/khonahihi/khon168",
+        settings_tiktok_url: "https://github.com/khonahihi/khon168",
         star_sign_caption_image_url: "https://storage.googleapis.com/locket-public/overlays/star_signs",
     });
 
@@ -137,7 +138,15 @@ if (ua.includes("Locket")) {
             outputUrl: null,
             productUrl: null,
             textColor: "#FFFFFF",
-            referenceImages: []
+            referenceImages: [],
+            requires_gold: false,
+            requiresGold: false,
+            is_gold: false,
+            isGold: false,
+            unlocked: true,
+            is_unlocked: true,
+            isUnlocked: true,
+            free: true
         };
     }
     var photobooth2Filters = [
@@ -365,7 +374,19 @@ if (ua.includes("Locket")) {
         { id: "group_cute", title: { en: "Dễ thương" }, filter_ids: ["cutesy", "sticker_face", "flower_crown", "love_bug"] },
         { id: "group_costume", title: { en: "Trang phục" }, filter_ids: ["wedding", "cowboy_cowgirl", "giraffe", "clown", "ai_shrek_ogre", "ai_superhero_cape", "ai_pirate_hat"] },
         { id: "group_holiday", title: { en: "Ngày lễ" }, filter_ids: ["easter_bunney_cutout", "easter_chick_cutout", "bearded", "leprechaun", "lucky_face", "ai_sweet_hearts", "elf_cutout", "santa_cutout", "frosty"] },
-    ];
+    ].map(function (g) {
+        return Object.assign({}, g, {
+            filterIds: g.filter_ids,
+            requires_gold: false,
+            requiresGold: false,
+            is_gold: false,
+            isGold: false,
+            unlocked: true,
+            is_unlocked: true,
+            isUnlocked: true,
+            free: true
+        });
+    });
     Object.assign(obj.entries, {
         camera: JSON.stringify({
             gold_max_duration: 60.0,

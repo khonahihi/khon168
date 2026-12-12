@@ -1,6 +1,6 @@
 #!name=Khonahihi
 #!desc=Locket Gold (Custom Captions) + Photobooth + DigiCam + AI Filter + YouTube + Spotify Premium + SoundCloud Go+
-# Author: Khon (Source: Duy Vinh)
+# Author: Khon
 # GitHub: https://github.com/khonahihi/khon168
 
 [General]
@@ -45,6 +45,12 @@ locket_caption = type=http-request,pattern=^https:\/\/(us-central1-locket-4252a\
 # Xử lý chụp ảnh Photobooth / DigiCam / AI Filter qua Cloudflare Gateway (307 Redirect)
 locket_filters = type=http-request,pattern=^https?:\/\/(api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/(?:[^?#]*\/)?generateFilteredImage(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonFilters.js,requires-body=true,max-size=-1,timeout=120
 
+# Gỡ thông tin đăng nhập Locket trước khi request đi tới Gateway sau 307 Redirect
+locket_auth = type=http-request,pattern=^https:\/\/gateway\.khonahihi\.workers\.dev\/generateFilteredImage(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonAuth.js,requires-body=false,timeout=20
+
+# Trang kiểm tra nhanh trạng thái Module & Gateway (http://khon168.invalid)
+locket_status = type=http-request,pattern=^http:\/\/khon168\.invalid(?:\/|$),script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonStatus.js,requires-body=false,max-size=8192,timeout=15
+
 # ==========================================
 # YOUTUBE
 # ==========================================
@@ -78,5 +84,9 @@ http-request ^https?:\/\/firebaseremoteconfig\.googleapis\.com\/.+ header-del X-
 # Spotify Premium - Remove ETag
 http-request ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/user-customization-service\/v1\/customize$ header-del if-none-match
 
+[Host]
+firebaseremoteconfigrealtime.googleapis.com = 0.0.0.0
+khon168.invalid = 198.18.0.1
+
 [MITM]
-hostname = %APPEND% api.revenuecat.com, api.rc-backup.com, firebaseremoteconfig.googleapis.com, api.locketcamera.com, us-central1-locket-4252a.cloudfunctions.net, *.googlevideo.com, youtubei.googleapis.com, www.youtube.com, s.youtube.com, -redirector*.googlevideo.com, spclient.wg.spotify.com, *spclient.spotify.com, api-mobile.soundcloud.com
+hostname = %APPEND% api.revenuecat.com, api.rc-backup.com, firebaseremoteconfig.googleapis.com, api.locketcamera.com, us-central1-locket-4252a.cloudfunctions.net, gateway.khonahihi.workers.dev, *.googlevideo.com, youtubei.googleapis.com, www.youtube.com, s.youtube.com, -redirector*.googlevideo.com, spclient.wg.spotify.com, *spclient.spotify.com, api-mobile.soundcloud.com

@@ -61,14 +61,14 @@ function verifyClientAuth(request, env) {
   const authHeader = request.headers.get("Authorization") || "";
   const customHeader = request.headers.get("X-Khon-Token") || "";
   const queryToken = new URL(request.url).searchParams.get("k") || "";
-  if (authHeader.startsWith("Bearer ")) {
-    return timingSafeEqual(authHeader.slice(7).trim(), expectedToken);
+  if (authHeader.startsWith("Bearer ") && timingSafeEqual(authHeader.slice(7).trim(), expectedToken)) {
+    return true;
   }
-  if (customHeader) {
-    return timingSafeEqual(customHeader.trim(), expectedToken);
+  if (customHeader && timingSafeEqual(customHeader.trim(), expectedToken)) {
+    return true;
   }
-  if (queryToken) {
-    return timingSafeEqual(queryToken.trim(), expectedToken);
+  if (queryToken && timingSafeEqual(queryToken.trim(), expectedToken)) {
+    return true;
   }
   return false;
 }
