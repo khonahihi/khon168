@@ -63,6 +63,10 @@ class CameraSubsystemsTests(unittest.TestCase):
 
         backend_app.store = FileImageStore(self.tmpdir.name, ttl_seconds=600)
         backend_app.sessions = SessionManager(ttl_seconds=600)
+        backend_app._daily_usage.clear()
+        backend_app._ai_times.clear()
+        self.orig_ai_rate = backend_app.AI_RATE_LIMIT
+        backend_app.AI_RATE_LIMIT = 50
         backend_app.WORKER_SHARED_SECRET = ""
         backend_app.VPS_HMAC_SECRET = ""
         backend_app.APP_ACCESS_TOKEN = ""
@@ -78,6 +82,7 @@ class CameraSubsystemsTests(unittest.TestCase):
         self.p_dl.stop()
         backend_app.store = self.orig_store
         backend_app.sessions = self.orig_sessions
+        backend_app.AI_RATE_LIMIT = self.orig_ai_rate
         backend_app.WORKER_SHARED_SECRET = self.orig_worker_secret
         backend_app.VPS_HMAC_SECRET = self.orig_hmac_secret
         backend_app.APP_ACCESS_TOKEN = self.orig_access_token
@@ -317,6 +322,69 @@ class CameraSubsystemsTests(unittest.TestCase):
         self.assertEqual(r_pb.status_code, 200)
         self.assertEqual(r_pb.json()["processing"], "photobooth")
         self.assertEqual(r_pb.json()["appliedEffects"], 1)
+
+    def test_daily_device_quota_ai_and_photobooth(self):
+        """Giới hạn 10 lượt AI & 10 lượt Photobooth/ngày/máy; chỉ trừ lượt khi thành công."""
+        dev_a = "a" * 32
+        dev_b = "b" * 32
+
+        # 1. AI thất bại (503 ai_not_configured) không bị trừ lượt
+        with patch.dict("os.environ", {"CF_ACCOUNT_ID": "", "CF_API_TOKEN": "", "GEMINI_API_KEY": "", "VEXON_API_KEY": ""}, clear=False):
+            r_fail = self.client.post(
+                f"/generateFilteredImage?d={dev_a}",
+                json={"data": {"filter_id": "ai_golden_hour", "image_url": "https://cdn.locketcamera.com/cam.png"}},
+            )
+            self.assertEqual(r_fail.status_code, 503)
+
+        # 2. AI thành công 10 lần trên máy A -> lần thứ 11 bị 429; máy B vẫn dùng được
+        with patch("core.ai_providers.edit_image_with_ai", return_value=(SAMPLE_PNG, "gemini")):
+            for i in range(10):
+                r_ok = self.client.post(
+                    f"/generateFilteredImage?d={dev_a}",
+                    json={"data": {"filter_id": "ai_golden_hour", "image_url": "https://cdn.locketcamera.com/cam.png"}},
+                )
+                self.assertEqual(r_ok.status_code, 200)
+                self.assertEqual(r_ok.json()["dailyRemaining"], 9 - i)
+
+            r_limit = self.client.post(
+                f"/generateFilteredImage?d={dev_a}",
+                json={"data": {"filter_id": "ai_golden_hour", "image_url": "https://cdn.locketcamera.com/cam.png"}},
+            )
+            self.assertEqual(r_limit.status_code, 429)
+            self.assertEqual(r_limit.json()["error"]["code"], "daily_limit_exceeded")
+
+            r_other_dev = self.client.post(
+                f"/generateFilteredImage?d={dev_b}",
+                json={"data": {"filter_id": "ai_golden_hour", "image_url": "https://cdn.locketcamera.com/cam.png"}},
+            )
+            self.assertEqual(r_other_dev.status_code, 200)
+
+        # 3. Photobooth 2 ảnh: shot 1/2 chưa trừ lượt; chỉ trừ 1 lượt khi hoàn tất 2/2; 10 lần -> lần 11 bị 429
+        for i in range(10):
+            cap = f"cap_quota_{i}"
+            s1 = self.client.post(
+                f"/generateFilteredImage?d={dev_a}",
+                json={"data": {"filter_id": "pb_khung2_soulmate", "image_url": "https://cdn.locketcamera.com/cam.png"}},
+                headers={"X-Khon-Capture-Id": cap, "X-Khon-Shot-Index": "1", "X-Khon-Request-Id": f"r1_{i}"},
+            )
+            self.assertEqual(s1.status_code, 200)
+            self.assertFalse(s1.json()["result"]["khon_capture_complete"])
+
+            s2 = self.client.post(
+                f"/generateFilteredImage?d={dev_a}",
+                json={"data": {"filter_id": "pb_khung2_soulmate", "image_url": "https://cdn.locketcamera.com/cam.png"}},
+                headers={"X-Khon-Capture-Id": cap, "X-Khon-Shot-Index": "2", "X-Khon-Request-Id": f"r2_{i}"},
+            )
+            self.assertEqual(s2.status_code, 200)
+            self.assertTrue(s2.json()["result"]["khon_capture_complete"])
+            self.assertEqual(s2.json()["dailyRemaining"], 9 - i)
+
+        r_pb_limit = self.client.post(
+            f"/generateFilteredImage?d={dev_a}",
+            json={"data": {"filter_id": "pb_khung1_mona_lisa", "image_url": "https://cdn.locketcamera.com/cam.png"}},
+        )
+        self.assertEqual(r_pb_limit.status_code, 429)
+        self.assertEqual(r_pb_limit.json()["error"]["code"], "daily_limit_exceeded")
 
 
 if __name__ == "__main__":

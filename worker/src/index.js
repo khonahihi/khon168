@@ -100,6 +100,8 @@ async function forwardToVps(request, env, pathWithQuery, bodyBuffer, ctx) {
   const forwardHeaders = [
     "Accept",
     "Authorization",
+    "CF-Connecting-IP",
+    "X-Forwarded-For",
     "X-Khon-Request-Id",
     "X-Khon-Capture-Id",
     "X-Khon-Shot-Index",

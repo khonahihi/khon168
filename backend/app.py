@@ -23,6 +23,7 @@ import threading
 import time
 from collections import deque
 from contextlib import asynccontextmanager, suppress
+from datetime import datetime, timedelta, timezone
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
@@ -80,6 +81,8 @@ SESSION_TTL = _int_env("SESSION_TTL_SECONDS", 900, 60, 86400)
 
 LOCAL_RATE_LIMIT = _int_env("LOCAL_RATE_LIMIT_PER_MINUTE", 60, 1, 2000)
 AI_RATE_LIMIT = _int_env("AI_RATE_LIMIT_PER_MINUTE", 10, 1, 120)
+DAILY_AI_LIMIT = _int_env("DAILY_AI_LIMIT_PER_DEVICE", 10, 0, 10000)
+DAILY_PHOTOBOOTH_LIMIT = _int_env("DAILY_PHOTOBOOTH_LIMIT_PER_DEVICE", 10, 0, 10000)
 MAX_CONCURRENT = _int_env("MAX_CONCURRENT", 4, 1, 16)
 COMPOSE_QUEUE_SIZE = _int_env("COMPOSE_QUEUE_SIZE", 100, 1, 500)
 COMPOSE_QUEUE_SECONDS = _int_env("COMPOSE_QUEUE_SECONDS", 10, 1, 30)
@@ -100,6 +103,8 @@ sessions = SessionManager(ttl_seconds=SESSION_TTL)
 _state_lock = threading.Lock()
 _local_times: deque[float] = deque()
 _ai_times: deque[float] = deque()
+_VN_TZ = timezone(timedelta(hours=7))
+_daily_usage: dict[tuple[str, str], dict[str, int]] = {}
 _in_flight = 0
 _ai_in_flight = 0
 _last_cleanup = 0.0
@@ -136,6 +141,72 @@ def _maybe_cleanup() -> None:
             sessions.cleanup()
         except Exception:
             pass
+        today = _today_vn()
+        with _state_lock:
+            stale = [k for k in _daily_usage if k[0] != today]
+            for k in stale:
+                del _daily_usage[k]
+
+
+def _today_vn() -> str:
+    return datetime.now(_VN_TZ).strftime("%Y-%m-%d")
+
+
+def _device_key(request: Request, payload: dict | None = None, booth_param: str = "") -> str:
+    """Xác định khóa định danh thiết bị (ưu tiên boothId ?d= của Locket, fallback theo IP)."""
+    raw_id = (
+        booth_param
+        or request.headers.get("x-khon-device-id", "").strip()
+        or (payload.get("deviceId") if isinstance(payload, dict) and isinstance(payload.get("deviceId"), str) else "").strip()
+        or (payload.get("device_id") if isinstance(payload, dict) and isinstance(payload.get("device_id"), str) else "").strip()
+    )
+    if raw_id:
+        return f"dev:{raw_id[:64]}"
+    cf_ip = request.headers.get("cf-connecting-ip", "").strip()
+    if cf_ip:
+        return f"ip:{cf_ip[:64]}"
+    xff = request.headers.get("x-forwarded-for", "").strip()
+    if xff:
+        return f"ip:{xff.split(',')[0].strip()[:64]}"
+    if request.client and request.client.host:
+        return f"ip:{request.client.host[:64]}"
+    return "ip:unknown"
+
+
+def _daily_limit_for(category: str) -> int:
+    return DAILY_AI_LIMIT if category == "ai" else DAILY_PHOTOBOOTH_LIMIT
+
+
+def _check_daily_quota(device_key: str, category: str) -> None:
+    """Kiểm tra thiết bị còn lượt sử dụng trong ngày hay không (chưa trừ lượt)."""
+    limit = _daily_limit_for(category)
+    if limit <= 0:
+        return
+    today = _today_vn()
+    with _state_lock:
+        stale = [k for k in _daily_usage if k[0] != today]
+        for k in stale:
+            del _daily_usage[k]
+        used = _daily_usage.get((today, device_key), {}).get(category, 0)
+    if used >= limit:
+        label = "AI" if category == "ai" else "Photobooth"
+        raise ApiError(
+            429,
+            "daily_limit_exceeded",
+            f"Thiết bị đã dùng hết {limit} lượt {label} trong hôm nay. Vui lòng quay lại vào ngày mai.",
+        )
+
+
+def _record_daily_usage(device_key: str, category: str) -> int:
+    """Ghi nhận 1 lượt sử dụng sau khi xử lý thành công và trả về số lượt còn lại."""
+    limit = _daily_limit_for(category)
+    if limit <= 0:
+        return 0
+    today = _today_vn()
+    with _state_lock:
+        bucket = _daily_usage.setdefault((today, device_key), {"ai": 0, "photobooth": 0})
+        bucket[category] = bucket.get(category, 0) + 1
+        return max(0, limit - bucket[category])
 
 
 @asynccontextmanager
@@ -399,6 +470,8 @@ async def health():
             "aiProviders": ai_avail,
             "aiProviderMode": ai_cfg.mode,
             "workerAuthEnabled": bool(WORKER_SHARED_SECRET or VPS_HMAC_SECRET),
+            "dailyAiLimitPerDevice": DAILY_AI_LIMIT,
+            "dailyPhotoboothLimitPerDevice": DAILY_PHOTOBOOTH_LIMIT,
         },
         headers={"Cache-Control": "no-store"},
     )
@@ -494,6 +567,10 @@ async def camera_process(request: Request):
             raise ApiError(400, "invalid_input", "Cần truyền imageUrl hoặc imageUrls (1..4 URL).")
 
         is_ai = clean_mode == "ai_camera"
+        quota_cat = "ai" if is_ai else ("photobooth" if clean_mode == "photobooth" else None)
+        dev_key = _device_key(request, body) if quota_cat else ""
+        if quota_cat:
+            _check_daily_quota(dev_key, quota_cat)
         if is_ai:
             _rate_gate(is_ai=True)
         else:
@@ -521,6 +598,9 @@ async def camera_process(request: Request):
             filename = await run_in_threadpool(store.save, res.data, res.mime)
         finally:
             _release(is_ai=is_ai)
+
+        if quota_cat:
+            _record_daily_usage(dev_key, quota_cat)
 
         return JSONResponse(
             {
@@ -555,6 +635,8 @@ async def images_edit(request: Request):
         if prompt is not None and (not isinstance(prompt, str) or len(prompt) > 4096):
             raise ApiError(400, "invalid_input", "prompt không hợp lệ.")
 
+        dev_key = _device_key(request, body)
+        _check_daily_quota(dev_key, "ai")
         _rate_gate(is_ai=True)
         try:
             res = await run_in_threadpool(
@@ -568,6 +650,7 @@ async def images_edit(request: Request):
             filename = await run_in_threadpool(store.save, res.data, res.mime)
         finally:
             _release(is_ai=True)
+        _record_daily_usage(dev_key, "ai")
 
         return JSONResponse(
             {
@@ -612,6 +695,8 @@ async def images_compose(request: Request):
         except CompositionError as exc:
             raise ApiError(exc.status, exc.code, exc.message)
 
+        dev_key = _device_key(request, body)
+        _check_daily_quota(dev_key, "photobooth")
         await _admit_compose()
         started = time.monotonic()
         try:
@@ -624,6 +709,7 @@ async def images_compose(request: Request):
             filename = await run_in_threadpool(store.save, res.data, res.mime)
         finally:
             _release(is_ai=False)
+        _record_daily_usage(dev_key, "photobooth")
 
         trace = hashlib.sha256(filename.encode()).hexdigest()[:16]
         log.info(
@@ -845,6 +931,7 @@ async def locket_generate_filtered_image(request: Request):
             or request.headers.get("x-chunn-request-id", "").strip()
         )
         booth_param = (request.query_params.get("d") or "").strip()
+        dev_key = _device_key(request, payload, booth_param)
         capture_id = (
             request.headers.get("x-khon-capture-id", "").strip()
             or request.headers.get("x-chunn-capture-id", "").strip()
@@ -897,6 +984,7 @@ async def locket_generate_filtered_image(request: Request):
             image_url = _extract_single_image_url(payload)
             if not image_url:
                 raise ApiError(400, "invalid_input", "Thiếu imageUrl cho AI Filter.")
+            _check_daily_quota(dev_key, "ai")
             _rate_gate(is_ai=True)
             try:
                 res = await run_in_threadpool(
@@ -909,6 +997,7 @@ async def locket_generate_filtered_image(request: Request):
                 filename = await run_in_threadpool(store.save, res.data, res.mime)
             finally:
                 _release(is_ai=True)
+            remaining_ai = _record_daily_usage(dev_key, "ai")
             out_url = f"{_origin(request)}/images/{filename}"
             return _capture_response(
                 image_url=out_url,
@@ -917,7 +1006,12 @@ async def locket_generate_filtered_image(request: Request):
                 total_shots=1,
                 complete=True,
                 filename=filename,
-                extra={"processing": "ai", "mode": "ai_camera", "provider": res.meta.get("provider")},
+                extra={
+                    "processing": "ai",
+                    "mode": "ai_camera",
+                    "provider": res.meta.get("provider"),
+                    "dailyRemaining": remaining_ai,
+                },
                 request=request,
             )
 
@@ -936,6 +1030,7 @@ async def locket_generate_filtered_image(request: Request):
                     "invalid_source_count",
                     f"Preset '{preset_id}' yêu cầu đúng {total_shots} ảnh, nhận được {len(source_urls)}.",
                 )
+            _check_daily_quota(dev_key, "photobooth")
             await _admit_compose()
             try:
                 res = await run_in_threadpool(
@@ -947,6 +1042,7 @@ async def locket_generate_filtered_image(request: Request):
                 filename = await run_in_threadpool(store.save, res.data, res.mime)
             finally:
                 _release(is_ai=False)
+            remaining_pb = _record_daily_usage(dev_key, "photobooth")
             out_url = f"{_origin(request)}/images/{filename}"
             return _capture_response(
                 image_url=out_url,
@@ -960,6 +1056,7 @@ async def locket_generate_filtered_image(request: Request):
                     "mode": "photobooth",
                     "sourceImageCount": res.meta["sourceImageCount"],
                     "slotCount": res.meta["slotCount"],
+                    "dailyRemaining": remaining_pb,
                 },
                 request=request,
             )
@@ -989,6 +1086,7 @@ async def locket_generate_filtered_image(request: Request):
                     "missing_capture_id",
                     f"Preset '{preset_id}' ({total_shots} ảnh) yêu cầu X-Chunn-Capture-Id.",
                 )
+            _check_daily_quota(dev_key, "photobooth")
             await _admit_compose()
             try:
                 res = await run_in_threadpool(
@@ -1000,6 +1098,7 @@ async def locket_generate_filtered_image(request: Request):
                 filename = await run_in_threadpool(store.save, res.data, res.mime)
             finally:
                 _release(is_ai=False)
+            remaining_pb = _record_daily_usage(dev_key, "photobooth")
             out_url = f"{_origin(request)}/images/{filename}"
             return _capture_response(
                 image_url=out_url,
@@ -1013,10 +1112,12 @@ async def locket_generate_filtered_image(request: Request):
                     "mode": "photobooth",
                     "sourceImageCount": res.meta["sourceImageCount"],
                     "slotCount": res.meta["slotCount"],
+                    "dailyRemaining": remaining_pb,
                 },
                 request=request,
             )
 
+        _check_daily_quota(dev_key, "photobooth")
         session = sessions.get_or_create(capture_id, preset_id, total_shots)
         with session.lock:
             try:
@@ -1101,6 +1202,7 @@ async def locket_generate_filtered_image(request: Request):
             finally:
                 _release(is_ai=False)
 
+            remaining_pb = _record_daily_usage(dev_key, "photobooth")
             out_url = f"{_origin(request)}/images/{filename}"
             rec = sessions.commit_capture_shot(
                 session,
@@ -1122,6 +1224,7 @@ async def locket_generate_filtered_image(request: Request):
                     "mode": "photobooth",
                     "sourceImageCount": res.meta["sourceImageCount"],
                     "slotCount": res.meta["slotCount"],
+                    "dailyRemaining": remaining_pb,
                 },
                 request=request,
             )

@@ -78,6 +78,7 @@ class PhotoboothBackendTests(unittest.TestCase):
 
         backend_app.store = FileImageStore(self.tmpdir.name, ttl_seconds=600)
         backend_app.sessions = SessionManager(ttl_seconds=600)
+        backend_app._daily_usage.clear()
         backend_app.WORKER_SHARED_SECRET = ""
         backend_app.VPS_HMAC_SECRET = ""
         backend_app.APP_ACCESS_TOKEN = ""
