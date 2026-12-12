@@ -5,6 +5,7 @@
 // ============================================================
 (function () {
   if (typeof $request === "undefined" || !$request) return $done({});
+  if (($request.method || "POST").toUpperCase() !== "POST") return $done({});
   var raw = typeof $request.body === "string" ? $request.body : "";
   var parsed = {};
   try { parsed = raw ? JSON.parse(raw) : {}; } catch (e) { return $done({}); }
@@ -44,20 +45,18 @@
 
   var fmt = d.response_format || d.responseFormat;
   var nested = fmt && typeof fmt === "object" ? (fmt.json_schema || fmt) : null;
-  var payload;
+  var captionValue;
   if (nested && nested.schema && typeof nested.schema === "object") {
-    payload = buildFromSchema(nested.schema, "caption");
-  } else if (isNews) {
-    payload = { headline: "TIN NÓNG: Nhập nội dung của bạn...", category: "BREAKING NEWS" };
+    captionValue = JSON.stringify(buildFromSchema(nested.schema, "caption"));
   } else {
-    payload = { quote: "Nhập trích dẫn của bạn...", author: "KHON168" };
+    captionValue = isNews ? "TIN NÓNG: Nhập nội dung của bạn..." : "Nhập trích dẫn của bạn...";
   }
 
   $done({
     response: {
       status: 200,
       headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
-      body: JSON.stringify({ result: { data: payload } }),
+      body: JSON.stringify({ result: { caption: captionValue } }),
     },
   });
 })();
