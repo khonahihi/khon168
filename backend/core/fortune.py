@@ -19,7 +19,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
-MAX_SIDE = 1080
+MAX_SIDE = 1440
 HOMEWORK_ID = "ai_giai_bai"
 
 FORTUNE_PRESETS: dict[str, str] = {
@@ -474,16 +474,17 @@ def _draw_card(
 
     wrapped = _wrap_by_width(measure, body_lines, font_body, inner_w)
 
+    has_footer = bool(footer and footer.strip())
     hdr_h = max(28, int(w * 0.044))
     ttl_h = max(48, int(ttl_size * 1.24))
     line_h = max(28, int(w * 0.046))
-    ftr_h = max(24, int(w * 0.034))
-    gap_after_body = max(10, int(w * 0.016))
+    ftr_h = max(24, int(w * 0.034)) if has_footer else 0
+    gap_after_body = max(10, int(w * 0.016)) if has_footer else 0
 
     card_h = pad_y * 2 + hdr_h + ttl_h + len(wrapped) * line_h + gap_after_body + ftr_h
     card_h = min(card_h, int(h * 0.54))
-    # Đặt thẻ thấp xuống (~9.5% từ đáy) để tránh che mặt và phần footer nằm gọn sau nút pill Locket
-    bottom_safe = max(48, int(h * 0.095))
+    # Đặt thẻ thấp xuống (~5% từ đáy) để không che mặt
+    bottom_safe = max(24, int(h * 0.05))
     y0 = max(24, h - card_h - bottom_safe)
     x0, x1, y1 = margin_x, w - margin_x, y0 + card_h
     cx = (x0 + x1) // 2
@@ -531,7 +532,8 @@ def _draw_card(
             break
         draw.text((cx, cy + line_h // 2), ln, fill=body_c + (245,), font=font_body, anchor="mm")
         cy += line_h
-    draw.text((cx, y1 - pad_y - ftr_h // 2), footer, fill=ftr_c + (235,), font=font_ftr, anchor="mm")
+    if has_footer:
+        draw.text((cx, y1 - pad_y - ftr_h // 2), footer, fill=ftr_c + (235,), font=font_ftr, anchor="mm")
 
     merged = Image.alpha_composite(base, overlay).convert("RGB")
     out = io.BytesIO()
@@ -544,11 +546,8 @@ def render_fortune_card(image_bytes: bytes, preset_id: str) -> bytes:
     canvas = _prepare_canvas(image_bytes)
     pool = _FORTUNES.get(preset_id, _FORTUNES["fx_boi_toan"])
     title, desc = secrets.choice(pool)
-    lucky_num = secrets.randbelow(90) + 10
-    lucky_color = secrets.choice(_LUCKY_COLORS)
     header = FORTUNE_PRESETS.get(preset_id, "Quẻ Bói Hôm Nay")
-    footer = f"Số may mắn: {lucky_num}  •  Màu hợp: {lucky_color}  •  KHON"
-    return _draw_card(canvas, header, title, [desc], footer, theme_key=preset_id)
+    return _draw_card(canvas, header, title, [desc], "", theme_key=preset_id)
 
 
 def _ask_gemini_homework(image_bytes: bytes, mime: str, api_key: str) -> str:
