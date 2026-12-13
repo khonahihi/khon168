@@ -287,4 +287,14 @@ test("Worker Gateway: Portal HTML, tải Khon_AntiRevoke.mobileconfig và DoH ch
   assert.match(capSse.headers.get("Content-Type"), /text\/event-stream/);
   const sseText = await capSse.text();
   assert.match(sseText, /^data: \{"result":\{"status":200,"caption":/);
+
+  const capGet = await worker.fetch(
+    new Request("https://gateway.khonahihi.workers.dev/generateCaption?style=quote", {
+      method: "GET",
+      headers: { "X-Khon-Token": env.APP_ACCESS_TOKEN },
+    }),
+    env
+  );
+  assert.equal(capGet.status, 200);
+  assert.ok((await capGet.json()).result.caption.length > 0);
 });

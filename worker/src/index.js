@@ -686,16 +686,21 @@ const CAPTION_NEWS = [
 ];
 
 async function handleGenerateCaption(request) {
-  if (request.method !== "POST") {
-    return jsonError(405, "method_not_allowed", "Chỉ hỗ trợ POST cho /generateCaption.");
+  if (request.method !== "POST" && request.method !== "GET") {
+    return jsonError(405, "method_not_allowed", "Chỉ hỗ trợ GET/POST cho /generateCaption.");
   }
-  const clen = Number(request.headers.get("Content-Length") || "0");
-  if (clen > CAPTION_MAX_BODY_BYTES) {
-    return jsonError(413, "request_too_large", "Payload vượt quá giới hạn 5MB.");
-  }
-  const raw = await request.text();
-  if (raw.length > CAPTION_MAX_BODY_BYTES) {
-    return jsonError(413, "request_too_large", "Payload vượt quá giới hạn 5MB.");
+  let raw = "";
+  if (request.method === "POST") {
+    const clen = Number(request.headers.get("Content-Length") || "0");
+    if (clen > CAPTION_MAX_BODY_BYTES) {
+      return jsonError(413, "request_too_large", "Payload vượt quá giới hạn 5MB.");
+    }
+    raw = await request.text();
+    if (raw.length > CAPTION_MAX_BODY_BYTES) {
+      return jsonError(413, "request_too_large", "Payload vượt quá giới hạn 5MB.");
+    }
+  } else {
+    raw = new URL(request.url).search || "";
   }
 
   let parsed = {};

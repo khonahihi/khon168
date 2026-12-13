@@ -7,7 +7,6 @@ var KHON_DEFAULT_GATEWAY_URL = "https://gateway.khonahihi.workers.dev";
 
 (function () {
   if (typeof $request === "undefined" || !$request) return $done({});
-  if (($request.method || "POST").toUpperCase() !== "POST") return $done({});
 
   function read(key) { try { return $persistentStore.read(key) || ""; } catch (e) { return ""; } }
 
