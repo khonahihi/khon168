@@ -204,3 +204,53 @@ test("Worker Gateway: timeout 504, invalid JSON 502 và R2 TTL /images/", async 
     server.close();
   }
 });
+
+function buildDnsQueryPacket(domain) {
+  const parts = domain.split(".");
+  const qname = [];
+  for (const p of parts) {
+    qname.push(p.length, ...Buffer.from(p, "ascii"));
+  }
+  qname.push(0);
+  const header = Buffer.from([0x12, 0x34, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+  const qtypeQclass = Buffer.from([0x00, 0x01, 0x00, 0x01]);
+  return Buffer.concat([header, Buffer.from(qname), qtypeQclass]);
+}
+
+test("Worker Gateway: Portal HTML, tải Khon_AntiRevoke.mobileconfig và DoH chặn 4 domain", async () => {
+  const env = { APP_ACCESS_TOKEN: "secret-should-not-block-portal" };
+
+  const portalRes = await worker.fetch(new Request("https://gateway.khonahihi.workers.dev/"), env);
+  assert.equal(portalRes.status, 200);
+  assert.match(portalRes.headers.get("Content-Type"), /text\/html/);
+  const html = await portalRes.text();
+  assert.match(html, /\/Khon_AntiRevoke\.mobileconfig/);
+  assert.match(html, /khon\.module/);
+
+  const dnsPortalRes = await worker.fetch(new Request("https://gateway.khonahihi.workers.dev/dns-query"), env);
+  assert.equal(dnsPortalRes.status, 200);
+  assert.match(dnsPortalRes.headers.get("Content-Type"), /text\/html/);
+
+  const cfgRes = await worker.fetch(new Request("https://gateway.khonahihi.workers.dev/Khon_AntiRevoke.mobileconfig"), env);
+  assert.equal(cfgRes.status, 200);
+  assert.equal(cfgRes.headers.get("Content-Type"), "application/x-apple-aspen-config");
+  const xml = await cfgRes.text();
+  assert.match(xml, /https:\/\/gateway\.khonahihi\.workers\.dev\/dns-query/);
+  assert.match(xml, /api\.revenuecat\.com/);
+
+  const dnsWire = buildDnsQueryPacket("api.revenuecat.com");
+  const dohRes = await worker.fetch(
+    new Request("https://gateway.khonahihi.workers.dev/dns-query", {
+      method: "POST",
+      headers: { "Content-Type": "application/dns-message" },
+      body: dnsWire,
+    }),
+    env
+  );
+  assert.equal(dohRes.status, 200);
+  assert.equal(dohRes.headers.get("Content-Type"), "application/dns-message");
+  const outBuf = new Uint8Array(await dohRes.arrayBuffer());
+  assert.equal(outBuf[0], 0x12);
+  assert.equal(outBuf[1], 0x34);
+  assert.equal(outBuf[3] & 0x0f, 3); // NXDOMAIN
+});

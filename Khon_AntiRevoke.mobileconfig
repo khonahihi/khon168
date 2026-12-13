@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>DNSSettings</key>
+      <dict>
+        <key>DNSProtocol</key>
+        <string>HTTPS</string>
+        <key>ServerURL</key>
+        <string>https://gateway.khonahihi.workers.dev/dns-query</string>
+        <key>SupplementalMatchDomains</key>
+        <array>
+          <string>api.revenuecat.com</string>
+          <string>api.rc-backup.com</string>
+          <string>firebaseremoteconfig.googleapis.com</string>
+          <string>firebaseremoteconfigrealtime.googleapis.com</string>
+        </array>
+      </dict>
+      <key>PayloadDescription</key>
+      <string>DNS chống thu hồi Locket Gold qua Cloudflare DoH 24/7 .</string>
+      <key>PayloadDisplayName</key>
+      <string>KHON168 Anti-Revoke DNS</string>
+      <key>PayloadIdentifier</key>
+      <string>com.khon168.dns.antirevoke</string>
+      <key>PayloadType</key>
+      <string>com.apple.dnsSettings.managed</string>
+      <key>PayloadUUID</key>
+      <string>A168B2C0-9F4A-4D88-B2C1-000000000002</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+      <key>ProhibitDisablement</key>
+      <false/>
+    </dict>
+  </array>
+  <key>PayloadDescription</key>
+  <string>Hồ sơ DNS chống thu hồi Locket Gold &amp; Remote Config cho KHON.</string>
+  <key>PayloadDisplayName</key>
+  <string>Khon DNS 👑</string>
+  <key>PayloadIdentifier</key>
+  <string>com.khon168.profile.dns</string>
+  <key>PayloadOrganization</key>
+  <string>KHON168</string>
+  <key>PayloadRemovalDisallowed</key>
+  <false/>
+  <key>PayloadType</key>
+  <string>Configuration</string>
+  <key>PayloadUUID</key>
+  <string>A168B2C0-9F4A-4D88-B2C1-000000000001</string>
+  <key>PayloadVersion</key>
+  <integer>1</integer>
+</dict>
+</plist>
