@@ -366,78 +366,119 @@ function buildMobileConfigXml(serverOrigin) {
 function renderPortalHtml(origin) {
   const rawModule = `${GITHUB_RAW_BASE}/khon.module`;
   const srInstall = `shadowrocket://install?module=${encodeURIComponent(rawModule)}`;
+  const avatarUrl = "https://i.postimg.cc/D0hvWHdj/khon16.png";
   return `<!doctype html>
 <html lang="vi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Khon • Cổng Cài Đặt &amp; Tiện Ích</title>
+  <title>Khon • Locket Gold, Photobooth &amp; AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root{
       color-scheme:dark;
-      --bg:#060913;
-      --surface:rgba(17,24,39,.72);
-      --surface-2:rgba(15,23,42,.9);
+      --bg:#050811;
+      --surface:rgba(15,23,42,.68);
+      --surface-2:rgba(15,23,42,.92);
       --border:rgba(255,255,255,.09);
-      --border-gold:rgba(245,158,11,.35);
+      --border-gold:rgba(251,191,36,.38);
       --text:#f8fafc;
       --muted:#94a3b8;
       --gold:#fbbf24;
       --gold-deep:#d97706;
       --blue:#3b82f6;
       --green:#10b981;
+      --pink:#ec4899;
     }
     *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
     body{
       margin:0;
       min-height:100dvh;
       font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-      background:
-        radial-gradient(640px circle at 15% -5%, rgba(245,158,11,.16), transparent 60%),
-        radial-gradient(580px circle at 95% 15%, rgba(59,130,246,.14), transparent 55%),
-        var(--bg);
+      background:var(--bg);
       color:var(--text);
-      padding:20px 16px 40px;
-      line-height:1.55;
+      padding:0 16px 56px;
+      line-height:1.58;
       -webkit-font-smoothing:antialiased;
+      overflow-x:hidden;
     }
-    .wrap{max-width:540px;margin:8px auto;display:grid;gap:14px}
+    .bg-orbs{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+    .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.45;animation:floatOrb 14s ease-in-out infinite alternate}
+    .orb-1{width:380px;height:380px;background:rgba(245,158,11,.24);top:-90px;left:-90px}
+    .orb-2{width:340px;height:340px;background:rgba(59,130,246,.22);top:22%;right:-110px;animation-delay:-5s}
+    .orb-3{width:320px;height:320px;background:rgba(236,72,153,.16);bottom:-80px;left:20%;animation-delay:-9s}
+    @keyframes floatOrb{
+      0%{transform:translate3d(0,0,0) scale(1)}
+      100%{transform:translate3d(24px,32px,0) scale(1.08)}
+    }
+    .nav{
+      position:sticky;top:10px;z-index:20;
+      max-width:780px;margin:12px auto 18px;
+      padding:10px 14px;border-radius:18px;
+      background:rgba(8,12,24,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+      border:1px solid var(--border);box-shadow:0 12px 32px rgba(0,0,0,.38);
+      display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    }
+    .nav-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;font-weight:800;font-size:15px}
+    .nav-avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);box-shadow:0 0 12px rgba(251,191,36,.35)}
+    .nav-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .nav-links a{
+      color:#cbd5e1;text-decoration:none;font-size:12.5px;font-weight:600;
+      padding:6px 10px;border-radius:10px;transition:background .18s,color .18s;
+    }
+    .nav-links a:hover{background:rgba(255,255,255,.07);color:#fff}
+    .wrap{max-width:780px;margin:0 auto;display:grid;gap:20px}
     .card{
       background:var(--surface);
-      backdrop-filter:blur(20px);
-      -webkit-backdrop-filter:blur(20px);
+      backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
       border:1px solid var(--border);
-      border-radius:24px;
-      padding:24px;
+      border-radius:26px;padding:26px;
       box-shadow:0 24px 48px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+      opacity:0;transform:translateY(14px);
+      transition:opacity .55s ease,transform .55s ease,border-color .25s ease;
     }
-    .top-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+    .card.is-visible{opacity:1;transform:translateY(0)}
+    .hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
     .brand-pill{
-      display:inline-flex;align-items:center;gap:7px;
-      padding:5px 11px;border-radius:999px;
-      background:rgba(245,158,11,.12);border:1px solid var(--border-gold);
+      display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
+      background:rgba(245,158,11,.13);border:1px solid var(--border-gold);
       color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
     }
     .status-pill{
-      display:inline-flex;align-items:center;gap:7px;
-      padding:5px 11px;border-radius:999px;
-      background:rgba(15,23,42,.85);border:1px solid var(--border);
+      display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;
+      background:rgba(15,23,42,.88);border:1px solid var(--border);
       color:var(--muted);font-size:12px;font-weight:600;
     }
     .dot{width:8px;height:8px;border-radius:50%;background:#64748b;box-shadow:0 0 0 3px rgba(100,116,139,.2);transition:all .25s}
-    .dot.ok{background:var(--green);box-shadow:0 0 0 3px rgba(16,185,129,.22)}
+    .dot.ok{background:var(--green);box-shadow:0 0 0 4px rgba(16,185,129,.22);animation:pulseDot 2s infinite}
     .dot.err{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.22)}
+    @keyframes pulseDot{0%,100%{box-shadow:0 0 0 3px rgba(16,185,129,.24)}50%{box-shadow:0 0 0 7px rgba(16,185,129,.06)}}
+    .hero-profile{display:flex;align-items:center;gap:18px;margin-bottom:18px;flex-wrap:wrap}
+    .avatar-ring{
+      position:relative;width:82px;height:82px;border-radius:24px;padding:3px;flex-shrink:0;
+      background:linear-gradient(135deg,#fde68a,#f59e0b,#ec4899,#3b82f6);
+      background-size:220% 220%;animation:gradShift 5s ease infinite;
+      box-shadow:0 12px 28px rgba(245,158,11,.24);
+    }
+    @keyframes gradShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+    .avatar-ring img{width:100%;height:100%;border-radius:21px;object-fit:cover;display:block;background:#0b1120}
+    .verified-badge{
+      position:absolute;right:-5px;bottom:-5px;width:24px;height:24px;border-radius:50%;
+      background:#1d9bf0;color:#fff;display:grid;place-items:center;border:2px solid #0b1120;
+      font-size:12px;font-weight:800;box-shadow:0 4px 10px rgba(29,155,240,.45);
+    }
     h1{
-      margin:0 0 6px;font-size:26px;font-weight:800;letter-spacing:-.02em;
-      background:linear-gradient(135deg,#fff 25%,#fde68a 100%);
+      margin:0 0 6px;font-size:clamp(24px,4vw,32px);font-weight:800;letter-spacing:-.025em;
+      background:linear-gradient(135deg,#fff 20%,#fde68a 70%,#fbbf24 100%);
       -webkit-background-clip:text;-webkit-text-fill-color:transparent;
     }
-    .sub{margin:0 0 20px;color:var(--muted);font-size:14px}
-    .actions{display:grid;gap:10px}
+    .sub{margin:0;color:var(--muted);font-size:14.5px;max-width:560px}
+    .actions{display:grid;gap:10px;margin-top:18px}
     .btn{
+      position:relative;overflow:hidden;
       display:inline-flex;align-items:center;justify-content:center;gap:9px;
       width:100%;min-height:48px;padding:12px 16px;border-radius:14px;
       font-family:inherit;font-size:14.5px;font-weight:700;text-decoration:none;
@@ -448,46 +489,130 @@ function renderPortalHtml(origin) {
     .btn svg{width:18px;height:18px;flex-shrink:0}
     .btn-primary{
       background:linear-gradient(135deg,#fbbf24 0%,#d97706 100%);
-      color:#090d16;box-shadow:0 10px 24px rgba(245,158,11,.24);
+      color:#090d16;box-shadow:0 10px 26px rgba(245,158,11,.26);
     }
-    .btn-primary:hover{box-shadow:0 14px 28px rgba(245,158,11,.34);transform:translateY(-1px)}
+    .btn-primary::after{
+      content:"";position:absolute;inset:0;transform:translateX(-100%);
+      background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);
+      animation:shimmer 3.2s infinite;
+    }
+    @keyframes shimmer{0%{transform:translateX(-100%)}45%,100%{transform:translateX(100%)}}
+    .btn-primary:hover{box-shadow:0 14px 30px rgba(245,158,11,.38);transform:translateY(-1px)}
     .btn-sr{
       background:linear-gradient(135deg,#3b82f6 0%,#1d4ed8 100%);
-      color:#fff;box-shadow:0 10px 24px rgba(37,99,235,.22);
+      color:#fff;box-shadow:0 10px 24px rgba(37,99,235,.24);
     }
-    .btn-sr:hover{box-shadow:0 14px 28px rgba(37,99,235,.32);transform:translateY(-1px)}
+    .btn-sr:hover{box-shadow:0 14px 28px rgba(37,99,235,.36);transform:translateY(-1px)}
     .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .btn-ghost{
-      background:var(--surface-2);color:#e2e8f0;border-color:var(--border);font-size:13.5px;font-weight:600;
-    }
-    .btn-ghost:hover{border-color:rgba(255,255,255,.22);background:rgba(30,41,59,.95)}
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .btn-ghost{background:var(--surface-2);color:#e2e8f0;border-color:var(--border);font-size:13.5px;font-weight:600}
+    .btn-ghost:hover{border-color:rgba(255,255,255,.22);background:rgba(30,41,59,.95);transform:translateY(-1px)}
     .url-box{
-      margin-top:16px;background:rgba(6,9,19,.75);border:1px solid var(--border);
+      margin-top:16px;background:rgba(6,9,19,.78);border:1px solid var(--border);
       border-radius:14px;padding:12px 14px;
     }
     .url-label{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
     .url-code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#93c5fd;word-break:break-all}
-    .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
-    .tag{font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--border);color:#cbd5e1}
+    .section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+    .section-title{margin:0;font-size:17px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px}
+    .section-sub{margin:0;font-size:12.5px;color:var(--muted)}
+    .feat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .feat{
+      padding:16px;border-radius:18px;background:rgba(6,9,19,.62);border:1px solid rgba(255,255,255,.07);
+      transition:transform .2s ease,border-color .2s ease,background .2s ease;
+      display:flex;flex-direction:column;justify-content:space-between;gap:8px;
+    }
+    .feat[role="button"]{cursor:pointer}
+    .feat:hover{transform:translateY(-3px);border-color:var(--border-gold);background:rgba(15,23,42,.88)}
+    .feat-more{font-size:11.5px;font-weight:700;color:var(--gold);display:inline-flex;align-items:center;gap:4px;margin-top:4px}
+    .modal-backdrop{
+      position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:16px;
+      background:rgba(3,6,14,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    }
+    .modal-backdrop.open{display:flex}
+    .modal{
+      width:100%;max-width:620px;max-height:86dvh;overflow:auto;
+      background:#0f172a;border:1px solid var(--border-gold);border-radius:24px;padding:22px;
+      box-shadow:0 24px 64px rgba(0,0,0,.65);
+    }
+    .modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .modal-head h3{margin:0;font-size:17px;color:#fff}
+    .modal-close{
+      width:34px;height:34px;border-radius:10px;border:1px solid var(--border);
+      background:rgba(255,255,255,.06);color:#fff;font-size:18px;cursor:pointer;display:grid;place-items:center;
+    }
+    .preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .preview-item{
+      background:rgba(6,9,19,.75);border:1px solid var(--border);border-radius:16px;padding:10px;text-align:center;
+    }
+    .preview-item img{width:100%;height:170px;object-fit:contain;border-radius:10px;background:#070b14;display:block}
+    .preview-item span{display:block;margin-top:8px;font-size:12px;font-weight:600;color:#cbd5e1}
+    @media (max-width:520px){.preview-grid{grid-template-columns:1fr}}
+    .feat-icon{
+      width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:19px;margin-bottom:10px;
+      background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.25);
+    }
+    .feat h3{margin:0 0 4px;font-size:14.5px;font-weight:700;color:#fff}
+    .feat p{margin:0;font-size:12.8px;color:var(--muted);line-height:1.5}
+    .pricing-card{
+      position:relative;border-radius:22px;padding:22px;
+      background:linear-gradient(155deg,rgba(245,158,11,.14),rgba(15,23,42,.88) 48%,rgba(59,130,246,.12));
+      border:1px solid var(--border-gold);
+    }
+    .price-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+    .price-tag{font-size:28px;font-weight:800;color:var(--gold);line-height:1}
+    .price-tag span{font-size:13px;font-weight:600;color:#cbd5e1}
+    .perk-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+    .perk-list li{font-size:13px;color:#e2e8f0;display:flex;align-items:center;gap:8px}
+    .perk-list li::before{content:"✓";color:var(--green);font-weight:800}
     .steps{display:grid;gap:10px;margin-top:4px}
-    .step{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:rgba(6,9,19,.55);border:1px solid rgba(255,255,255,.05)}
+    .step{
+      display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;
+      background:rgba(6,9,19,.6);border:1px solid rgba(255,255,255,.06);
+      transition:border-color .2s ease;
+    }
+    .step:hover{border-color:rgba(255,255,255,.16)}
     .num{
-      width:26px;height:26px;border-radius:8px;flex-shrink:0;
+      width:28px;height:28px;border-radius:9px;flex-shrink:0;
       display:grid;place-items:center;font-size:12px;font-weight:800;
-      background:rgba(245,158,11,.14);color:var(--gold);border:1px solid var(--border-gold);
+      background:rgba(245,158,11,.15);color:var(--gold);border:1px solid var(--border-gold);
     }
     .step-txt{font-size:13.5px;color:#cbd5e1}
     .step-txt b{color:#fff}
-    .section-title{margin:0 0 12px;font-size:14px;font-weight:700;color:#fff;display:flex;align-items:center;gap:8px}
-    .foot{text-align:center;font-size:12px;color:#64748b;margin-top:4px}
-    @media (max-width:440px){.grid-2{grid-template-columns:1fr}}
-    @media (prefers-reduced-motion:reduce){.btn,.dot{transition:none}}
+    .foot{text-align:center;font-size:12px;color:#64748b;margin-top:6px}
+    @media (max-width:600px){
+      .feat-grid,.perk-list,.grid-2,.grid-3{grid-template-columns:1fr}
+      .card{padding:20px}
+    }
+    @media (prefers-reduced-motion:reduce){
+      .orb,.dot.ok,.avatar-ring,.btn-primary::after{animation:none}
+      .card,.btn,.feat{transition:none;opacity:1;transform:none}
+    }
   </style>
 </head>
 <body>
-  <main class="wrap">
-    <section class="card">
-      <div class="top-bar">
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <nav class="nav">
+    <a class="nav-brand" href="#top">
+      <img class="nav-avatar" src="${avatarUrl}" alt="Khon Avatar">
+      <span>KHON168</span>
+    </a>
+    <div class="nav-links">
+      <a href="#features">Tính năng</a>
+      <a href="#pricing">Quyền lợi</a>
+      <a href="#guide">Hướng dẫn</a>
+      <a href="/usage">📊 Lượt dùng</a>
+    </div>
+  </nav>
+
+  <main class="wrap" id="top">
+    <section class="card is-visible">
+      <div class="hero-top">
         <span class="brand-pill">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
           KHON Gateway
@@ -498,10 +623,18 @@ function renderPortalHtml(origin) {
         </span>
       </div>
 
-      <h1>Khon Camera &amp; AI</h1>
-      <p class="sub">Cổng cài đặt DNS bảo vệ kết nối 24/7 và Module mở rộng toàn bộ tính năng hệ thống.</p>
+      <div class="hero-profile">
+        <div class="avatar-ring">
+          <img src="${avatarUrl}" alt="Khon">
+          <span class="verified-badge" title="Verified by Khon">✓</span>
+        </div>
+        <div>
+          <h1>Khon Camera &amp; AI</h1>
+          <p class="sub">Mở khóa Locket Gold, Photobooth 1–4 ảnh, AI Filter, Bói Toán GenZ &amp; DNS chống thu hồi 24/7 trong một module duy nhất.</p>
+        </div>
+      </div>
 
-      <div class="actions">
+      <div class="actions" id="install">
         <a class="btn btn-primary" href="/Khon_AntiRevoke.mobileconfig">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
           1. Tải DNS Chống Thu Hồi (.mobileconfig)
@@ -512,7 +645,7 @@ function renderPortalHtml(origin) {
           2. Thêm nhanh vào Shadowrocket
         </a>
 
-        <div class="grid-2">
+        <div class="grid-3">
           <a class="btn btn-ghost" href="/khon.module?download=1">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Tải khon.module
@@ -521,6 +654,10 @@ function renderPortalHtml(origin) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             <span id="copyTxt">Sao chép link</span>
           </button>
+          <a class="btn btn-ghost" href="/usage">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            Xem lượt dùng
+          </a>
         </div>
       </div>
 
@@ -531,49 +668,211 @@ function renderPortalHtml(origin) {
         </div>
         <code class="url-code">${rawModule}</code>
       </div>
+    </section>
 
-      <div class="tags">
-        <span class="tag">Photobooth 1–4 Ảnh</span>
-        <span class="tag">AI Filter &amp; Giải Bài</span>
-        <span class="tag">Bói Toán Vui</span>
-        <span class="tag">Kho Quote &amp; Breaking News</span>
-        <span class="tag">Custom Captions</span>
-        <span class="tag">DNS Anti-Revoke DoH</span>
+    <section class="card" id="features">
+      <div class="section-head">
+        <h2 class="section-title">✨ Tính năng nổi bật</h2>
+        <p class="section-sub">Bấm vào thẻ để xem mẫu PNG / Filter</p>
+      </div>
+      <div class="feat-grid">
+        <div class="feat" role="button" tabindex="0" onclick="openPreview('gold')">
+          <div>
+            <div class="feat-icon">👑</div>
+            <h3>Locket Gold, Video 60s &amp; Digicam</h3>
+            <p>Mở khóa Locket Gold, ẩn quảng cáo, quay video 60 giây, bộ lọc máy ảnh Digicam / VHS / Noir / Disposable và giữ chuỗi.</p>
+          </div>
+          <span class="feat-more">Xem mẫu khung PNG →</span>
+        </div>
+        <div class="feat" role="button" tabindex="0" onclick="openPreview('pb')">
+          <div>
+            <div class="feat-icon">📸</div>
+            <h3>Photobooth 1–4 Ảnh</h3>
+            <p>Hơn 290+ khung ảnh 1, 2, 3, 4 slot ghép tự động từng tấm ngay khi chụp, hỗ trợ chọn lại slot mượt mà.</p>
+          </div>
+          <span class="feat-more">Xem mẫu khung PNG →</span>
+        </div>
+        <div class="feat" role="button" tabindex="0" onclick="openPreview('ai')">
+          <div>
+            <div class="feat-icon">🪄</div>
+            <h3>AI Filter &amp; Giải Bài</h3>
+            <p>Biến hóa ảnh bằng AI (anime, bóng đá, aesthetic...) — chỉ tính lượt khi tạo ảnh thành công.</p>
+          </div>
+          <span class="feat-more">Xem mẫu Filter AI →</span>
+        </div>
+        <div class="feat" role="button" tabindex="0" onclick="openPreview('boi')">
+          <div>
+            <div class="feat-icon">🔮</div>
+            <h3>Bói Toán GenZ &amp; Tarot</h3>
+            <p>Rút quẻ tình duyên, tài lộc, crush lốp trưởng, nên &amp; kị phong cách GenZ hiển thị sắc nét trên ảnh.</p>
+          </div>
+          <span class="feat-more">Xem mẫu Bói Toán PNG →</span>
+        </div>
+        <div class="feat">
+          <div>
+            <div class="feat-icon">💬</div>
+            <h3>Custom Captions &amp; Quote</h3>
+            <p>Hàng trăm caption pastel, tích xanh chính chủ, Live Now và kho trích dẫn tự động.</p>
+          </div>
+        </div>
+        <div class="feat" role="button" tabindex="0" onclick="openPreview('media')">
+          <div>
+            <div class="feat-icon">🎧</div>
+            <h3>YouTube, Spotify &amp; DoH</h3>
+            <p>Tích hợp sẵn chặn quảng cáo YouTube, Spotify Premium, SoundCloud Go+ và DNS chống thu hồi 24/7.</p>
+          </div>
+          <span class="feat-more">Xem chi tiết tiện ích →</span>
+        </div>
       </div>
     </section>
 
-    <section class="card">
-      <h2 class="section-title">Hướng dẫn cài đặt nhanh trên iPhone (Safari)</h2>
+    <section class="card" id="pricing">
+      <div class="section-head">
+        <h2 class="section-title">💎 Gói Trải Nghiệm Hệ Thống</h2>
+        <p class="section-sub">Giới hạn công bằng theo từng máy</p>
+      </div>
+      <div class="pricing-card">
+        <div class="price-head">
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.05em">Khon Community Edition</div>
+            <div style="font-size:18px;font-weight:800;color:#fff;margin-top:2px">Trọn bộ Locket Gold + AI + Photobooth</div>
+          </div>
+          <div class="price-tag">0đ <span>/ mỗi ngày</span></div>
+        </div>
+        <ul class="perk-list">
+          <li>Locket Gold, Video 60s &amp; Tích xanh</li>
+          <li>Bộ lọc Digicam, VHS, Noir &amp; Film</li>
+          <li>10 lượt AI Filter / ngày / máy</li>
+          <li>10 lượt Photobooth / ngày / máy</li>
+          <li>290+ khung &amp; Bói Toán GenZ</li>
+          <li>YouTube, Spotify, SoundCloud &amp; DoH</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="card" id="guide">
+      <div class="section-head">
+        <h2 class="section-title">📱 Hướng dẫn cài đặt nhanh (Safari)</h2>
+        <p class="section-sub">4 bước xong trong 1 phút</p>
+      </div>
       <div class="steps">
         <div class="step">
           <span class="num">01</span>
-          <div class="step-txt">Bấm <b>Tải DNS Chống Thu Hồi</b> → chọn <b>Cho phép</b>, sau đó vào <b>Cài đặt → Đã tải về hồ sơ → Cài đặt</b>.</div>
+          <div class="step-txt">Bấm <b>1. Tải DNS Chống Thu Hồi</b> → chọn <b>Cho phép</b>, sau đó vào <b>Cài đặt → Đã tải về hồ sơ → Cài đặt</b>.</div>
         </div>
         <div class="step">
           <span class="num">02</span>
-          <div class="step-txt">Bấm <b>Thêm nhanh vào Shadowrocket</b> (hoặc dán URL module vào mục Modules).</div>
+          <div class="step-txt">Bấm <b>2. Thêm nhanh vào Shadowrocket</b> (hoặc sao chép URL module dán vào mục <b>Modules</b>).</div>
         </div>
         <div class="step">
           <span class="num">03</span>
-          <div class="step-txt">Bật <b>Giải mã HTTPS (HTTPS Decryption)</b> và tin cậy chứng chỉ Shadowrocket trong <b>Cài đặt chung → Giới thiệu</b>.</div>
+          <div class="step-txt">Trong Shadowrocket, bật <b>Giải mã HTTPS (HTTPS Decryption)</b> và tin cậy chứng chỉ tại <b>Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng chỉ</b>.</div>
         </div>
         <div class="step">
           <span class="num">04</span>
-          <div class="step-txt">Khi cần cập nhật cấu hình mới: tạm chuyển DNS về <b>Tự động</b>, bật VPN mở ứng dụng rồi bật lại DNS.</div>
+          <div class="step-txt">Bật VPN Shadowrocket rồi mở Locket. Khi cần cập nhật cấu hình mới: tạm tắt DNS về <b>Tự động</b>, Update Module, mở Locket rồi bật lại DNS.</div>
         </div>
       </div>
     </section>
 
-    <p class="foot">KHON Edge Gateway • Powered by Cloudflare Workers</p>
+    <p class="foot">KHON Edge Gateway • Powered by Cloudflare Workers • <a href="/usage" style="color:var(--muted);text-decoration:none">📊 Thống kê lượt dùng</a></p>
   </main>
 
+  <div class="modal-backdrop" id="previewModal" onclick="if(event.target===this)closePreview()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h3 id="modalTitle">Xem trước</h3>
+        <button class="modal-close" type="button" onclick="closePreview()" aria-label="Đóng">×</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
   <script>
+    const IMG_BASE = "${GITHUB_RAW_BASE}/images/";
+    const PREVIEWS = {
+      gold: {
+        title: "👑 Locket Gold & Trend PNG",
+        items: [
+          { src: IMG_BASE + "trend_bang_tin_khan.png", label: "Bảng Tin Khẩn" },
+          { src: IMG_BASE + "trend_camera_an_ninh.png", label: "Camera An Ninh" },
+          { src: IMG_BASE + "trend_binh_luan_duoc_ghim.png", label: "Bình Luận Được Ghim" },
+          { src: IMG_BASE + "trend_chat_nhom_leak.png", label: "Chat Nhóm Leak" }
+        ]
+      },
+      pb: {
+        title: "📸 Mẫu Khung Photobooth PNG",
+        items: [
+          { src: IMG_BASE + "pb_khung1_Camera_iPhone.png", label: "Camera iPhone" },
+          { src: IMG_BASE + "pb_khung1_camfuji.png", label: "Cam Fuji" },
+          { src: IMG_BASE + "pb_khung1_anh_hellokitty_v_sao.png", label: "Hello Kitty" },
+          { src: IMG_BASE + "pb_khung1_card.png", label: "Khung Card" }
+        ]
+      },
+      ai: {
+        title: "🪄 Mẫu AI Filter & Giải Bài",
+        items: [
+          { src: IMG_BASE + "ai_cr7_portugal.png", label: "CR7 Portugal" },
+          { src: IMG_BASE + "ai_messi_argentina.png", label: "Messi Argentina" },
+          { src: IMG_BASE + "ai_jollibee.png", label: "Jollibee" },
+          { src: IMG_BASE + "ai_gojo_satoru.png", label: "Gojo Satoru" }
+        ]
+      },
+      boi: {
+        title: "🔮 Mẫu Bói Toán GenZ & Tarot",
+        items: [
+          { src: IMG_BASE + "fx_boi_tarot.png", label: "Bói Bài Tarot" },
+          { src: IMG_BASE + "fx_boi_crush.png", label: "Bói Crush Lốp Trưởng" },
+          { src: IMG_BASE + "fx_boi_cung.png", label: "Bói Cung Hoàng Đạo" },
+          { src: IMG_BASE + "fx_boi_an_gi.png", label: "Hôm Nay Ăn Gì" }
+        ]
+      },
+      media: {
+        title: "🎧 YouTube, Spotify, SoundCloud & DoH",
+        html: '<div style="display:grid;gap:10px;font-size:13.5px;color:#cbd5e1">' +
+          '<div class="step"><span class="num">YT</span><div class="step-txt"><b>YouTube:</b> Chặn quảng cáo video, feed &amp; shorts.</div></div>' +
+          '<div class="step"><span class="num">SP</span><div class="step-txt"><b>Spotify &amp; SoundCloud:</b> Mở khóa nghe nhạc chất lượng cao, bỏ qua quảng cáo.</div></div>' +
+          '<div class="step"><span class="num">DNS</span><div class="step-txt"><b>DoH Anti-Revoke:</b> Chặn thu hồi cấu hình 24/7 qua <code>/dns-query</code>.</div></div>' +
+        '</div>'
+      }
+    };
+    function openPreview(key){
+      const cfg = PREVIEWS[key];
+      if(!cfg) return;
+      document.getElementById("modalTitle").textContent = cfg.title;
+      const body = document.getElementById("modalBody");
+      if(cfg.html){
+        body.innerHTML = cfg.html;
+      } else {
+        body.innerHTML = '<div class="preview-grid">' + cfg.items.map((it) =>
+          '<div class="preview-item"><img src="' + it.src + '" alt="' + it.label + '" loading="lazy"><span>' + it.label + '</span></div>'
+        ).join("") + '</div>';
+      }
+      document.getElementById("previewModal").classList.add("open");
+    }
+    function closePreview(){
+      document.getElementById("previewModal").classList.remove("open");
+    }
+    document.addEventListener("keydown", (e) => { if(e.key === "Escape") closePreview(); });
     function copyMod(){
       const btn = document.getElementById("copyTxt");
       navigator.clipboard.writeText("${rawModule}").then(() => {
         btn.textContent = "Đã sao chép!";
         setTimeout(() => { btn.textContent = "Sao chép link"; }, 2000);
       });
+    }
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add("is-visible");
+            io.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.08 });
+      document.querySelectorAll(".card:not(.is-visible)").forEach((el) => io.observe(el));
+    } else {
+      document.querySelectorAll(".card").forEach((el) => el.classList.add("is-visible"));
     }
     fetch("/health").then(r => r.json()).then(d => {
       const dot = document.getElementById("gwDot");
@@ -711,35 +1010,92 @@ async function handleGenerateCaption(request) {
   }
   const d = parsed && parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
   const isNews = /breaking[_ -]*news|live[_ -]*now|tin nóng|headline/i.test(raw);
-  const pickedQuote = CAPTION_QUOTES[Math.floor(Math.random() * CAPTION_QUOTES.length)];
-  const pickedNews = CAPTION_NEWS[Math.floor(Math.random() * CAPTION_NEWS.length)];
+  const pickQuote = () => CAPTION_QUOTES[Math.floor(Math.random() * CAPTION_QUOTES.length)];
+  const pickNews = () => CAPTION_NEWS[Math.floor(Math.random() * CAPTION_NEWS.length)];
+  const pickedQuote = pickQuote();
+  const pickedNews = pickNews();
 
-  const defaultVal = (key, schema) => {
-    if (schema && Array.isArray(schema.enum) && schema.enum.length) return schema.enum[0];
-    if (schema && (schema.type === "integer" || schema.type === "number")) return 100;
-    if (schema && schema.type === "boolean") return true;
-    if (key === "category") return pickedNews.category;
-    if (/^(author|author_name|attribution|source)$/i.test(key)) return pickedQuote.author;
-    if (/^(subtext|subtitle|description|detail)$/i.test(key)) return isNews ? pickedNews.subtext : pickedQuote.author;
-    if (/^(headline|title)$/i.test(key)) return isNews ? pickedNews.headline : pickedQuote.quote;
-    return isNews ? pickedNews.headline : pickedQuote.quote;
+  const resolveType = (s) => {
+    if (!s || typeof s !== "object") return "string";
+    if (Array.isArray(s.type)) return s.type.find((t) => t !== "null") || s.type[0] || "string";
+    return s.type || (s.properties ? "object" : "string");
   };
 
-  const buildFromSchema = (s, key) => {
-    if (!s || typeof s !== "object") return defaultVal(key, null);
-    if (s.type === "array") {
+  const unwrapSchema = (s) => {
+    if (!s || typeof s !== "object") return s;
+    const union = s.anyOf || s.oneOf;
+    if (Array.isArray(union) && union.length) {
+      const nonNull = union.find((u) => u && u.type !== "null");
+      if (nonNull) return unwrapSchema(nonNull);
+    }
+    if (Array.isArray(s.allOf) && s.allOf.length) {
+      const mergedProps = {};
+      for (const part of s.allOf) {
+        const u = unwrapSchema(part);
+        if (u && u.properties && typeof u.properties === "object") {
+          Object.assign(mergedProps, u.properties);
+        }
+      }
+      if (Object.keys(mergedProps).length) {
+        return { ...s, type: "object", properties: mergedProps };
+      }
+    }
+    return s;
+  };
+
+  const defaultVal = (key, schema, qItem, nItem) => {
+    if (schema && Array.isArray(schema.enum) && schema.enum.length) return schema.enum[0];
+    const t = resolveType(schema);
+    if (t === "integer" || t === "number") return 100;
+    if (t === "boolean") return true;
+    if (key === "category") return nItem.category;
+    if (/^(author|author_name|attribution|source|by|writer|speaker|person|quoted_by|author_title)$/i.test(key)) {
+      return qItem.author;
+    }
+    if (/^(subtext|subtitle|description|detail)$/i.test(key)) return isNews ? nItem.subtext : qItem.author;
+    if (/^(headline|title)$/i.test(key)) return isNews ? nItem.headline : qItem.quote;
+    return isNews ? nItem.headline : qItem.quote;
+  };
+
+  const buildFromSchema = (rawSchema, key, qItem = pickedQuote, nItem = pickedNews) => {
+    const s = unwrapSchema(rawSchema);
+    if (!s || typeof s !== "object") return defaultVal(key, null, qItem, nItem);
+    const t = resolveType(s);
+    if (t === "array") {
       const minItems = Number(s.minItems && s.minItems.value !== undefined ? s.minItems.value : s.minItems) || 1;
       const count = Math.max(1, Math.min(minItems, 3));
-      return Array.from({ length: count }, () => buildFromSchema(s.items || { type: "string" }, key));
+      return Array.from({ length: count }, (_, idx) =>
+        buildFromSchema(
+          s.items || { type: "string" },
+          key,
+          idx === 0 ? qItem : pickQuote(),
+          idx === 0 ? nItem : pickNews()
+        )
+      );
     }
-    if (s.type === "object" || (s.properties && typeof s.properties === "object")) {
+    if (t === "object" || (s.properties && typeof s.properties === "object")) {
       const out = {};
       for (const [k, v] of Object.entries(s.properties || {})) {
-        out[k] = buildFromSchema(v, k);
+        out[k] = buildFromSchema(v, k, qItem, nItem);
       }
       return out;
     }
-    return defaultVal(key, s);
+    return defaultVal(key, s, qItem, nItem);
+  };
+
+  const summarizeSchema = (rawSchema, depth = 0) => {
+    if (!rawSchema || typeof rawSchema !== "object" || depth > 4) return null;
+    const s = unwrapSchema(rawSchema);
+    const t = resolveType(s);
+    if (t === "array") return [summarizeSchema(s.items || { type: "string" }, depth + 1)];
+    if (t === "object" || (s.properties && typeof s.properties === "object")) {
+      const obj = {};
+      for (const [k, v] of Object.entries(s.properties || {}).slice(0, 20)) {
+        obj[k] = summarizeSchema(v, depth + 1);
+      }
+      return obj;
+    }
+    return t;
   };
 
   const fmt = d && (d.response_format || d.responseFormat);
@@ -771,21 +1127,29 @@ async function handleGenerateCaption(request) {
           };
 
   const wantsStream = /text\/event-stream/i.test(request.headers.get("Accept") || "");
-  lastCaptionShape = {
-    ts: new Date().toISOString(),
-    accept: request.headers.get("Accept") || "",
-    contentType: request.headers.get("Content-Type") || "",
-    bodyLength: raw.length,
-    topKeys: parsed && typeof parsed === "object" ? Object.keys(parsed).slice(0, 20) : [],
-    dataKeys: d && typeof d === "object" ? Object.keys(d).slice(0, 20) : [],
-    hasSchema,
-    schemaProps:
-      hasSchema && nested.schema.properties && typeof nested.schema.properties === "object"
-        ? Object.keys(nested.schema.properties).slice(0, 20)
-        : [],
-    isNews,
-    wantsStream,
-  };
+  if (request.method === "POST") {
+    lastCaptionShape = {
+      ts: new Date().toISOString(),
+      accept: request.headers.get("Accept") || "",
+      contentType: request.headers.get("Content-Type") || "",
+      bodyLength: raw.length,
+      topKeys: parsed && typeof parsed === "object" ? Object.keys(parsed).slice(0, 20) : [],
+      dataKeys: d && typeof d === "object" ? Object.keys(d).slice(0, 20) : [],
+      hasSchema,
+      schemaTree: hasSchema ? summarizeSchema(nested.schema) : null,
+      isNews,
+      wantsStream,
+    };
+    const cache = edgeCache();
+    if (cache) {
+      const dbgReq = new Request("https://gateway.khonahihi.workers.dev/__debug_caption_shape", { method: "GET" });
+      const dbgRes = new Response(JSON.stringify({ ok: true, lastCaptionShape }), {
+        status: 200,
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+      });
+      await cache.put(dbgReq, dbgRes).catch(() => {});
+    }
+  }
 
   const resultObj = {
     status: 200,
@@ -808,6 +1172,76 @@ async function handleGenerateCaption(request) {
       "Access-Control-Allow-Origin": "*",
     },
   });
+}
+
+function renderUsageHtml(data) {
+  const esc = (s) =>
+    String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  const totals = data.totals || {};
+  const limits = data.limits || {};
+  const devices = Array.isArray(data.devices) ? data.devices : [];
+  const rows = devices.length
+    ? devices
+        .map(
+          (d) =>
+            `<tr><td><code>${esc(d.deviceKey)}</code></td><td><b>${d.aiUsed}</b> / ${limits.ai ?? "-"}</td><td><b>${d.photoboothUsed}</b> / ${limits.photobooth ?? "-"}</td></tr>`
+        )
+        .join("")
+    : `<tr><td colspan="3" style="text-align:center;color:#94a3b8">Chưa có lượt sử dụng nào hôm nay (hoặc Render vừa khởi động lại).</td></tr>`;
+
+  return `<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>KHON • Thống Kê Lượt Sử Dụng</title>
+  <style>
+    :root{color-scheme:dark}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0b0f19;color:#e2e8f0;padding:20px;line-height:1.5}
+    .wrap{max-width:680px;margin:12px auto}
+    .card{background:#131a2a;border:1px solid #26324d;border-radius:18px;padding:20px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+    h1{margin:0 0 6px;font-size:21px;color:#fbbf24}
+    .sub{margin:0 0 16px;color:#94a3b8;font-size:13px}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+    .stat{background:#0b1120;border:1px solid #1e293b;border-radius:12px;padding:12px;text-align:center}
+    .stat .num{font-size:24px;font-weight:800;color:#38bdf8}
+    .stat .lbl{font-size:12px;color:#94a3b8}
+    table{width:100%;border-collapse:collapse;font-size:13px;background:#0b1120;border-radius:12px;overflow:hidden}
+    th,td{padding:10px 12px;border-bottom:1px solid #1e293b;text-align:left}
+    th{color:#94a3b8;font-weight:600;background:#0f172a}
+    code{color:#93c5fd;font-size:12px;word-break:break-all}
+    .actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+    .btn{padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:700;font-size:13px;background:#1e293b;color:#e2e8f0;border:1px solid #334155}
+    .btn-primary{background:#2563eb;border-color:#2563eb;color:#fff}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>📊 Lượt sử dụng hôm nay (${esc(data.date || "")})</h1>
+      <p class="sub">Giới hạn mỗi máy: <b>${limits.ai ?? 10} AI/ngày</b> • <b>${limits.photobooth ?? 10} Photobooth/ngày</b> (chỉ trừ khi thành công).</p>
+      <div class="grid">
+        <div class="stat"><div class="num">${totals.ai ?? 0}</div><div class="lbl">Tổng lượt AI</div></div>
+        <div class="stat"><div class="num">${totals.photobooth ?? 0}</div><div class="lbl">Tổng lượt PTB</div></div>
+        <div class="stat"><div class="num">${totals.devices ?? 0}</div><div class="lbl">Số máy đã dùng</div></div>
+      </div>
+      <table>
+        <thead><tr><th>Thiết bị / IP</th><th>AI đã dùng</th><th>Photobooth đã dùng</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="actions">
+        <a class="btn btn-primary" href="/usage">🔄 Làm mới</a>
+        <a class="btn" href="/v1/usage">{} Xem JSON (/v1/usage)</a>
+        <a class="btn" href="/">⬅️ Trang chủ</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
 }
 
 export default {
@@ -869,8 +1303,35 @@ export default {
       return forwardToVps(request, env, "/health", null, ctx);
     }
 
+    if (path === "/usage" && request.method === "GET") {
+      const apiRes = await forwardToVps(request, env, `/v1/usage${url.search}`, null, ctx);
+      if (!apiRes.ok) return apiRes;
+      try {
+        const data = await apiRes.json();
+        return new Response(renderUsageHtml(data), {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+        });
+      } catch {
+        return jsonError(502, "invalid_vps_response", "Không đọc được thống kê từ Backend.");
+      }
+    }
+
     if (path === "/debug/caption-shape" && request.method === "GET") {
-      return new Response(JSON.stringify({ ok: true, lastCaptionShape }), {
+      let shapeData = lastCaptionShape;
+      if (!shapeData) {
+        const cache = edgeCache();
+        if (cache) {
+          const cached = await cache.match(new Request("https://gateway.khonahihi.workers.dev/__debug_caption_shape", { method: "GET" }));
+          if (cached) {
+            try {
+              const parsedDbg = await cached.json();
+              shapeData = parsedDbg.lastCaptionShape || null;
+            } catch {}
+          }
+        }
+      }
+      return new Response(JSON.stringify({ ok: true, lastCaptionShape: shapeData }), {
         status: 200,
         headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
       });
@@ -892,6 +1353,7 @@ export default {
 
     const allowedRoutes = [
       "/v1/presets",
+      "/v1/usage",
       "/v1/camera/config",
       "/v1/camera/catalog",
       "/v1/camera/process",

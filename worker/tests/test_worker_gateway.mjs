@@ -297,4 +297,39 @@ test("Worker Gateway: Portal HTML, tải Khon_AntiRevoke.mobileconfig và DoH ch
   );
   assert.equal(capGet.status, 200);
   assert.ok((await capGet.json()).result.caption.length > 0);
+
+  const capQuoteSchema = await worker.fetch(
+    new Request("https://gateway.khonahihi.workers.dev/generateCaption", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Khon-Token": env.APP_ACCESS_TOKEN },
+      body: JSON.stringify({
+        data: {
+          style: "quote",
+          response_format: {
+            json_schema: {
+              schema: {
+                type: "object",
+                properties: {
+                  quote: { type: ["string", "null"] },
+                  author: { anyOf: [{ type: "string" }, { type: "null" }] },
+                },
+              },
+            },
+          },
+        },
+      }),
+    }),
+    env
+  );
+  assert.equal(capQuoteSchema.status, 200);
+  const quoteJson = await capQuoteSchema.json();
+  const parsedInner = JSON.parse(quoteJson.result.caption);
+  assert.ok(typeof parsedInner.quote === "string" && parsedInner.quote.length > 0);
+  assert.ok(typeof parsedInner.author === "string" && parsedInner.author.length > 0);
+
+  const dbgRes = await worker.fetch(new Request("https://gateway.khonahihi.workers.dev/debug/caption-shape"), env);
+  assert.equal(dbgRes.status, 200);
+  const dbgJson = await dbgRes.json();
+  assert.equal(dbgJson.lastCaptionShape.hasSchema, true);
+  assert.deepEqual(dbgJson.lastCaptionShape.schemaTree, { quote: "string", author: "string" });
 });

@@ -223,11 +223,11 @@ AI_PRESETS: dict[str, dict] = {
         "prompt": (
             "Virtual try-on edit: Keep the exact camera framing, crop, head size, body scale, pose, face, facial expression, "
             "hairstyle, skin tone, natural arms, lighting, and exact original background from the first image. "
-            "Do NOT zoom out, do NOT shrink the person, and do NOT generate legs, shorts, socks, or shoes that are not in the first image. "
-            "Replace ONLY the visible upper-body shirt with the Portugal 2026 World Cup crimson-red short-sleeve jersey from the second reference image: "
-            "subtle horizontal wavy pattern, teal-green V-neck collar and sleeve cuff trim, white Puma logo on the right chest, "
-            "Portugal FPF crest on the left chest, white number 7 centered on the chest, and a blue captain armband on the left sleeve. "
-            "Do not copy the skin tone, pose, or gray studio background from the second image; match natural fabric folds and shadows to the first image."
+            "Do NOT zoom out, do NOT shrink the person, and do NOT generate legs, shorts, or shoes that are not in the first image. "
+            "Replace ONLY the visible upper-body shirt with a crimson-red short-sleeve Portugal football jersey from the reference image: "
+            "subtle horizontal wavy pattern, teal-green V-neck collar and sleeve cuff trim, small white sportswear logo on the right chest, "
+            "national crest on the left chest, white number 7 centered on the chest, and a blue captain armband on the left sleeve. "
+            "Match natural fabric folds and shadows to the first image."
         ),
     },
     "ai_messi_argentina": {
@@ -237,12 +237,10 @@ AI_PRESETS: dict[str, dict] = {
         "prompt": (
             "Virtual try-on edit: Keep the exact camera framing, crop, head size, body scale, pose, face, facial expression, "
             "hairstyle, skin tone, natural arms without adding tattoos, lighting, and exact original background from the first image. "
-            "Do NOT zoom out, do NOT shrink the person, and do NOT generate legs, shorts, socks, or shoes that are not in the first image. "
-            "Replace ONLY the visible upper-body shirt with the Argentina 2026 World Cup jersey from the second reference image: "
-            "white and sky-blue vertical striped short-sleeve jersey with dark navy collar, sleeve trim, and shoulder stripes, "
-            "gold Adidas logo on the right chest, gold FIFA World Champions shield centered above a dark navy number 10, "
-            "and gold AFA crest with 3 stars on the left chest. "
-            "Do not copy the tattoos, hand pose, or gray studio background from the second image; match natural fabric folds and lighting to the first image."
+            "Do NOT zoom out, do NOT shrink the person, and do NOT generate legs, shorts, or shoes that are not in the first image. "
+            "Replace ONLY the visible upper-body shirt with a white and sky-blue vertical striped Argentina football jersey from the reference image: "
+            "dark navy collar, sleeve trim, and shoulder stripes, gold sportswear logo on the right chest, gold champions shield centered above a dark navy number 10, "
+            "and gold crest with 3 stars on the left chest. Match natural fabric folds and lighting to the first image."
         ),
     },
     "ai_neymar_brazil": {
@@ -252,11 +250,10 @@ AI_PRESETS: dict[str, dict] = {
         "prompt": (
             "Virtual try-on edit: Keep the exact camera framing, crop, head size, body scale, pose, face, facial expression, "
             "hairstyle, skin tone, natural arms without adding tattoos, lighting, and exact original background from the first image. "
-            "Do NOT zoom out, do NOT shrink the person, and do NOT generate legs, shorts, socks, or shoes that are not in the first image. "
-            "Replace ONLY the visible upper-body shirt with the Brazil 2026 World Cup jersey from the second reference image: "
-            "bright canary-yellow short-sleeve jersey with teal-blue collar and sleeve trim, teal Nike swoosh on the right chest, "
-            "CBF Brazil crest with 5 stars on the left chest, and royal-blue number 10 centered on the chest. "
-            "Do not copy the tattoos, pose, or gray studio background from the second image; match natural fabric folds and lighting to the first image."
+            "Do NOT zoom out, do NOT shrink the person, and do NOT generate legs, shorts, or shoes that are not in the first image. "
+            "Replace ONLY the visible upper-body shirt with a bright canary-yellow Brazil football jersey from the reference image: "
+            "teal-blue collar and sleeve trim, teal sportswear swoosh on the right chest, national crest with 5 stars on the left chest, "
+            "and royal-blue number 10 centered on the chest. Match natural fabric folds and lighting to the first image."
         ),
     },
 }

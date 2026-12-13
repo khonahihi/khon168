@@ -480,6 +480,75 @@ async def health():
     )
 
 
+@app.get("/v1/usage")
+async def usage_stats(request: Request):
+    """Thống kê số lượt sử dụng AI và Photobooth theo ngày (giờ VN) cho từng máy."""
+    try:
+        _verify_worker_or_token(request)
+        today = _today_vn()
+        booth_param = (request.query_params.get("d") or "").strip()
+        cur_key = _device_key(request, None, booth_param)
+        with _state_lock:
+            stale = [k for k in _daily_usage if k[0] != today]
+            for k in stale:
+                del _daily_usage[k]
+            snapshot = [
+                (dk, dict(counts))
+                for (d, dk), counts in _daily_usage.items()
+                if d == today
+            ]
+        devices = []
+        total_ai = 0
+        total_pb = 0
+        cur_ai = 0
+        cur_pb = 0
+        for dk, counts in snapshot:
+            ai_used = int(counts.get("ai", 0))
+            pb_used = int(counts.get("photobooth", 0))
+            total_ai += ai_used
+            total_pb += pb_used
+            if dk == cur_key:
+                cur_ai = ai_used
+                cur_pb = pb_used
+            devices.append(
+                {
+                    "deviceKey": dk,
+                    "aiUsed": ai_used,
+                    "aiRemaining": max(0, DAILY_AI_LIMIT - ai_used) if DAILY_AI_LIMIT > 0 else None,
+                    "photoboothUsed": pb_used,
+                    "photoboothRemaining": max(0, DAILY_PHOTOBOOTH_LIMIT - pb_used) if DAILY_PHOTOBOOTH_LIMIT > 0 else None,
+                }
+            )
+        devices.sort(key=lambda item: (item["aiUsed"] + item["photoboothUsed"], item["deviceKey"]), reverse=True)
+        return JSONResponse(
+            {
+                "ok": True,
+                "date": today,
+                "timezone": "Asia/Ho_Chi_Minh",
+                "limits": {
+                    "ai": DAILY_AI_LIMIT,
+                    "photobooth": DAILY_PHOTOBOOTH_LIMIT,
+                },
+                "totals": {
+                    "ai": total_ai,
+                    "photobooth": total_pb,
+                    "devices": len(devices),
+                },
+                "currentDevice": {
+                    "deviceKey": cur_key,
+                    "aiUsed": cur_ai,
+                    "aiRemaining": max(0, DAILY_AI_LIMIT - cur_ai) if DAILY_AI_LIMIT > 0 else None,
+                    "photoboothUsed": cur_pb,
+                    "photoboothRemaining": max(0, DAILY_PHOTOBOOTH_LIMIT - cur_pb) if DAILY_PHOTOBOOTH_LIMIT > 0 else None,
+                },
+                "devices": devices,
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+    except ApiError as exc:
+        return _err(exc.status, exc.code, exc.message)
+
+
 @app.get("/v1/camera/config")
 async def camera_config(request: Request):
     """Trả về cấu hình các phân hệ Camera (bao gồm ranh giới Backend vs Frontend)."""
