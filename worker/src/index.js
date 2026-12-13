@@ -798,15 +798,7 @@ async function handleGenerateCaption(request) {
     category: pickedNews.category,
     data: dataPayload,
   };
-  const payload = JSON.stringify({
-    status: 200,
-    caption: captionValue,
-    text: captionValue,
-    quote: pickedQuote.quote,
-    author: pickedQuote.author,
-    data: dataPayload,
-    result: resultObj,
-  });
+  const payload = JSON.stringify({ result: resultObj });
   return new Response(wantsStream ? `data: ${payload}\n\n` : payload, {
     status: 200,
     headers: {
