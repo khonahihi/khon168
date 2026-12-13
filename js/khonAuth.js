@@ -6,7 +6,7 @@
 (function () {
   try {
     var url = String((typeof $request !== "undefined" && $request && $request.url) || "");
-    if (!/^https:\/\/gateway\.khonahihi\.workers\.dev\/generateFilteredImage(?:\?.*)?$/i.test(url)) {
+    if (!/^https:\/\/gateway\.khonahihi\.workers\.dev\/(?:generateFilteredImage|generateCaption)(?:\?.*)?$/i.test(url)) {
       return $done({});
     }
     var old = ($request && $request.headers) || {};

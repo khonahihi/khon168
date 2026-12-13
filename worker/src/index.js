@@ -648,6 +648,114 @@ async function handleDnsQuery(request, url) {
   });
 }
 
+const CAPTION_MAX_BODY_BYTES = 5 * 1024 * 1024;
+const CAPTION_QUOTES = [
+  { quote: "Muốn lương 10.000 USD, hãy tắt điện thoại đi và bớt hóng các bình luận trên mạng xã hội.", author: "Hoàng Nam Tiến" },
+  { quote: "Muốn ngồi ở vị trí không ai ngồi được thì phải chịu được cảm giác không ai chịu được.", author: "Sơn Tùng M-TP" },
+  { quote: "Khác biệt hay là chết.", author: "Đặng Lê Nguyên Vũ" },
+  { quote: "Làm gì cũng phải làm đến nơi đến chốn, đã không làm thì thôi, đã làm phải đứng đầu.", author: "Phạm Nhật Vượng" },
+  { quote: "Đừng làm việc chăm chỉ, hãy làm việc thông minh.", author: "Shark Thái Vân Linh" },
+  { quote: "Áp lực tạo nên kim cương.", author: "Nguyễn Thúc Thùy Tiên" },
+  { quote: "Stay hungry, stay foolish.", author: "Steve Jobs" },
+  { quote: "Sống trong đời sống cần có một tấm lòng, để làm gì em biết không? Để gió cuốn đi.", author: "Trịnh Công Sơn" },
+  { quote: "Đừng cố gắng trở thành bản sao của bất kỳ ai, hãy là phiên bản tốt nhất của chính mình.", author: "Hà Anh Tuấn" },
+  { quote: "Mỗi ngày tôi chọn một niềm vui, chọn những bông hoa và những nụ cười.", author: "Trịnh Công Sơn" },
+  { quote: "Độc thân không phải là ế, mà là đang chờ người tử tế để yêu.", author: "Bích Phương" },
+  { quote: "Yêu nhau không phải là nhìn nhau, mà là cùng nhau nhìn về một hướng.", author: "Antoine de Saint-Exupéry" },
+  { quote: "Bình yên nhất là khi không còn muốn hơn thua với cuộc đời.", author: "Hồ Ngọc Hà" },
+  { quote: "Cứ đi rồi sẽ đến, cứ gõ cửa rồi cửa sẽ mở.", author: "Khánh Vy" },
+  { quote: "Mình thích thì mình làm thôi.", author: "Sơn Tùng M-TP" },
+  { quote: "Trên đời này cái quái gì cũng có thể xảy ra.", author: "Mai Ngô" },
+];
+const CAPTION_NEWS = [
+  { headline: "CẢNH BÁO: PHÁT HIỆN NGƯỜI QUÁ XINH ĐANG XEM LOCKET", subtext: "Đề nghị thả tim ngay lập tức", category: "BREAKING NEWS" },
+  { headline: "TIN KHẨN: ĐỘ HỢP ĐI CÀ PHÊ HÔM NAY ĐẠT 100%", subtext: "Lên đồ ra phố ngay thôi", category: "LIVE NOW" },
+  { headline: "BẢN TIN TRƯA: TÀI KHOẢN ĐANG THÈM TRÀ SỮA CẤP ĐỘ 5", subtext: "Cần một ly full topping giải cứu", category: "TIN NÓNG" },
+  { headline: "THÔNG BÁO KHẨN: PIN NGƯỜI DÙNG CÒN 1%, CẦN NẠP MOOD", subtext: "Gửi ngay một tấm ảnh đáng yêu", category: "LIVE NOW" },
+  { headline: "TIN ĐỘC QUYỀN: BẠN THÂN VỪA LƯU ẢNH DÌM CỦA BẠN", subtext: "Tỷ lệ đăng lên story rất cao", category: "BREAKING NEWS" },
+  { headline: "CẬP NHẬT TRỰC TIẾP: ĐANG BẬN TƯƠNG TƯ AI ĐÓ", subtext: "Tín hiệu bật đèn xanh 99%", category: "LIVE NOW" },
+  { headline: "KHẨN CẤP: NÃO ĐÃ NGHỈ LÀM NHƯNG TAY VẪN ONLINE", subtext: "Chế độ sinh tồn bằng cà phê sữa", category: "BREAKING NEWS" },
+  { headline: "PHÁT HIỆN ĐỘNG CHẤN: HÔM NAY TỰ DƯNG ĐẸP BẤT THƯỜNG", subtext: "Không chụp 100 tấm là có lỗi với cam", category: "LIVE NOW" },
+  { headline: "TIN VỈA HÈ: VÍ TIỀN ĐANG BÁO ĐỘNG ĐỎ CUỐI THÁNG", subtext: "Ai mời đi ăn là đi liền không suy nghĩ", category: "TIN NÓNG" },
+  { headline: "TRỰC TIẾP: DEADLINE ĐANG CHẠY TỚI VỚI VẬN TỐC ÁNH SÁNG", subtext: "Tâm bất biến giữa dòng đời vạn biến", category: "LIVE NOW" },
+  { headline: "CẢNH BÁO ĐỎ: MỨC ĐỘ DELULU ĐÃ VƯỢT NGƯỠNG CHO PHÉP", subtext: "Người ấy rep tin nhắn một cái là cười cả ngày", category: "BREAKING NEWS" },
+  { headline: "TIN NÓNG: NHIỆT ĐỘ THỜI TIẾT NÓNG KHÔNG BẰNG VISUAL NÀY", subtext: "Cảnh báo chói mắt khi xem ảnh", category: "TIN NÓNG" },
+  { headline: "CẬP NHẬT NHANH: TRẠNG THÁI HIỆN TẠI LÀ ĐANG CHILL HẾT NẤC", subtext: "Không nhận áp lực, chỉ nhận trà sữa", category: "LIVE NOW" },
+  { headline: "THÔNG CÁO BÁO CHÍ: TỪ NAY CHỈ SỐNG LOWKEY VÀ XINH ĐẸP", subtext: "Ai hỏi thì bảo đang bận tỏa sáng", category: "BREAKING NEWS" },
+];
+
+async function handleGenerateCaption(request) {
+  if (request.method !== "POST") {
+    return jsonError(405, "method_not_allowed", "Chỉ hỗ trợ POST cho /generateCaption.");
+  }
+  const clen = Number(request.headers.get("Content-Length") || "0");
+  if (clen > CAPTION_MAX_BODY_BYTES) {
+    return jsonError(413, "request_too_large", "Payload vượt quá giới hạn 5MB.");
+  }
+  const raw = await request.text();
+  if (raw.length > CAPTION_MAX_BODY_BYTES) {
+    return jsonError(413, "request_too_large", "Payload vượt quá giới hạn 5MB.");
+  }
+
+  let parsed = {};
+  try {
+    parsed = raw ? JSON.parse(raw) : {};
+  } catch {
+    parsed = {};
+  }
+  const d = parsed && parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
+  const isNews = /breaking[_ -]*news|live[_ -]*now|tin nóng|headline/i.test(raw);
+  const pickedQuote = CAPTION_QUOTES[Math.floor(Math.random() * CAPTION_QUOTES.length)];
+  const pickedNews = CAPTION_NEWS[Math.floor(Math.random() * CAPTION_NEWS.length)];
+
+  const defaultVal = (key, schema) => {
+    if (schema && Array.isArray(schema.enum) && schema.enum.length) return schema.enum[0];
+    if (key === "category") return pickedNews.category;
+    if (/^(author|author_name|attribution|source)$/i.test(key)) return pickedQuote.author;
+    if (/^(subtext|subtitle|description|detail)$/i.test(key)) return isNews ? pickedNews.subtext : pickedQuote.author;
+    if (/^(headline|title)$/i.test(key)) return isNews ? pickedNews.headline : pickedQuote.quote;
+    return isNews ? pickedNews.headline : pickedQuote.quote;
+  };
+
+  const buildFromSchema = (s, key) => {
+    if (!s || typeof s !== "object") return defaultVal(key, null);
+    if (s.type === "array") {
+      const minItems = Number(s.minItems && s.minItems.value !== undefined ? s.minItems.value : s.minItems) || 1;
+      const count = Math.max(1, Math.min(minItems, 3));
+      return Array.from({ length: count }, () => buildFromSchema(s.items || { type: "string" }, key));
+    }
+    if (s.type === "object" || (s.properties && typeof s.properties === "object")) {
+      const out = {};
+      for (const [k, v] of Object.entries(s.properties || {})) {
+        out[k] = buildFromSchema(v, k);
+      }
+      return out;
+    }
+    return defaultVal(key, s);
+  };
+
+  const fmt = d && (d.response_format || d.responseFormat);
+  const nested = fmt && typeof fmt === "object" ? fmt.json_schema || fmt : null;
+  const captionValue =
+    nested && nested.schema && typeof nested.schema === "object"
+      ? JSON.stringify(buildFromSchema(nested.schema, "caption"))
+      : isNews
+        ? pickedNews.headline
+        : `${pickedQuote.quote}\n— ${pickedQuote.author}`;
+
+  const wantsStream = /text\/event-stream/i.test(request.headers.get("Accept") || "");
+  const payload = JSON.stringify({ result: { caption: captionValue } });
+  return new Response(wantsStream ? `data: ${payload}\n\n` : payload, {
+    status: 200,
+    headers: {
+      "Content-Type": wantsStream ? "text/event-stream; charset=utf-8" : "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Access-Control-Allow-Origin": "*",
+    },
+  });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -715,6 +823,10 @@ export default {
 
     if (!verifyClientAuth(request, env)) {
       return jsonError(401, "unauthorized", "Token truy cập API Gateway không hợp lệ.");
+    }
+
+    if (path === "/generateCaption") {
+      return handleGenerateCaption(request);
     }
 
     const allowedRoutes = [

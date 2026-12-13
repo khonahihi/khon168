@@ -253,4 +253,38 @@ test("Worker Gateway: Portal HTML, tải Khon_AntiRevoke.mobileconfig và DoH ch
   assert.equal(outBuf[0], 0x12);
   assert.equal(outBuf[1], 0x34);
   assert.equal(outBuf[3] & 0x0f, 3); // NXDOMAIN
+
+  const capJson = await worker.fetch(
+    new Request("https://gateway.khonahihi.workers.dev/generateCaption", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Khon-Token": env.APP_ACCESS_TOKEN },
+      body: JSON.stringify({ data: { style: "quote" } }),
+    }),
+    env
+  );
+  assert.equal(capJson.status, 200);
+  assert.match(capJson.headers.get("Content-Type"), /application\/json/);
+  assert.ok((await capJson.json()).result.caption.length > 0);
+
+  const capSse = await worker.fetch(
+    new Request("https://gateway.khonahihi.workers.dev/generateCaption", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+        "X-Khon-Token": env.APP_ACCESS_TOKEN,
+      },
+      body: JSON.stringify({
+        data: {
+          style: "breaking_news",
+          response_format: { json_schema: { schema: { type: "object", properties: { headline: { type: "string" }, category: { type: "string" } } } } },
+        },
+      }),
+    }),
+    env
+  );
+  assert.equal(capSse.status, 200);
+  assert.match(capSse.headers.get("Content-Type"), /text\/event-stream/);
+  const sseText = await capSse.text();
+  assert.match(sseText, /^data: \{"result":\{"caption":/);
 });
