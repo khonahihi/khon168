@@ -286,5 +286,5 @@ test("Worker Gateway: Portal HTML, tải Khon_AntiRevoke.mobileconfig và DoH ch
   assert.equal(capSse.status, 200);
   assert.match(capSse.headers.get("Content-Type"), /text\/event-stream/);
   const sseText = await capSse.text();
-  assert.match(sseText, /^data: \{"result":\{"caption":/);
+  assert.match(sseText, /^data: \{"result":\{"status":200,"caption":/);
 });

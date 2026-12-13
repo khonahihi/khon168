@@ -649,6 +649,7 @@ async function handleDnsQuery(request, url) {
 }
 
 const CAPTION_MAX_BODY_BYTES = 5 * 1024 * 1024;
+let lastCaptionShape = null;
 const CAPTION_QUOTES = [
   { quote: "Muốn lương 10.000 USD, hãy tắt điện thoại đi và bớt hóng các bình luận trên mạng xã hội.", author: "Hoàng Nam Tiến" },
   { quote: "Muốn ngồi ở vị trí không ai ngồi được thì phải chịu được cảm giác không ai chịu được.", author: "Sơn Tùng M-TP" },
@@ -736,15 +737,61 @@ async function handleGenerateCaption(request) {
 
   const fmt = d && (d.response_format || d.responseFormat);
   const nested = fmt && typeof fmt === "object" ? fmt.json_schema || fmt : null;
-  const captionValue =
-    nested && nested.schema && typeof nested.schema === "object"
-      ? JSON.stringify(buildFromSchema(nested.schema, "caption"))
+  const hasSchema = Boolean(nested && nested.schema && typeof nested.schema === "object");
+  const schemaBuilt = hasSchema ? buildFromSchema(nested.schema, "caption") : null;
+  const captionValue = hasSchema
+    ? JSON.stringify(schemaBuilt)
+    : isNews
+      ? pickedNews.headline
+      : `${pickedQuote.quote}\n— ${pickedQuote.author}`;
+
+  const dataPayload =
+    schemaBuilt && typeof schemaBuilt === "object" && !Array.isArray(schemaBuilt)
+      ? { ...schemaBuilt, caption: captionValue, text: captionValue }
       : isNews
-        ? pickedNews.headline
-        : `${pickedQuote.quote}\n— ${pickedQuote.author}`;
+        ? {
+            caption: captionValue,
+            text: captionValue,
+            headline: pickedNews.headline,
+            subtext: pickedNews.subtext,
+            category: pickedNews.category,
+          }
+        : {
+            caption: captionValue,
+            text: captionValue,
+            quote: pickedQuote.quote,
+            author: pickedQuote.author,
+          };
 
   const wantsStream = /text\/event-stream/i.test(request.headers.get("Accept") || "");
-  const payload = JSON.stringify({ result: { caption: captionValue } });
+  lastCaptionShape = {
+    ts: new Date().toISOString(),
+    accept: request.headers.get("Accept") || "",
+    contentType: request.headers.get("Content-Type") || "",
+    bodyLength: raw.length,
+    topKeys: parsed && typeof parsed === "object" ? Object.keys(parsed).slice(0, 20) : [],
+    dataKeys: d && typeof d === "object" ? Object.keys(d).slice(0, 20) : [],
+    hasSchema,
+    schemaProps:
+      hasSchema && nested.schema.properties && typeof nested.schema.properties === "object"
+        ? Object.keys(nested.schema.properties).slice(0, 20)
+        : [],
+    isNews,
+    wantsStream,
+  };
+
+  const resultObj = {
+    status: 200,
+    caption: captionValue,
+    text: captionValue,
+    quote: pickedQuote.quote,
+    author: pickedQuote.author,
+    headline: pickedNews.headline,
+    subtext: pickedNews.subtext,
+    category: pickedNews.category,
+    data: dataPayload,
+  };
+  const payload = JSON.stringify({ result: resultObj });
   return new Response(wantsStream ? `data: ${payload}\n\n` : payload, {
     status: 200,
     headers: {
@@ -813,6 +860,13 @@ export default {
 
     if (path === "/health" && request.method === "GET") {
       return forwardToVps(request, env, "/health", null, ctx);
+    }
+
+    if (path === "/debug/caption-shape" && request.method === "GET") {
+      return new Response(JSON.stringify({ ok: true, lastCaptionShape }), {
+        status: 200,
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+      });
     }
 
     if ((path.startsWith("/images/") || path.startsWith("/pb-result/")) && (request.method === "GET" || request.method === "HEAD")) {
