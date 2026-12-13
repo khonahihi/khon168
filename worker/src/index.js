@@ -370,49 +370,226 @@ function renderPortalHtml(origin) {
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>KHON168 • Tải DNS &amp; Module Locket</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>KHON • Cổng Cài Đặt &amp; Tiện Ích</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    :root{color-scheme:dark}
-    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0b0f19;color:#e2e8f0;padding:20px;line-height:1.5}
-    .wrap{max-width:520px;margin:16px auto}
-    .card{background:#131a2a;border:1px solid #26324d;border-radius:18px;padding:22px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
-    h1{margin:0 0 6px;font-size:22px;color:#fbbf24}
-    .sub{margin:0 0 18px;color:#94a3b8;font-size:14px}
-    .btn{display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;font-weight:700;padding:13px 16px;border-radius:12px;margin-bottom:10px;border:0;cursor:pointer;font-size:15px}
-    .btn-dns{background:linear-gradient(135deg,#f59e0b,#d97706);color:#0b0f19}
-    .btn-sr{background:#2563eb;color:#fff}
-    .btn-dl{background:#1e293b;color:#e2e8f0;border:1px solid #334155}
-    .box{background:#0b1120;border:1px solid #1e293b;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:13px;color:#cbd5e1}
-    code{word-break:break-all;color:#93c5fd;font-size:12px}
-    ol{margin:8px 0 0;padding-left:18px}
-    li{margin:4px 0}
+    :root{
+      color-scheme:dark;
+      --bg:#060913;
+      --surface:rgba(17,24,39,.72);
+      --surface-2:rgba(15,23,42,.9);
+      --border:rgba(255,255,255,.09);
+      --border-gold:rgba(245,158,11,.35);
+      --text:#f8fafc;
+      --muted:#94a3b8;
+      --gold:#fbbf24;
+      --gold-deep:#d97706;
+      --blue:#3b82f6;
+      --green:#10b981;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100dvh;
+      font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+      background:
+        radial-gradient(640px circle at 15% -5%, rgba(245,158,11,.16), transparent 60%),
+        radial-gradient(580px circle at 95% 15%, rgba(59,130,246,.14), transparent 55%),
+        var(--bg);
+      color:var(--text);
+      padding:20px 16px 40px;
+      line-height:1.55;
+      -webkit-font-smoothing:antialiased;
+    }
+    .wrap{max-width:540px;margin:8px auto;display:grid;gap:14px}
+    .card{
+      background:var(--surface);
+      backdrop-filter:blur(20px);
+      -webkit-backdrop-filter:blur(20px);
+      border:1px solid var(--border);
+      border-radius:24px;
+      padding:24px;
+      box-shadow:0 24px 48px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .top-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+    .brand-pill{
+      display:inline-flex;align-items:center;gap:7px;
+      padding:5px 11px;border-radius:999px;
+      background:rgba(245,158,11,.12);border:1px solid var(--border-gold);
+      color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+    }
+    .status-pill{
+      display:inline-flex;align-items:center;gap:7px;
+      padding:5px 11px;border-radius:999px;
+      background:rgba(15,23,42,.85);border:1px solid var(--border);
+      color:var(--muted);font-size:12px;font-weight:600;
+    }
+    .dot{width:8px;height:8px;border-radius:50%;background:#64748b;box-shadow:0 0 0 3px rgba(100,116,139,.2);transition:all .25s}
+    .dot.ok{background:var(--green);box-shadow:0 0 0 3px rgba(16,185,129,.22)}
+    .dot.err{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.22)}
+    h1{
+      margin:0 0 6px;font-size:26px;font-weight:800;letter-spacing:-.02em;
+      background:linear-gradient(135deg,#fff 25%,#fde68a 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    }
+    .sub{margin:0 0 20px;color:var(--muted);font-size:14px}
+    .actions{display:grid;gap:10px}
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:9px;
+      width:100%;min-height:48px;padding:12px 16px;border-radius:14px;
+      font-family:inherit;font-size:14.5px;font-weight:700;text-decoration:none;
+      border:1px solid transparent;cursor:pointer;
+      transition:transform .16s ease, box-shadow .16s ease, background .16s ease, border-color .16s ease;
+    }
+    .btn:active{transform:scale(.985)}
+    .btn svg{width:18px;height:18px;flex-shrink:0}
+    .btn-primary{
+      background:linear-gradient(135deg,#fbbf24 0%,#d97706 100%);
+      color:#090d16;box-shadow:0 10px 24px rgba(245,158,11,.24);
+    }
+    .btn-primary:hover{box-shadow:0 14px 28px rgba(245,158,11,.34);transform:translateY(-1px)}
+    .btn-sr{
+      background:linear-gradient(135deg,#3b82f6 0%,#1d4ed8 100%);
+      color:#fff;box-shadow:0 10px 24px rgba(37,99,235,.22);
+    }
+    .btn-sr:hover{box-shadow:0 14px 28px rgba(37,99,235,.32);transform:translateY(-1px)}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .btn-ghost{
+      background:var(--surface-2);color:#e2e8f0;border-color:var(--border);font-size:13.5px;font-weight:600;
+    }
+    .btn-ghost:hover{border-color:rgba(255,255,255,.22);background:rgba(30,41,59,.95)}
+    .url-box{
+      margin-top:16px;background:rgba(6,9,19,.75);border:1px solid var(--border);
+      border-radius:14px;padding:12px 14px;
+    }
+    .url-label{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+    .url-code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#93c5fd;word-break:break-all}
+    .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+    .tag{font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--border);color:#cbd5e1}
+    .steps{display:grid;gap:10px;margin-top:4px}
+    .step{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:rgba(6,9,19,.55);border:1px solid rgba(255,255,255,.05)}
+    .num{
+      width:26px;height:26px;border-radius:8px;flex-shrink:0;
+      display:grid;place-items:center;font-size:12px;font-weight:800;
+      background:rgba(245,158,11,.14);color:var(--gold);border:1px solid var(--border-gold);
+    }
+    .step-txt{font-size:13.5px;color:#cbd5e1}
+    .step-txt b{color:#fff}
+    .section-title{margin:0 0 12px;font-size:14px;font-weight:700;color:#fff;display:flex;align-items:center;gap:8px}
+    .foot{text-align:center;font-size:12px;color:#64748b;margin-top:4px}
+    @media (max-width:440px){.grid-2{grid-template-columns:1fr}}
+    @media (prefers-reduced-motion:reduce){.btn,.dot{transition:none}}
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="card">
-      <h1>👑 KHON168 Gateway</h1>
-      <p class="sub">Tải nhanh Hồ sơ DNS chống thu hồi &amp; Module Shadowrocket.</p>
-      <a class="btn btn-dns" href="/Khon_AntiRevoke.mobileconfig">🛡️ Tải DNS Chống Thu Hồi (.mobileconfig)</a>
-      <a class="btn btn-sr" href="${srInstall}">🚀 Thêm nhanh vào Shadowrocket</a>
-      <a class="btn btn-dl" href="/khon.module?download=1">⬇️ Tải file khon.module</a>
-      <button class="btn btn-dl" onclick="navigator.clipboard.writeText('${rawModule}').then(()=>this.textContent='✅ Đã sao chép link Module')">📋 Sao chép link khon.module</button>
-      <div class="box">
-        <strong>Link Module:</strong><br>
-        <code>${rawModule}</code>
+  <main class="wrap">
+    <section class="card">
+      <div class="top-bar">
+        <span class="brand-pill">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
+          KHON Gateway
+        </span>
+        <span class="status-pill" id="gwStatus">
+          <span class="dot" id="gwDot"></span>
+          <span id="gwText">Đang kiểm tra máy chủ...</span>
+        </span>
       </div>
-      <div class="box">
-        <strong>Hướng dẫn nhanh trên iPhone (dùng Safari):</strong>
-        <ol>
-          <li>Bấm <b>Tải DNS Chống Thu Hồi</b> → chọn <b>Cho phép</b>.</li>
-          <li>Vào <b>Cài đặt → Đã tải về hồ sơ → Cài đặt</b>.</li>
-          <li>Thêm <code>khon.module</code> vào Shadowrocket và bật <b>HTTPS Decryption</b>.</li>
-          <li>Khi cần cập nhật config mới: tạm tắt DNS (chọn Tự động), bật VPN mở Locket rồi bật lại DNS.</li>
-        </ol>
+
+      <h1>Khon Camera &amp; AI</h1>
+      <p class="sub">Cổng cài đặt DNS bảo vệ kết nối 24/7 và Module mở rộng toàn bộ tính năng hệ thống.</p>
+
+      <div class="actions">
+        <a class="btn btn-primary" href="/Khon_AntiRevoke.mobileconfig">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          1. Tải DNS Chống Thu Hồi (.mobileconfig)
+        </a>
+
+        <a class="btn btn-sr" href="${srInstall}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>
+          2. Thêm nhanh vào Shadowrocket
+        </a>
+
+        <div class="grid-2">
+          <a class="btn btn-ghost" href="/khon.module?download=1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Tải khon.module
+          </a>
+          <button class="btn btn-ghost" id="copyBtn" type="button" onclick="copyMod()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span id="copyTxt">Sao chép link</span>
+          </button>
+        </div>
       </div>
-    </div>
-  </div>
+
+      <div class="url-box">
+        <div class="url-label">
+          <span>URL Module Chính Thức</span>
+          <span>Raw GitHub</span>
+        </div>
+        <code class="url-code">${rawModule}</code>
+      </div>
+
+      <div class="tags">
+        <span class="tag">Photobooth 1–4 Ảnh</span>
+        <span class="tag">AI Filter &amp; Giải Bài</span>
+        <span class="tag">Bói Toán Vui</span>
+        <span class="tag">Kho Quote &amp; Breaking News</span>
+        <span class="tag">Custom Captions</span>
+        <span class="tag">DNS Anti-Revoke DoH</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Hướng dẫn cài đặt nhanh trên iPhone (Safari)</h2>
+      <div class="steps">
+        <div class="step">
+          <span class="num">01</span>
+          <div class="step-txt">Bấm <b>Tải DNS Chống Thu Hồi</b> → chọn <b>Cho phép</b>, sau đó vào <b>Cài đặt → Đã tải về hồ sơ → Cài đặt</b>.</div>
+        </div>
+        <div class="step">
+          <span class="num">02</span>
+          <div class="step-txt">Bấm <b>Thêm nhanh vào Shadowrocket</b> (hoặc dán URL module vào mục Modules).</div>
+        </div>
+        <div class="step">
+          <span class="num">03</span>
+          <div class="step-txt">Bật <b>Giải mã HTTPS (HTTPS Decryption)</b> và tin cậy chứng chỉ Shadowrocket trong <b>Cài đặt chung → Giới thiệu</b>.</div>
+        </div>
+        <div class="step">
+          <span class="num">04</span>
+          <div class="step-txt">Khi cần cập nhật cấu hình mới: tạm chuyển DNS về <b>Tự động</b>, bật VPN mở ứng dụng rồi bật lại DNS.</div>
+        </div>
+      </div>
+    </section>
+
+    <p class="foot">KHON Edge Gateway • Powered by Cloudflare Workers</p>
+  </main>
+
+  <script>
+    function copyMod(){
+      const btn = document.getElementById("copyTxt");
+      navigator.clipboard.writeText("${rawModule}").then(() => {
+        btn.textContent = "Đã sao chép!";
+        setTimeout(() => { btn.textContent = "Sao chép link"; }, 2000);
+      });
+    }
+    fetch("/health").then(r => r.json()).then(d => {
+      const dot = document.getElementById("gwDot");
+      const txt = document.getElementById("gwText");
+      if(d && d.ok){
+        dot.className = "dot ok";
+        txt.textContent = "Online • " + (d.templateCount || 0) + " khung • AI " + ((d.aiProviders && d.aiProviders.length) ? "sẵn sàng" : "tắt");
+      } else {
+        dot.className = "dot err";
+        txt.textContent = "Backend đang khởi động...";
+      }
+    }).catch(() => {
+      document.getElementById("gwDot").className = "dot err";
+      document.getElementById("gwText").textContent = "Không kết nối được Backend";
+    });
+  </script>
 </body>
 </html>`;
 }
