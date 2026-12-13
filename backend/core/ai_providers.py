@@ -221,21 +221,26 @@ def call_gemini_edit(
     image: tuple[bytes, str],
     prompt: str,
     *,
+    reference_image: tuple[bytes, str] | None = None,
     timeout: float = 45,
     max_output_bytes: int = 12 * 1024 * 1024,
 ) -> tuple[bytes, str]:
-    """Gọi Google Gemini API (generateContent) để chỉnh sửa ảnh theo prompt."""
+    """Gọi Google Gemini API (generateContent) để chỉnh sửa ảnh theo prompt (hỗ trợ ảnh tham chiếu)."""
     data, mime = image
     if not GEMINI_MODEL_RE.fullmatch(model or ""):
         raise ProviderError("provider_rejected_request", "Tên model Gemini không hợp lệ.")
+    parts: list[dict] = [
+        {"text": prompt},
+        {"inline_data": {"mime_type": mime, "data": base64.b64encode(data).decode("ascii")}},
+    ]
+    if reference_image is not None:
+        ref_data, ref_mime = reference_image
+        parts.append({"inline_data": {"mime_type": ref_mime, "data": base64.b64encode(ref_data).decode("ascii")}})
     payload = {
         "contents": [
             {
                 "role": "user",
-                "parts": [
-                    {"text": prompt},
-                    {"inline_data": {"mime_type": mime, "data": base64.b64encode(data).decode("ascii")}},
-                ],
+                "parts": parts,
             }
         ],
         "generationConfig": {"responseModalities": ["TEXT", "IMAGE"], "temperature": 0.4},
@@ -365,6 +370,7 @@ def edit_image_with_ai(
     image: tuple[bytes, str],
     prompt: str,
     *,
+    reference_image: tuple[bytes, str] | None = None,
     config: AIConfig | None = None,
     preferred_provider: str | None = None,
     deadline_seconds: float = 40.0,
@@ -386,6 +392,8 @@ def edit_image_with_ai(
         if pref not in avail:
             raise ProviderError("ai_not_configured", f"Provider AI '{pref}' chưa được cấu hình.")
         order = [pref]
+    elif reference_image is not None and "gemini" in avail:
+        order = ["gemini"] + [p for p in avail if p != "gemini"]
 
     deadline = time.monotonic() + deadline_seconds
     attempts: list[tuple[str, callable]] = []
@@ -429,6 +437,7 @@ def edit_image_with_ai(
                             model,
                             image,
                             prompt,
+                            reference_image=reference_image,
                             timeout=max(3.0, deadline - time.monotonic()),
                         ),
                     )

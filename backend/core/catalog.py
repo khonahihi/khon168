@@ -14,6 +14,8 @@ from core.composition import DEFAULT_TEMPLATE_DIR, infer_slot_count
 from core.filters import LOCAL_FILTERS
 from core.fortune import FORTUNE_PRESETS
 
+DEFAULT_REF_DIR = Path(__file__).resolve().parents[1] / "refs"
+
 # Cấu hình khả năng Camera thông thường (phân định rõ Backend vs Frontend)
 STANDARD_CAMERA_CAPABILITIES = {
     "mode": "standard_camera",
@@ -214,6 +216,18 @@ AI_PRESETS: dict[str, dict] = {
         "group": "appearance",
         "prompt": "Show the person in the photo with the exact same pose, expression, and background, wearing cute fluffy pastel bunny ears headband.",
     },
+    "ai_cr7_portugal": {
+        "name": "CR7 Bồ Đào Nha 2026",
+        "group": "khon_boi",
+        "reference_image": "ai_cr7_portugal.png",
+        "prompt": (
+            "Show the person in the first photo with the exact same face, hairstyle, pose, and background, "
+            "dressed in the complete red Portugal national football team kit shown in the second reference image "
+            "(long-sleeve red wavy-pattern jersey with V-neck teal trim, white Puma logo, Portugal crest, number 7 on the chest, "
+            "white captain armband on the left sleeve, matching red shorts with number 7 and Puma logo, and red socks if legs are visible). "
+            "Completely ignore the grass pitch background in the second reference image and preserve the exact original background from the first photo."
+        ),
+    },
 }
 
 
@@ -221,6 +235,23 @@ def get_ai_prompt(effect_id: str) -> str | None:
     """Lấy prompt chuẩn của preset AI theo effect_id."""
     item = AI_PRESETS.get(effect_id)
     return item["prompt"] if item else None
+
+
+def get_ai_reference_image(effect_id: str, ref_dir: Path | None = None) -> tuple[bytes, str] | None:
+    """Nạp ảnh tham chiếu (bytes, mime) nếu preset AI có khai báo ``reference_image``."""
+    item = AI_PRESETS.get(effect_id)
+    if not item:
+        return None
+    ref_name = item.get("reference_image")
+    if not ref_name:
+        return None
+    base_dir = ref_dir or DEFAULT_REF_DIR
+    ref_path = (base_dir / Path(ref_name).name).resolve()
+    if not ref_path.is_file():
+        return None
+    ext = ref_path.suffix.lower()
+    mime = "image/webp" if ext == ".webp" else "image/jpeg" if ext in (".jpg", ".jpeg") else "image/png"
+    return ref_path.read_bytes(), mime
 
 
 def list_photobooth_presets(template_dir: Path | None = None) -> list[dict]:

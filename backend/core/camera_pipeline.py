@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from PIL import Image, ImageOps
 
 from core import ai_providers, filters, looks, net
-from core.catalog import get_ai_prompt
+from core.catalog import get_ai_prompt, get_ai_reference_image
 from core.composition import CompositionError, compose_images
 from core.storage import image_type
 
@@ -166,10 +166,12 @@ def process_camera_request(
     if looks.is_custom_prompt(resolved_prompt, catalog_effect):
         resolved_prompt = looks.wrap_custom_prompt(resolved_prompt)
 
+    ref_image = get_ai_reference_image(target_effect) if target_effect else None
     try:
         out, used_provider = ai_providers.edit_image_with_ai(
             images[0],
             resolved_prompt,
+            reference_image=ref_image,
             preferred_provider=preferred_provider,
             deadline_seconds=ai_deadline_seconds,
         )
