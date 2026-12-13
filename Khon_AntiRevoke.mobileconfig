@@ -20,7 +20,7 @@
         </array>
       </dict>
       <key>PayloadDescription</key>
-      <string>DNS chống thu hồi Locket Gold qua Cloudflare DoH 24/7 .</string>
+      <string>DNS chống thu hồi Lốc két gôn qua Cloudflare DoH 24/7 (KHON).</string>
       <key>PayloadDisplayName</key>
       <string>KHON Anti-Revoke DNS</string>
       <key>PayloadIdentifier</key>
@@ -36,7 +36,7 @@
     </dict>
   </array>
   <key>PayloadDescription</key>
-  <string>Hồ sơ DNS chống thu hồi Locket Gold &amp; Remote Config cho KHON.</string>
+  <string>Hồ sơ DNS chống thu hồi Lốc két gôn &amp; Remote Config cho KHON.</string>
   <key>PayloadDisplayName</key>
   <string>Khon DNS 👑</string>
   <key>PayloadIdentifier</key>

@@ -1,5 +1,5 @@
 /**
- * KHON168 API Gateway — Cloudflare Worker
+ * KHON API Gateway — Cloudflare Worker
  *
  * Vai trò:
  * 1. Xác thực yêu cầu từ client/Shadowrocket (APP_ACCESS_TOKEN).
@@ -328,7 +328,7 @@ function buildMobileConfigXml(serverOrigin) {
         </array>
       </dict>
       <key>PayloadDescription</key>
-      <string>DNS chống thu hồi Locket Gold qua Cloudflare DoH 24/7 (KHON).</string>
+      <string>DNS chống thu hồi Lốc két gôn qua Cloudflare DoH 24/7 (KHON).</string>
       <key>PayloadDisplayName</key>
       <string>KHON Anti-Revoke DNS</string>
       <key>PayloadIdentifier</key>
@@ -344,7 +344,7 @@ function buildMobileConfigXml(serverOrigin) {
     </dict>
   </array>
   <key>PayloadDescription</key>
-  <string>Hồ sơ DNS chống thu hồi Locket Gold &amp; Remote Config cho KHON.</string>
+  <string>Hồ sơ DNS chống thu hồi Lốc két gôn &amp; Remote Config cho KHON.</string>
   <key>PayloadDisplayName</key>
   <string>KHON Anti-Revoke DNS 👑</string>
   <key>PayloadIdentifier</key>
@@ -372,7 +372,7 @@ function renderPortalHtml(origin) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Khon • Locket Gold, Photobooth &amp; AI</title>
+  <title>Khon • Lốc két gôn, Photobooth &amp; AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -531,7 +531,7 @@ function renderPortalHtml(origin) {
     }
     .modal-backdrop.open{display:flex}
     .modal{
-      width:100%;max-width:620px;max-height:86dvh;overflow:auto;
+      width:100%;max-width:760px;max-height:86dvh;overflow:auto;
       background:#0f172a;border:1px solid var(--border-gold);border-radius:24px;padding:22px;
       box-shadow:0 24px 64px rgba(0,0,0,.65);
     }
@@ -541,13 +541,12 @@ function renderPortalHtml(origin) {
       width:34px;height:34px;border-radius:10px;border:1px solid var(--border);
       background:rgba(255,255,255,.06);color:#fff;font-size:18px;cursor:pointer;display:grid;place-items:center;
     }
-    .preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .preview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
     .preview-item{
-      background:rgba(6,9,19,.75);border:1px solid var(--border);border-radius:16px;padding:10px;text-align:center;
+      background:rgba(6,9,19,.75);border:1px solid var(--border);border-radius:14px;padding:8px;text-align:center;
     }
-    .preview-item img{width:100%;height:170px;object-fit:contain;border-radius:10px;background:#070b14;display:block}
-    .preview-item span{display:block;margin-top:8px;font-size:12px;font-weight:600;color:#cbd5e1}
-    @media (max-width:520px){.preview-grid{grid-template-columns:1fr}}
+    .preview-item img{width:100%;height:145px;object-fit:contain;border-radius:10px;background:#070b14;display:block}
+    .preview-item span{display:block;margin-top:6px;font-size:11.5px;font-weight:600;color:#cbd5e1}
     .feat-icon{
       width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:19px;margin-bottom:10px;
       background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.25);
@@ -584,9 +583,66 @@ function renderPortalHtml(origin) {
       .feat-grid,.perk-list,.grid-2,.grid-3{grid-template-columns:1fr}
       .card{padding:20px}
     }
+    /* Hiệu ứng hover lấy cảm hứng từ Hover.css (Ian Lunn, MIT) */
+    .nav-links a{position:relative;overflow:hidden}
+    .nav-links a::before{
+      content:"";position:absolute;left:51%;right:51%;bottom:2px;height:2px;border-radius:2px;
+      background:var(--gold);transition:left .3s ease-out,right .3s ease-out;
+    }
+    .nav-links a:hover::before{left:10px;right:10px}
+    .nav-avatar{transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+    .nav-brand:hover .nav-avatar{transform:rotate(360deg) scale(1.08)}
+    .avatar-ring:hover{animation:gradShift 5s ease infinite,hvrPulseGrow .5s ease-in-out infinite alternate}
+    @keyframes hvrPulseGrow{to{transform:scale(1.07)}}
+    .btn-sr{isolation:isolate}
+    .btn-sr::before{
+      content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
+      background:linear-gradient(135deg,#60a5fa,#2563eb);
+      transform:scaleX(0);transform-origin:0 50%;transition:transform .35s ease-out;
+    }
+    .btn-sr:hover::before{transform:scaleX(1)}
+    .btn-primary:hover svg,.btn-sr:hover svg{animation:hvrBuzzOut .75s linear 1}
+    @keyframes hvrBuzzOut{
+      10%{transform:translateX(3px) rotate(2deg)}20%{transform:translateX(-3px) rotate(-2deg)}
+      30%{transform:translateX(3px) rotate(2deg)}40%{transform:translateX(-3px) rotate(-2deg)}
+      50%{transform:translateX(2px) rotate(1deg)}60%{transform:translateX(-2px) rotate(-1deg)}
+      70%{transform:translateX(2px) rotate(1deg)}80%{transform:translateX(-2px) rotate(-1deg)}
+      90%{transform:translateX(1px) rotate(0)}100%{transform:translateX(-1px) rotate(0)}
+    }
+    .btn-ghost:hover{animation:hvrWobbleH 1s ease-in-out 1}
+    @keyframes hvrWobbleH{
+      16.65%{transform:translateX(6px)}33.3%{transform:translateX(-5px)}49.95%{transform:translateX(4px)}
+      66.6%{transform:translateX(-2px)}83.25%{transform:translateX(1px)}100%{transform:translateX(0)}
+    }
+    .btn-ghost svg{transition:transform .5s ease}
+    .btn-ghost:hover svg{transform:rotate(360deg)}
+    .feat{position:relative;overflow:hidden}
+    .feat::after{
+      content:"";position:absolute;left:50%;right:50%;bottom:0;height:3px;
+      background:linear-gradient(90deg,var(--gold),var(--pink),var(--blue));
+      transition:left .35s ease-out,right .35s ease-out;
+    }
+    .feat:hover::after{left:0;right:0}
+    .feat-icon{transition:transform .3s ease}
+    .feat:hover .feat-icon{animation:hvrBobFloat 1.5s ease-in-out infinite}
+    @keyframes hvrBobFloat{0%,100%{transform:translateY(-4px)}50%{transform:translateY(-10px) rotate(-6deg)}}
+    .feat-more::after{content:"→";display:inline-block;transition:transform .3s ease}
+    .feat:hover .feat-more::after{transform:translateX(5px)}
+    .step:hover{transform:translateX(4px);transition:transform .25s ease,border-color .2s ease}
+    .step:hover .num{animation:hvrPop .3s linear 1;background:var(--gold);color:#0b0f19}
+    @keyframes hvrPop{50%{transform:scale(1.25)}}
+    .perk-list li{transition:transform .25s ease}
+    .perk-list li:hover{transform:translateX(5px)}
+    .preview-item{transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease}
+    .preview-item:hover{transform:scale(1.04) rotate(-1.5deg);box-shadow:0 12px 26px rgba(0,0,0,.45);border-color:var(--border-gold)}
+    .modal-close{transition:transform .3s ease,background .2s}
+    .modal-close:hover{transform:rotate(90deg);background:rgba(239,68,68,.22)}
+    .pricing-card{transition:transform .35s ease,box-shadow .35s ease}
+    .pricing-card:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(245,158,11,.18)}
     @media (prefers-reduced-motion:reduce){
       .orb,.dot.ok,.avatar-ring,.btn-primary::after{animation:none}
       .card,.btn,.feat{transition:none;opacity:1;transform:none}
+      *,*::before,*::after{animation:none !important;transition:none !important}
     }
   </style>
 </head>
@@ -600,7 +656,7 @@ function renderPortalHtml(origin) {
   <nav class="nav">
     <a class="nav-brand" href="#top">
       <img class="nav-avatar" src="${avatarUrl}" alt="Khon Avatar">
-      <span>KHON168</span>
+      <span>KHON</span>
     </a>
     <div class="nav-links">
       <a href="#features">Tính năng</a>
@@ -630,7 +686,7 @@ function renderPortalHtml(origin) {
         </div>
         <div>
           <h1>Khon Camera &amp; AI</h1>
-          <p class="sub">Mở khóa Locket Gold, Photobooth 1–4 ảnh, AI Filter, Bói Toán GenZ &amp; DNS chống thu hồi 24/7 trong một module duy nhất.</p>
+          <p class="sub">Mở khóa Lốc két gôn, Photobooth 1–4 ảnh, AI Filter, Bói Toán GenZ &amp; DNS chống thu hồi 24/7 trong một module duy nhất.</p>
         </div>
       </div>
 
@@ -679,10 +735,10 @@ function renderPortalHtml(origin) {
         <div class="feat" role="button" tabindex="0" onclick="openPreview('gold')">
           <div>
             <div class="feat-icon">👑</div>
-            <h3>Locket Gold, Video 60s &amp; Digicam</h3>
-            <p>Mở khóa Locket Gold, ẩn quảng cáo, quay video 60 giây, bộ lọc máy ảnh Digicam / VHS / Noir / Disposable và giữ chuỗi.</p>
+            <h3>Lốc két gôn, Video 60s &amp; Digicam</h3>
+            <p>Mở khóa Lốc két gôn, ẩn quảng cáo, quay video 60 giây, bộ lọc máy ảnh Digicam / VHS / Noir / Disposable và giữ chuỗi.</p>
           </div>
-          <span class="feat-more">Xem mẫu khung PNG →</span>
+          <span class="feat-more">Xem mẫu khung PNG</span>
         </div>
         <div class="feat" role="button" tabindex="0" onclick="openPreview('pb')">
           <div>
@@ -690,7 +746,7 @@ function renderPortalHtml(origin) {
             <h3>Photobooth 1–4 Ảnh</h3>
             <p>Hơn 290+ khung ảnh 1, 2, 3, 4 slot ghép tự động từng tấm ngay khi chụp, hỗ trợ chọn lại slot mượt mà.</p>
           </div>
-          <span class="feat-more">Xem mẫu khung PNG →</span>
+          <span class="feat-more">Xem mẫu khung PNG</span>
         </div>
         <div class="feat" role="button" tabindex="0" onclick="openPreview('ai')">
           <div>
@@ -698,7 +754,7 @@ function renderPortalHtml(origin) {
             <h3>AI Filter &amp; Giải Bài</h3>
             <p>Biến hóa ảnh bằng AI (anime, bóng đá, aesthetic...) — chỉ tính lượt khi tạo ảnh thành công.</p>
           </div>
-          <span class="feat-more">Xem mẫu Filter AI →</span>
+          <span class="feat-more">Xem mẫu Filter AI</span>
         </div>
         <div class="feat" role="button" tabindex="0" onclick="openPreview('boi')">
           <div>
@@ -706,7 +762,7 @@ function renderPortalHtml(origin) {
             <h3>Bói Toán GenZ &amp; Tarot</h3>
             <p>Rút quẻ tình duyên, tài lộc, crush lốp trưởng, nên &amp; kị phong cách GenZ hiển thị sắc nét trên ảnh.</p>
           </div>
-          <span class="feat-more">Xem mẫu Bói Toán PNG →</span>
+          <span class="feat-more">Xem mẫu Bói Toán PNG</span>
         </div>
         <div class="feat">
           <div>
@@ -721,7 +777,7 @@ function renderPortalHtml(origin) {
             <h3>YouTube, Spotify &amp; DoH</h3>
             <p>Tích hợp sẵn chặn quảng cáo YouTube, Spotify Premium, SoundCloud Go+ và DNS chống thu hồi 24/7.</p>
           </div>
-          <span class="feat-more">Xem chi tiết tiện ích →</span>
+          <span class="feat-more">Xem chi tiết tiện ích</span>
         </div>
       </div>
     </section>
@@ -735,12 +791,12 @@ function renderPortalHtml(origin) {
         <div class="price-head">
           <div>
             <div style="font-size:13px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.05em">Khon Community Edition</div>
-            <div style="font-size:18px;font-weight:800;color:#fff;margin-top:2px">Trọn bộ Locket Gold + AI + Photobooth</div>
+            <div style="font-size:18px;font-weight:800;color:#fff;margin-top:2px">Trọn bộ Lốc két gôn + AI + Photobooth</div>
           </div>
           <div class="price-tag">0đ <span>/ mỗi ngày</span></div>
         </div>
         <ul class="perk-list">
-          <li>Locket Gold, Video 60s &amp; Tích xanh</li>
+          <li>Lốc két gôn, Video 60s &amp; Tích xanh</li>
           <li>Bộ lọc Digicam, VHS, Noir &amp; Film</li>
           <li>10 lượt AI Filter / ngày / máy</li>
           <li>10 lượt Photobooth / ngày / máy</li>
@@ -792,39 +848,93 @@ function renderPortalHtml(origin) {
     const IMG_BASE = "${GITHUB_RAW_BASE}/images/";
     const PREVIEWS = {
       gold: {
-        title: "👑 Locket Gold & Trend PNG",
+        title: "👑 Trend Hot & Comment PNG (16 mẫu)",
         items: [
           { src: IMG_BASE + "trend_bang_tin_khan.png", label: "Bảng Tin Khẩn" },
           { src: IMG_BASE + "trend_camera_an_ninh.png", label: "Camera An Ninh" },
           { src: IMG_BASE + "trend_binh_luan_duoc_ghim.png", label: "Bình Luận Được Ghim" },
-          { src: IMG_BASE + "trend_chat_nhom_leak.png", label: "Chat Nhóm Leak" }
+          { src: IMG_BASE + "trend_chat_nhom_leak.png", label: "Chat Nhóm Leak" },
+          { src: IMG_BASE + "cmt_siuu.png", label: "Ronaldo SIUUU" },
+          { src: IMG_BASE + "cmt_sontung.png", label: "Sơn Tùng" },
+          { src: IMG_BASE + "cmt_locket.png", label: "Comment Locket" },
+          { src: IMG_BASE + "cmt_binh_luan_minh_tue.png", label: "Minh Tuệ" },
+          { src: IMG_BASE + "cmt_chi_can_mot_vet_xuoc.png", label: "Chỉ Cần 1 Vết Xước" },
+          { src: IMG_BASE + "cmt_lien_quan_love_lop.png", label: "Love & Lốp" },
+          { src: IMG_BASE + "cmt_phai_luon_tu_te.png", label: "Phải Luôn Tử Tế" },
+          { src: IMG_BASE + "cmt_posst.png", label: "Tấm Cuối Đáng Đăng" },
+          { src: IMG_BASE + "cmt_duanma.png", label: "Dự Án Ma" },
+          { src: IMG_BASE + "cmt_dichup.png", label: "Đi Chụp" },
+          { src: IMG_BASE + "cmt_chuano.png", label: "Chưa Nổ" },
+          { src: IMG_BASE + "cmt_flash.png", label: "Flash" }
         ]
       },
       pb: {
-        title: "📸 Mẫu Khung Photobooth PNG",
+        title: "📸 Mẫu Khung Photobooth 1–4 Ảnh (24 mẫu)",
         items: [
-          { src: IMG_BASE + "pb_khung1_Camera_iPhone.png", label: "Camera iPhone" },
-          { src: IMG_BASE + "pb_khung1_camfuji.png", label: "Cam Fuji" },
-          { src: IMG_BASE + "pb_khung1_anh_hellokitty_v_sao.png", label: "Hello Kitty" },
-          { src: IMG_BASE + "pb_khung1_card.png", label: "Khung Card" }
+          { src: IMG_BASE + "pb_khung1_Camera_iPhone.png", label: "Camera iPhone (1 ảnh)" },
+          { src: IMG_BASE + "pb_khung1_camfuji.png", label: "Cam Fuji (1 ảnh)" },
+          { src: IMG_BASE + "pb_khung1_anh_hellokitty_v_sao.png", label: "Hello Kitty (1 ảnh)" },
+          { src: IMG_BASE + "pb_khung1_card.png", label: "Thẻ Thanh Xuân (1 ảnh)" },
+          { src: IMG_BASE + "pb_khung1_film_nostalgia.png", label: "Film Nostalgia (1 ảnh)" },
+          { src: IMG_BASE + "pb_khung1_denim_ripped.png", label: "Denim Ripped (1 ảnh)" },
+          { src: IMG_BASE + "pb_khung2_cafeday.png", label: "Cafe Day (2 ảnh)" },
+          { src: IMG_BASE + "pb_khung2_camera_pic.png", label: "Camera Pic (2 ảnh)" },
+          { src: IMG_BASE + "pb_khung2_cinnamoroll.png", label: "Cinnamoroll (2 ảnh)" },
+          { src: IMG_BASE + "pb_khung2_cuoi_vespa.png", label: "Cưỡi Vespa (2 ảnh)" },
+          { src: IMG_BASE + "pb_khung2_di_choi_thoi.png", label: "Đi Chơi Thôi (2 ảnh)" },
+          { src: IMG_BASE + "pb_khung2_anhdep.png", label: "Ảnh Đẹp (2 ảnh)" },
+          { src: IMG_BASE + "pb_khung3_daily_us.png", label: "Daily Us (3 ảnh)" },
+          { src: IMG_BASE + "pb_khung3_da_bao.png", label: "Đã Bảo (3 ảnh)" },
+          { src: IMG_BASE + "pb_khung3_fruit.png", label: "Fruit (3 ảnh)" },
+          { src: IMG_BASE + "pb_khung3_christmas1.png", label: "Christmas (3 ảnh)" },
+          { src: IMG_BASE + "pb_khung4_4cut.png", label: "4Cut Classic (4 ảnh)" },
+          { src: IMG_BASE + "pb_khung4_besties.png", label: "Besties (4 ảnh)" },
+          { src: IMG_BASE + "pb_khung4_bloom_diary.png", label: "Bloom Diary (4 ảnh)" },
+          { src: IMG_BASE + "pb_khung4_berry_days.png", label: "Berry Days (4 ảnh)" },
+          { src: IMG_BASE + "pb_khung4_bt21_do.png", label: "BT21 Đỏ (4 ảnh)" },
+          { src: IMG_BASE + "pb_khung4_bt21_tim.png", label: "BT21 Tím (4 ảnh)" },
+          { src: IMG_BASE + "pb_khung4_bts.png", label: "BTS (4 ảnh)" },
+          { src: IMG_BASE + "pb_khung4_capybara_ca_phe.png", label: "Capybara Cà Phê (4 ảnh)" }
         ]
       },
       ai: {
-        title: "🪄 Mẫu AI Filter & Giải Bài",
+        title: "🪄 Mẫu AI Filter & Giải Bài (20 mẫu)",
         items: [
           { src: IMG_BASE + "ai_cr7_portugal.png", label: "CR7 Portugal" },
           { src: IMG_BASE + "ai_messi_argentina.png", label: "Messi Argentina" },
+          { src: IMG_BASE + "ai_neymar_brazil.png", label: "Neymar Brazil" },
           { src: IMG_BASE + "ai_jollibee.png", label: "Jollibee" },
-          { src: IMG_BASE + "ai_gojo_satoru.png", label: "Gojo Satoru" }
+          { src: IMG_BASE + "ai_gojo_satoru.png", label: "Gojo Satoru" },
+          { src: IMG_BASE + "ai_giai_bai.png", label: "AI Giải Bài" },
+          { src: IMG_BASE + "ai_shopee_food.png", label: "ShopeeFood" },
+          { src: IMG_BASE + "ai_nak_ve_than.png", label: "Nakroth Vệ Thần" },
+          { src: IMG_BASE + "ai_harry_potter.png", label: "Harry Potter" },
+          { src: IMG_BASE + "ai_minecraft.png", label: "Minecraft" },
+          { src: IMG_BASE + "ai_golden_hour.png", label: "Golden Hour" },
+          { src: IMG_BASE + "ai_watercolor_art.png", label: "Watercolor Art" },
+          { src: IMG_BASE + "ai_fireworks.png", label: "Fireworks" },
+          { src: IMG_BASE + "ai_fire_flame.png", label: "Fire Flame" },
+          { src: IMG_BASE + "ai_ocean_underwater.png", label: "Ocean Underwater" },
+          { src: IMG_BASE + "ai_pirate_hat.png", label: "Pirate Hat" },
+          { src: IMG_BASE + "ai_rain_storm.png", label: "Rain Storm" },
+          { src: IMG_BASE + "ai_ufo_alien.png", label: "UFO Alien" },
+          { src: IMG_BASE + "ai_cute_zombie.png", label: "Cute Zombie" },
+          { src: IMG_BASE + "ai_fortnite_llama.png", label: "Fortnite Llama" }
         ]
       },
       boi: {
-        title: "🔮 Mẫu Bói Toán GenZ & Tarot",
+        title: "🔮 Mẫu Bói Toán GenZ & Tarot (10 mẫu)",
         items: [
+          { src: IMG_BASE + "fx_boi_toan.png", label: "Bói Toán Hôm Nay" },
+          { src: IMG_BASE + "fx_boi_tinh_duyen.png", label: "Bói Tình Duyên" },
           { src: IMG_BASE + "fx_boi_tarot.png", label: "Bói Bài Tarot" },
           { src: IMG_BASE + "fx_boi_crush.png", label: "Bói Crush Lốp Trưởng" },
+          { src: IMG_BASE + "fx_boi_tai_loc.png", label: "Bói Tài Lộc" },
+          { src: IMG_BASE + "fx_boi_hoc_hanh.png", label: "Bói Học Hành" },
           { src: IMG_BASE + "fx_boi_cung.png", label: "Bói Cung Hoàng Đạo" },
-          { src: IMG_BASE + "fx_boi_an_gi.png", label: "Hôm Nay Ăn Gì" }
+          { src: IMG_BASE + "fx_boi_an_gi.png", label: "Hôm Nay Ăn Gì" },
+          { src: IMG_BASE + "fx_boi_kiep_truoc.png", label: "Kiếp Trước Là Ai" },
+          { src: IMG_BASE + "fx_boi_nen_ky.png", label: "Nên Hay Kị" }
         ]
       },
       media: {
