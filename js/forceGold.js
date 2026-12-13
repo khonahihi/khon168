@@ -425,6 +425,12 @@ if (ua.includes("Locket")) {
         makePhotoboothFilter("fx_boi_tinh_duyen", "Bói Tình Duyên", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/fx_boi_tinh_duyen.png", ["#EC4899", "#9D174D"], "Vui", { filterType: "normal", sfSymbol: "heart.fill" }),
         makePhotoboothFilter("fx_boi_tai_loc", "Bói Tài Lộc", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/fx_boi_tai_loc.png", ["#EAB308", "#854D0E"], "Vui", { filterType: "normal", sfSymbol: "dollarsign.circle.fill" }),
         makePhotoboothFilter("fx_boi_hoc_hanh", "Bói Học Hành", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/fx_boi_hoc_hanh.png", ["#3B82F6", "#1E3A8A"], "Vui", { filterType: "normal", sfSymbol: "book.fill" }),
+        makePhotoboothFilter("fx_boi_tarot", "Lá Bài Tarot", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/fx_boi_tarot.png", ["#6366F1", "#1E1B4B"], "Vui", { filterType: "normal", sfSymbol: "moon.stars.fill" }),
+        makePhotoboothFilter("fx_boi_cung", "Cung Hoàng Đạo", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/fx_boi_cung.png", ["#3B82F6", "#172554"], "Vui", { filterType: "normal", sfSymbol: "star.circle.fill" }),
+        makePhotoboothFilter("fx_boi_an_gi", "Hôm Nay Ăn Gì?", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/fx_boi_an_gi.png", ["#EA580C", "#7C2D12"], "Vui", { filterType: "normal", sfSymbol: "fork.knife" }),
+        makePhotoboothFilter("fx_boi_kiep_truoc", "Kiếp Trước Là...", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/fx_boi_kiep_truoc.png", ["#8B5CF6", "#2E1065"], "Vui", { filterType: "normal", sfSymbol: "sparkles" }),
+        makePhotoboothFilter("fx_boi_crush", "Crush Nghĩ Gì?", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/fx_boi_crush.png", ["#F43F5E", "#881337"], "Vui", { filterType: "normal", sfSymbol: "heart.text.square.fill" }),
+        makePhotoboothFilter("fx_boi_nen_ky", "Nay Nên Hay Kỵ?", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/fx_boi_nen_ky.png", ["#B91C1C", "#450A0A"], "Vui", { filterType: "normal", sfSymbol: "checklist" }),
         makePhotoboothFilter("ai_giai_bai", "Giải Bài Tập AI", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/ai_giai_bai.png", ["#10B981", "#065F46"], "AI", { filterType: "normal", sfSymbol: "graduationcap.fill" }),
         makePhotoboothFilter("ai_gojo_satoru", "Gojo Satoru", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/ai_gojo_satoru.png", ["#1E3A8A", "#60A5FA"], "AI", { filterType: "normal", sfSymbol: "sparkles", prompt: "Show the person in the photo with the exact same pose and background, wearing Gojo Satoru's dark jujutsu uniform, blindfold or glowing blue eyes, and subtle cursed energy aura." }),
         makePhotoboothFilter("ai_jollibee", "Jollibee", "https://raw.githubusercontent.com/khonahihi/khon168/main/images/ai_jollibee.png", ["#DC2626", "#FACC15"], "AI", { filterType: "normal", sfSymbol: "face.smiling.fill", prompt: "Show the person in the photo with the exact same pose and background, wearing a cute red Jollibee bee mascot hat and holding a bucket of crispy fried chicken." }),
@@ -450,7 +456,7 @@ if (ua.includes("Locket")) {
     var isVipAccount = Boolean(activeLocketUser && khonVipUsers.indexOf(activeLocketUser) !== -1);
     var filter_groups = [
         ...(isVipAccount ? [{ id: "group_ngoai_le", title: { en: "BST Ngoại lệ 👑" }, filter_ids: ["pb_khung1_locket_camera", "pb_khung2_soulmate", "pb_khung4_4cut", "ai_giai_bai"] }] : []),
-        { id: "group_khon_boi", title: { en: "Bói Toán Khon 🔮" }, filter_ids: ["fx_boi_toan", "fx_boi_tinh_duyen", "fx_boi_tai_loc", "fx_boi_hoc_hanh"] },
+        { id: "group_khon_boi", title: { en: "By Khon 🔮" }, filter_ids: ["fx_boi_toan", "fx_boi_tinh_duyen", "fx_boi_tai_loc", "fx_boi_hoc_hanh", "fx_boi_tarot", "fx_boi_cung", "fx_boi_an_gi", "fx_boi_kiep_truoc", "fx_boi_crush", "fx_boi_nen_ky"] },
         { id: "group_photobooth", title: { en: "PhotoBooth 4 ảnh 📸" }, filter_ids: ["pb_khung4_scrapbook_do", "pb_khung4_inspire_arena", "pb_khung4_my_vault", "pb_khung4_cham_bi", "pb_khung4_cham_bi_den", "pb_khung4_likeble", "pb_khung4_razzle", "pb_khung4_your_title", "pb_khung4_soulmate_film", "pb_khung4_mimi", "pb_khung4_fairy_film", "pb_khung4_foto_lush", "pb_khung4_photoism", "pb_khung4_twinkle_booth", "pb_khung4_equinox", "pb_khung4_i_love_you", "pb_khung4_film", "pb_khung4_dream_cream", "pb_khung4_berry_days", "pb_khung4_scrapbook", "pb_khung4_so_cool", "pb_khung4_happy_snap", "pb_khung4_sky_diary", "pb_khung4_4cut", "pb_khung4_holo_4cut", "pb_khung4_scrapbook_ripped_4cut", "pb_khung4_ripped_paper_4cut", "pb_khung4_denim_ripped_2x2", "pb_khung4_besties", "pb_khung4_bloom_diary", "pb_khung4_bo_xanh", "pb_khung4_christmas_palette", "pb_khung4_cortis", "pb_khung4_dem_day_sao", "pb_khung4_happy_birthday", "pb_khung4_ios_home", "pb_khung4_kodak400", "pb_khung4_locket_reactions", "pb_khung4_merry_christmas", "pb_khung4_ngay_moi", "pb_khung4_scrapbook_xanh", "pb_khung4_smile", "pb_khung4_stardust"] },
         { id: "group_photobooth_cute", title: { en: "PhotoBooth Hoạt Hình & Idol 🎀" }, filter_ids: ["pb_khung4_bts", "pb_khung4_bt21_do", "pb_khung4_bt21_party", "pb_khung4_bt21_tim", "pb_khung4_jack97", "pb_khung4_capybara_ca_phe", "pb_khung4_capybara_tra_sua", "pb_khung4_cho_vang_cau_vong", "pb_khung4_cinnamoroll_may_xanh", "pb_khung4_cinnamoroll_thien_than", "pb_khung4_conan", "pb_khung4_conan_trinh_tham", "pb_khung4_doraemon", "pb_khung4_dragon_ball", "pb_khung4_gau_cookie", "pb_khung4_gau_ngu_trang_sao", "pb_khung4_hoi_ban_hoat_hinh", "pb_khung4_khung_long_pastel", "pb_khung4_koala_may_xanh", "pb_khung4_kuromi_no_tim", "pb_khung4_kuromi_tim", "pb_khung4_loopy_tra_sua", "pb_khung4_meo_tiem_banh", "pb_khung4_minions", "pb_khung4_my_melody_hong", "pb_khung4_one_piece", "pb_khung4_pudding_vang", "pb_khung4_shin1", "pb_khung4_shin2", "pb_khung4_shin3", "pb_khung4_shin_cau_vong", "pb_khung4_snoopy", "pb_khung4_snoopy_instagram", "pb_khung4_tho_dau_tay", "pb_khung4_thuy_thu_mat_trang", "pb_khung4_tiem_banh_mat_ong", "pb_khung4_totoro", "pb_khung4_totoro_rung_xanh", "pb_khung4_vit_da_ngoai", "pb_khung4_vit_vuon_hoa"] },
         { id: "group_photobooth_2", title: { en: "Hai Đứa Một Khung 💞" }, filter_ids: ["pb_khung2_soulmate", "pb_khung2_love_postcard", "pb_khung2_camera_pic", "pb_khung2_anhdep", "pb_khung2_anhco", "pb_khung2_di_choi_thoi", "pb_khung2_thelove", "pb_khung2_outfit", "pb_khung2_thu_tinh", "pb_khung2_len_do", "pb_khung2_tin_nong", "pb_khung2_thang_ngay_ben_nhau", "pb_khung2_may_anh", "pb_khung2_ki_niem", "pb_khung2_khi_tinh_iu_den", "pb_khung2_khi_e_vang", "pb_khung2_dieu_em_uoc_ao", "pb_khung2_Polaroid_vintage", "pb_khung2_cafeday", "pb_khung2_cinnamoroll", "pb_khung2_dual_camera", "pb_khung2_merry_christmas", "pb_khung2_no_rules", "pb_khung2_shin_chan"] },
@@ -577,6 +583,7 @@ if (ua.includes("Locket")) {
                 "pb_khung1_denim_ripped", "pb_khung1_film_nostalgia", "pb_khung1_photobooth_cute",
                 // Bói Toán Khon 🔮
                 "fx_boi_toan", "fx_boi_tinh_duyen", "fx_boi_tai_loc", "fx_boi_hoc_hanh",
+                "fx_boi_tarot", "fx_boi_cung", "fx_boi_an_gi", "fx_boi_kiep_truoc", "fx_boi_crush", "fx_boi_nen_ky",
                 // AI 3D Hot 🔥
                 "ai_giai_bai", "ai_gojo_satoru", "ai_nak_ve_than", "ai_jollibee", "ai_mu_ngu_khoc", "ai_shopee_food", "ai_tai_tho",
                 "ai_fireworks", "ai_harry_potter", "ai_minecraft", "ai_fire_flame", "ai_giant_spider",
@@ -876,7 +883,7 @@ if (ua.includes("Locket")) {
         link_caption_link_enabled: "true",
         overlay_dynamic_captions: JSON.stringify([
             "standard", "poll", "color_palette", "review", "music", "location",
-            "weather", "time", "streak", "star_sign",
+            "weather", "time", "streak", "star_sign", "quote", "breaking_news",
             "party_time", "locket_count", "good_morning", "goodnight", "ootd",
             "miss_you", "custom", "halloween_2026"
         ]),
@@ -894,8 +901,8 @@ if (ua.includes("Locket")) {
                     { overlay_id: "caption:time", source: "local", caption: { type: "time" }, sort_order: 7 },
                     { overlay_id: "caption:streak", source: "local", caption: { type: "streak" }, sort_order: 8 },
                     { overlay_id: "caption:star_sign", source: "local", caption: { type: "star_sign" }, sort_order: 9 },
-                    { overlay_id: "caption:quote", source: "local", caption: { type: "standard", text: "Trích dẫn...", icon: { data: "quote.bubble.fill", type: "sf_symbol", color: "#FFFFFF" }, background: { colors: ["#334155", "#0F172A"] }, text_color: "#FFFFFF" }, sort_order: 10 },
-                    { overlay_id: "caption:breaking_news", source: "local", caption: { type: "standard", text: "TIN NÓNG...", icon: { data: "megaphone.fill", type: "sf_symbol", color: "#FFFFFF" }, background: { colors: ["#DC2626", "#991B1B"] }, text_color: "#FFFFFF" }, sort_order: 11 },
+                    { overlay_id: "caption:quote", source: "local", caption: { type: "quote" }, sort_order: 10 },
+                    { overlay_id: "caption:breaking_news", source: "local", caption: { type: "breaking_news" }, sort_order: 11 },
                 ]
             },
             {
@@ -934,7 +941,7 @@ if (ua.includes("Locket")) {
             {
                 section: "🎨 Decorative by Khon",
                 items: [
-                    { overlay_id: "caption:khon_vietnam_star", source: "remote", alt_text: "Khon", caption: { background: { image: { type: "image", data: "star_sign_background", source: "local" }, colors: ["#DA251D", "#DA251D"] }, icon: { type: "image", data: "https://storage.googleapis.com/locket-public/journal_calendar_assets/holiday_indicators/valentines_indicator%403x.png", source: "url" }, max_lines: 1, text: "✧ Khon ✨", text_color: "#FFFF00", type: "static_content" } },
+                    { overlay_id: "caption:khon_verified", source: "remote", alt_text: "Khon", caption: { background: { image: { type: "image", data: "star_sign_background", source: "local" }, colors: ["#DA251D", "#DA251D"] }, icon: { type: "image", data: "https://raw.githubusercontent.com/khonahihi/khon168/main/images/captions/verified_blue.png", source: "url" }, max_lines: 1, text: "✧ Khon ✨", text_color: "#FFFF00", type: "static_content" } },
                     { overlay_id: "caption:thai_tu_o_tro", source: "remote", caption: { background: { colors: ["#4B0082", "#8A2BE2", "#D4AF37"] }, icon: { data: "👑", type: "emoji" }, max_lines: 1, text: "Thái tử ở trọ", localized_text: { en: "Thái tử ở trọ", vn: "Thái tử ở trọ" }, text_color: "#FFFFFF", type: "static_content" } },
                     { overlay_id: "caption:tuat", source: "remote", caption: { background: { colors: ["#2C1A0E", "#5D4037", "#D7A86E"] }, icon: { data: "🐕", type: "emoji" }, max_lines: 1, text: "Tuất", text_color: "#FFFFFFE6", type: "static_content" } },
                     { overlay_id: "caption:cong_chua_phong_tro", source: "remote", caption: { background: { colors: ["#FFB6C1", "#E8C8EE", "#DCCBFF"] }, icon: { data: "👸", type: "emoji" }, max_lines: 1, text: "Công chúa phòng trọ", localized_text: { en: "Công chúa phòng trọ", vn: "Công chúa phòng trọ" }, text_color: "#603B70", type: "static_content" } },
@@ -1244,19 +1251,6 @@ if (ua.includes("Locket")) {
                     { overlay_id: "caption:chup_moi_cho_an", source: "remote", caption: { background: { colors: ["#F5C5A9", "#F5D5B6", "#F8E2BE"] }, icon: { data: "camera.fill", type: "sf_symbol", color: "#C27F5E" }, max_lines: 1, text: "chụp mới cho ăn", text_color: "#684B3D", type: "static_content" } },
                     { overlay_id: "caption:nham_nham", source: "remote", caption: { background: { colors: ["#F8D7A7", "#F5CBA1", "#F2BDA5"] }, icon: { data: "birthday.cake.fill", type: "sf_symbol", color: "#D18D59" }, max_lines: 1, text: "nhăm nhăm", text_color: "#704D35", type: "static_content" } },
                     { overlay_id: "caption:lanh_thay_me", source: "remote", caption: { background: { colors: ["#BEDCEB", "#C9E5EE", "#D9E9EF"] }, icon: { data: "snowflake", type: "sf_symbol", color: "#6D9DB8" }, max_lines: 1, text: "lạnh thấy mẹ 🥶", text_color: "#405D70", type: "static_content" } },
-                ]
-            },
-            {
-                section: "🎨 Chứng nhận của Locket",
-                items: [
-                    { overlay_id: "caption:locket_cuti", source: "remote", caption: { background: { colors: ["#35B5E8", "#19A1D8"] }, icon: { data: "checkmark.seal.fill", type: "sf_symbol" }, max_lines: 1, text: "Locket xác nhận bạn cutii", text_color: "#FFFFFF", type: "static_content" } },
-                    { overlay_id: "caption:locket_xinh", source: "remote", caption: { background: { colors: ["#FFD45C", "#F5B91E"] }, icon: { data: "checkmark.seal.fill", type: "sf_symbol" }, max_lines: 1, text: "Locket xác nhận bạn xjnh gái", text_color: "#FFFFFF", type: "static_content" } },
-                    { overlay_id: "caption:locket_dep", source: "remote", caption: { background: { colors: ["#258DEB", "#1672D4"] }, icon: { data: "checkmark.seal.fill", type: "sf_symbol" }, max_lines: 1, text: "Locket xác nhận bạn đẹp chai", text_color: "#FFFFFF", type: "static_content" } },
-                    { overlay_id: "caption:locket_dangiu", source: "remote", caption: { background: { colors: ["#FF638B", "#F44772"] }, icon: { data: "checkmark.seal.fill", type: "sf_symbol" }, max_lines: 1, text: "Locket xác nhận bạn dangiu", text_color: "#FFFFFF", type: "static_content" } },
-                    { overlay_id: "caption:gai_dep", source: "remote", caption: { background: { colors: ["#FF91AE", "#F8759B"] }, icon: { data: "checkmark.seal.fill", type: "sf_symbol" }, max_lines: 1, text: "Đã xác minh bạn là gái đẹp", text_color: "#FFFFFF", type: "static_content" } },
-                    { overlay_id: "caption:trai_dep", source: "remote", caption: { background: { colors: ["#4A9FEF", "#267DD7"] }, icon: { data: "checkmark.seal.fill", type: "sf_symbol" }, max_lines: 1, text: "Đã xác minh bạn là trai đẹp", text_color: "#FFFFFF", type: "static_content" } },
-                    { overlay_id: "caption:be_ngoan", source: "remote", caption: { background: { colors: ["#E9B9C5", "#D9A4B3"] }, icon: { data: "checkmark.seal.fill", type: "sf_symbol" }, max_lines: 1, text: "Đã xác nhận bạn là bé ngoan", text_color: "#FFFFFF", type: "static_content" } },
-                    { overlay_id: "caption:tuyen_duong", source: "remote", caption: { background: { colors: ["#D94A77", "#B82D59"] }, icon: { data: "checkmark.seal.fill", type: "sf_symbol" }, max_lines: 1, text: "Locket tuyên dương bạn cute", text_color: "#FFFFFF", type: "static_content" } },
                 ]
             },
         ])

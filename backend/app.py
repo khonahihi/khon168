@@ -382,11 +382,11 @@ def _render_progress_card(shot_index: int, total_shots: int) -> bytes:
     draw = ImageDraw.Draw(im)
     draw.rounded_rectangle([(36, 36), (684, 684)], radius=48, outline=(245, 158, 11), width=6)
     title = f"PHOTOBOOTH  {shot_index} / {total_shots}"
-    sub = f"DA NHAN ANH {shot_index}/{total_shots}"
-    hint = "Nhan X de chup tam tiep theo"
-    draw.text((360, 290), title, fill=(245, 158, 11), anchor="mm")
-    draw.text((360, 360), sub, fill=(248, 250, 252), anchor="mm")
-    draw.text((360, 420), hint, fill=(148, 163, 184), anchor="mm")
+    sub = f"ĐÃ NHẬN ẢNH {shot_index}/{total_shots}"
+    hint = "Nhấn X để chụp tấm tiếp theo"
+    draw.text((360, 285), title, fill=(245, 158, 11), font=fortune._load_font(44, bold=True), anchor="mm")
+    draw.text((360, 360), sub, fill=(248, 250, 252), font=fortune._load_font(30, bold=True), anchor="mm")
+    draw.text((360, 425), hint, fill=(148, 163, 184), font=fortune._load_font(22, bold=False), anchor="mm")
     buf = io.BytesIO()
     im.save(buf, format="PNG")
     return buf.getvalue()

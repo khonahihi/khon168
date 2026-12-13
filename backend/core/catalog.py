@@ -12,6 +12,7 @@ from pathlib import Path
 
 from core.composition import DEFAULT_TEMPLATE_DIR, infer_slot_count
 from core.filters import LOCAL_FILTERS
+from core.fortune import FORTUNE_PRESETS
 
 # Cấu hình khả năng Camera thông thường (phân định rõ Backend vs Frontend)
 STANDARD_CAMERA_CAPABILITIES = {
@@ -274,12 +275,10 @@ def build_unified_catalog(template_dir: Path | None = None, *, ai_providers: lis
             "items": ai_items,
         },
         "fortune": {
-            "count": 4,
+            "count": len(FORTUNE_PRESETS),
             "items": [
-                {"id": "fx_boi_toan", "name": "Bói Toán Hôm Nay", "group": "fortune", "processing": "filter"},
-                {"id": "fx_boi_tinh_duyen", "name": "Bói Tình Duyên", "group": "fortune", "processing": "filter"},
-                {"id": "fx_boi_tai_loc", "name": "Bói Tài Lộc", "group": "fortune", "processing": "filter"},
-                {"id": "fx_boi_hoc_hanh", "name": "Bói Học Hành", "group": "fortune", "processing": "filter"},
+                {"id": fid, "name": fname, "group": "fortune", "processing": "filter"}
+                for fid, fname in FORTUNE_PRESETS.items()
             ],
         },
         "photobooth": {
