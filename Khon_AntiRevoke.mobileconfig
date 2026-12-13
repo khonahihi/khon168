@@ -22,9 +22,9 @@
       <key>PayloadDescription</key>
       <string>DNS chống thu hồi Locket Gold qua Cloudflare DoH 24/7 .</string>
       <key>PayloadDisplayName</key>
-      <string>KHON168 Anti-Revoke DNS</string>
+      <string>KHON Anti-Revoke DNS</string>
       <key>PayloadIdentifier</key>
-      <string>com.khon168.dns.antirevoke</string>
+      <string>com.khon.dns.antirevoke</string>
       <key>PayloadType</key>
       <string>com.apple.dnsSettings.managed</string>
       <key>PayloadUUID</key>
@@ -40,9 +40,9 @@
   <key>PayloadDisplayName</key>
   <string>Khon DNS 👑</string>
   <key>PayloadIdentifier</key>
-  <string>com.khon168.profile.dns</string>
+  <string>com.khon.profile.dns</string>
   <key>PayloadOrganization</key>
-  <string>KHON168</string>
+  <string>KHON</string>
   <key>PayloadRemovalDisallowed</key>
   <false/>
   <key>PayloadType</key>

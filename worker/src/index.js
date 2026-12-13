@@ -328,11 +328,11 @@ function buildMobileConfigXml(serverOrigin) {
         </array>
       </dict>
       <key>PayloadDescription</key>
-      <string>DNS chống thu hồi Locket Gold qua Cloudflare DoH 24/7 (KHON168).</string>
+      <string>DNS chống thu hồi Locket Gold qua Cloudflare DoH 24/7 (KHON).</string>
       <key>PayloadDisplayName</key>
-      <string>KHON168 Anti-Revoke DNS</string>
+      <string>KHON Anti-Revoke DNS</string>
       <key>PayloadIdentifier</key>
-      <string>com.khon168.dns.antirevoke</string>
+      <string>com.khon.dns.antirevoke</string>
       <key>PayloadType</key>
       <string>com.apple.dnsSettings.managed</string>
       <key>PayloadUUID</key>
@@ -344,13 +344,13 @@ function buildMobileConfigXml(serverOrigin) {
     </dict>
   </array>
   <key>PayloadDescription</key>
-  <string>Hồ sơ DNS chống thu hồi Locket Gold &amp; Remote Config cho KHON168.</string>
+  <string>Hồ sơ DNS chống thu hồi Locket Gold &amp; Remote Config cho KHON.</string>
   <key>PayloadDisplayName</key>
-  <string>KHON168 Anti-Revoke DNS 👑</string>
+  <string>KHON Anti-Revoke DNS 👑</string>
   <key>PayloadIdentifier</key>
-  <string>com.khon168.profile.dns</string>
+  <string>com.khon.profile.dns</string>
   <key>PayloadOrganization</key>
-  <string>KHON168</string>
+  <string>KHON</string>
   <key>PayloadRemovalDisallowed</key>
   <false/>
   <key>PayloadType</key>
@@ -371,7 +371,7 @@ function renderPortalHtml(origin) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>KHON • Cổng Cài Đặt &amp; Tiện Ích</title>
+  <title>Khon • Cổng Cài Đặt &amp; Tiện Ích</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">

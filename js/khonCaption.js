@@ -158,8 +158,8 @@
     if (schema && Array.isArray(schema.enum) && schema.enum.length) return schema.enum[0];
     if (key === "category") return pickedNews.category;
     if (/^(author|author_name|attribution|source)$/i.test(key)) return pickedQuote.author;
-    if (/^(subtext|subtitle|description|detail)$/i.test(key)) return pickedNews.subtext;
-    if (/^(headline|title)$/i.test(key)) return pickedNews.headline;
+    if (/^(subtext|subtitle|description|detail)$/i.test(key)) return isNews ? pickedNews.subtext : pickedQuote.author;
+    if (/^(headline|title)$/i.test(key)) return isNews ? pickedNews.headline : pickedQuote.quote;
     return isNews ? pickedNews.headline : pickedQuote.quote;
   }
 

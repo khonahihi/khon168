@@ -482,8 +482,8 @@ def _draw_card(
 
     card_h = pad_y * 2 + hdr_h + ttl_h + len(wrapped) * line_h + gap_after_body + ftr_h
     card_h = min(card_h, int(h * 0.54))
-    # Chừa khoảng trống phía dưới (~21%) để nằm gọn phía trên nút pill của Locket
-    bottom_safe = max(110, int(h * 0.21))
+    # Đặt thẻ thấp xuống (~9.5% từ đáy) để tránh che mặt và phần footer nằm gọn sau nút pill Locket
+    bottom_safe = max(48, int(h * 0.095))
     y0 = max(24, h - card_h - bottom_safe)
     x0, x1, y1 = margin_x, w - margin_x, y0 + card_h
     cx = (x0 + x1) // 2
@@ -547,7 +547,7 @@ def render_fortune_card(image_bytes: bytes, preset_id: str) -> bytes:
     lucky_num = secrets.randbelow(90) + 10
     lucky_color = secrets.choice(_LUCKY_COLORS)
     header = FORTUNE_PRESETS.get(preset_id, "Quẻ Bói Hôm Nay")
-    footer = f"Số may mắn: {lucky_num}  •  Màu hợp: {lucky_color}  •  KHON168"
+    footer = f"Số may mắn: {lucky_num}  •  Màu hợp: {lucky_color}  •  KHON"
     return _draw_card(canvas, header, title, [desc], footer, theme_key=preset_id)
 
 
@@ -603,4 +603,4 @@ def solve_homework_on_image(image_bytes: bytes, mime: str = "image/jpeg") -> byt
     canvas = _prepare_canvas(image_bytes)
     answer = _ask_gemini_homework(image_bytes, mime, api_key)
     lines = [ln.strip() for ln in answer.splitlines() if ln.strip()]
-    return _draw_card(canvas, "AI Giải Bài Tập", "ĐÁP ÁN", lines, "KHON168 • Gemini Vision", theme_key="homework")
+    return _draw_card(canvas, "AI Giải Bài Tập", "ĐÁP ÁN", lines, "KHON • Gemini Vision", theme_key="homework")

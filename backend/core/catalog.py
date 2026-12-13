@@ -221,11 +221,47 @@ AI_PRESETS: dict[str, dict] = {
         "group": "khon_boi",
         "reference_image": "ai_cr7_portugal.png",
         "prompt": (
-            "Show the person in the first photo with the exact same face, hairstyle, pose, and background, "
-            "dressed in the complete red Portugal national football team kit shown in the second reference image "
-            "(long-sleeve red wavy-pattern jersey with V-neck teal trim, white Puma logo, Portugal crest, number 7 on the chest, "
-            "white captain armband on the left sleeve, matching red shorts with number 7 and Puma logo, and red socks if legs are visible). "
-            "Completely ignore the grass pitch background in the second reference image and preserve the exact original background from the first photo."
+            "Virtual try-on edit: Keep the exact person from the first image—preserving 100% of their face, facial expression, "
+            "hairstyle, skin tone, body proportions, pose, lighting, and exact original background. "
+            "Replace only their clothing with the complete Portugal 2026 World Cup national football team kit from the second reference image: "
+            "crimson-red short-sleeve jersey with subtle horizontal wavy pattern, teal-green V-neck collar and sleeve cuff trim, "
+            "white Puma logo on the right chest, Portugal FPF crest on the left chest, white number 7 centered on the chest, "
+            "and a blue captain armband on the left sleeve. If legs and feet are visible in the first image, also dress them in "
+            "matching crimson-red shorts with white number 7 and Puma logo on the left leg and Portugal crest on the right leg, "
+            "crimson-red socks with teal top trim, and bright pink boots. Do not copy the skin tone, pose, or gray studio background "
+            "from the second image; match natural fabric folds and shadows to the first image."
+        ),
+    },
+    "ai_messi_argentina": {
+        "name": "Messi Argentina",
+        "group": "khon_boi",
+        "reference_image": "ai_messi_argentina.png",
+        "prompt": (
+            "Virtual try-on edit: Keep the exact person from the first image—preserving 100% of their face, facial expression, "
+            "hairstyle, skin tone, body proportions, pose, natural arms without adding tattoos, lighting, and exact original background. "
+            "Replace only their clothing with the complete Argentina 2026 World Cup national football team kit from the second reference image: "
+            "white and sky-blue vertical striped short-sleeve jersey with dark navy collar, sleeve trim, and shoulder stripes, "
+            "gold Adidas logo on the right chest, gold FIFA World Champions shield centered above a dark navy number 10, "
+            "and gold AFA crest with 3 stars on the left chest. If legs and feet are visible in the first image, also dress them in "
+            "dark navy shorts with sky-blue trim, gold number 10 on the left leg and AFA crest on the right leg, "
+            "dark navy socks with sky-blue top band and gold AFA details, and white-blue football boots. Do not copy the tattoos, "
+            "hand pose, or gray studio background from the second image; match natural fabric folds and lighting to the first image."
+        ),
+    },
+    "ai_neymar_brazil": {
+        "name": "Neymar Brazil",
+        "group": "khon_boi",
+        "reference_image": "ai_neymar_brazil.png",
+        "prompt": (
+            "Virtual try-on edit: Keep the exact person from the first image—preserving 100% of their face, facial expression, "
+            "hairstyle, skin tone, body proportions, pose, natural arms without adding tattoos, lighting, and exact original background. "
+            "Replace only their clothing with the complete Brazil 2026 World Cup national football team kit from the second reference image: "
+            "bright canary-yellow short-sleeve jersey with teal-blue collar and sleeve trim, teal Nike swoosh on the right chest, "
+            "CBF Brazil crest with 5 stars on the left chest, and royal-blue number 10 centered on the chest. "
+            "If legs and feet are visible in the first image, also dress them in royal-blue shorts with white number 10 and Nike swoosh "
+            "on the left leg and CBF crest on the right leg, white-yellow-teal banded socks with teal Nike swoosh, "
+            "and pink-orange-blue football boots. Do not copy the tattoos, pose, or gray studio background from the second image; "
+            "match natural fabric folds and lighting to the first image."
         ),
     },
 }
