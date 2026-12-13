@@ -716,6 +716,8 @@ async function handleGenerateCaption(request) {
 
   const defaultVal = (key, schema) => {
     if (schema && Array.isArray(schema.enum) && schema.enum.length) return schema.enum[0];
+    if (schema && (schema.type === "integer" || schema.type === "number")) return 100;
+    if (schema && schema.type === "boolean") return true;
     if (key === "category") return pickedNews.category;
     if (/^(author|author_name|attribution|source)$/i.test(key)) return pickedQuote.author;
     if (/^(subtext|subtitle|description|detail)$/i.test(key)) return isNews ? pickedNews.subtext : pickedQuote.author;
@@ -748,7 +750,7 @@ async function handleGenerateCaption(request) {
     ? JSON.stringify(schemaBuilt)
     : isNews
       ? pickedNews.headline
-      : `${pickedQuote.quote}\n— ${pickedQuote.author}`;
+      : pickedQuote.quote;
 
   const dataPayload =
     schemaBuilt && typeof schemaBuilt === "object" && !Array.isArray(schemaBuilt)
@@ -796,7 +798,15 @@ async function handleGenerateCaption(request) {
     category: pickedNews.category,
     data: dataPayload,
   };
-  const payload = JSON.stringify({ result: resultObj });
+  const payload = JSON.stringify({
+    status: 200,
+    caption: captionValue,
+    text: captionValue,
+    quote: pickedQuote.quote,
+    author: pickedQuote.author,
+    data: dataPayload,
+    result: resultObj,
+  });
   return new Response(wantsStream ? `data: ${payload}\n\n` : payload, {
     status: 200,
     headers: {
