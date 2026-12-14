@@ -332,4 +332,28 @@ test("Worker Gateway: Portal HTML, tải Khon_AntiRevoke.mobileconfig và DoH ch
   const dbgJson = await dbgRes.json();
   assert.equal(dbgJson.lastCaptionShape.hasSchema, true);
   assert.deepEqual(dbgJson.lastCaptionShape.schemaTree, { quote: "string", author: "string" });
+
+  // Case thực tế Locket iOS: { data: { analytics, model, image_base64, prompt } } không có response_format
+  const capLocketQuote = await worker.fetch(
+    new Request("https://gateway.khonahihi.workers.dev/generateCaption", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Khon-Token": env.APP_ACCESS_TOKEN },
+      body: JSON.stringify({
+        data: {
+          analytics: { feature: "quote" },
+          model: "gemini-flash",
+          image_base64: "breaking_news_false_positive_in_base64_headline",
+          prompt: "Generate a short quote with author for this photo",
+        },
+      }),
+    }),
+    env
+  );
+  assert.equal(capLocketQuote.status, 200);
+  const locketQuoteJson = await capLocketQuote.json();
+  assert.ok(typeof locketQuoteJson.result.data.quote === "string" && locketQuoteJson.result.data.quote.length > 0);
+  assert.ok(typeof locketQuoteJson.result.data.author === "string" && locketQuoteJson.result.data.author.length > 0);
+  const dbgRes2 = await worker.fetch(new Request("https://gateway.khonahihi.workers.dev/debug/caption-shape"), env);
+  const dbgJson2 = await dbgRes2.json();
+  assert.equal(dbgJson2.lastCaptionShape.isNews, false);
 });

@@ -1119,7 +1119,11 @@ async function handleGenerateCaption(request) {
     parsed = {};
   }
   const d = parsed && parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
-  const isNews = /breaking[_ -]*news|live[_ -]*now|tin nóng|headline/i.test(raw);
+  const promptText = typeof d.prompt === "string" ? d.prompt : "";
+  const analyticsText = d.analytics ? JSON.stringify(d.analytics) : "";
+  const metaText = `${promptText} ${analyticsText} ${d.style || ""} ${d.type || ""}`;
+  const isQuote = /\bquote\b|trích dẫn|\bauthor\b/i.test(metaText) && !/breaking[_ -]*news|live[_ -]*now/i.test(analyticsText);
+  const isNews = !isQuote && /breaking[_ -]*news|live[_ -]*now|tin nóng|headline/i.test(metaText || raw);
   const pickQuote = () => CAPTION_QUOTES[Math.floor(Math.random() * CAPTION_QUOTES.length)];
   const pickNews = () => CAPTION_NEWS[Math.floor(Math.random() * CAPTION_NEWS.length)];
   const pickedQuote = pickQuote();
@@ -1221,20 +1225,15 @@ async function handleGenerateCaption(request) {
   const dataPayload =
     schemaBuilt && typeof schemaBuilt === "object" && !Array.isArray(schemaBuilt)
       ? { ...schemaBuilt, caption: captionValue, text: captionValue }
-      : isNews
-        ? {
-            caption: captionValue,
-            text: captionValue,
-            headline: pickedNews.headline,
-            subtext: pickedNews.subtext,
-            category: pickedNews.category,
-          }
-        : {
-            caption: captionValue,
-            text: captionValue,
-            quote: pickedQuote.quote,
-            author: pickedQuote.author,
-          };
+      : {
+          caption: captionValue,
+          text: captionValue,
+          quote: pickedQuote.quote,
+          author: pickedQuote.author,
+          headline: pickedNews.headline,
+          subtext: pickedNews.subtext,
+          category: pickedNews.category,
+        };
 
   const wantsStream = /text\/event-stream/i.test(request.headers.get("Accept") || "");
   if (request.method === "POST") {
@@ -1245,6 +1244,9 @@ async function handleGenerateCaption(request) {
       bodyLength: raw.length,
       topKeys: parsed && typeof parsed === "object" ? Object.keys(parsed).slice(0, 20) : [],
       dataKeys: d && typeof d === "object" ? Object.keys(d).slice(0, 20) : [],
+      model: typeof d.model === "string" ? d.model : "",
+      analyticsKeys: d.analytics && typeof d.analytics === "object" ? Object.keys(d.analytics).slice(0, 20) : [],
+      promptSnippet: promptText.slice(0, 300),
       hasSchema,
       schemaTree: hasSchema ? summarizeSchema(nested.schema) : null,
       isNews,
