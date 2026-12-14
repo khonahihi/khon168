@@ -55,7 +55,7 @@ locket_status = type=http-request,pattern=^http:\/\/khon168\.invalid(?:\/|$),scr
 locket_user = type=http-response,pattern=^https?:\/\/(?:api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/[A-Za-z0-9_]*[Uu]ser[A-Za-z0-9_]*\/?(?:\?[^#]*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonUser.js,requires-body=true,max-size=2097152,timeout=10
 
 # Probe bắt cấu trúc JSON API thật (chỉ chạy khi bật ở http://khon168.invalid)
-locket_probe = type=http-response,pattern=^https?:\/\/(api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/(?:[^?#]*\/)?(?:generateFilteredImage|generateCaption)(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonProbe.js,requires-body=true,max-size=-1,timeout=20
+locket_probe = type=http-response,pattern=^https?:\/\/(api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net|gateway\.khonahihi\.workers\.dev)\/(?:[^?#]*\/)?(?:generateFilteredImage|generateCaption)(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonProbe.js,requires-body=true,max-size=-1,timeout=20
 
 # ==========================================
 # YOUTUBE
