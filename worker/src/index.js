@@ -1162,7 +1162,7 @@ async function handleGenerateCaption(request) {
     const t = resolveType(schema);
     if (t === "integer" || t === "number") return 100;
     if (t === "boolean") return true;
-    if (key === "category") return nItem.category;
+    if (key === "category") return isNews ? nItem.category : "Quote";
     if (/^(author|author_name|attribution|source|by|writer|speaker|person|quoted_by|author_title)$/i.test(key)) {
       return qItem.author;
     }
@@ -1176,8 +1176,8 @@ async function handleGenerateCaption(request) {
     if (!s || typeof s !== "object") return defaultVal(key, null, qItem, nItem);
     const t = resolveType(s);
     if (t === "array") {
-      const minItems = Number(s.minItems && s.minItems.value !== undefined ? s.minItems.value : s.minItems) || 1;
-      const count = Math.max(1, Math.min(minItems, 3));
+      const minItems = Number(s.minItems && s.minItems.value !== undefined ? s.minItems.value : s.minItems) || (key === "quotes" ? 5 : 1);
+      const count = Math.max(1, Math.min(minItems, 5));
       return Array.from({ length: count }, (_, idx) =>
         buildFromSchema(
           s.items || { type: "string" },
@@ -1272,6 +1272,7 @@ async function handleGenerateCaption(request) {
     headline: pickedNews.headline,
     subtext: pickedNews.subtext,
     category: pickedNews.category,
+    ...(schemaBuilt && typeof schemaBuilt === "object" && !Array.isArray(schemaBuilt) ? schemaBuilt : {}),
     data: dataPayload,
   };
   const payload = JSON.stringify({ result: resultObj });
