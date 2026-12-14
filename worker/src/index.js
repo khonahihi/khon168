@@ -653,6 +653,7 @@ function renderPortalHtml(origin) {
     <div class="orb orb-3"></div>
   </div>
 
+  <!-- 1. THANH ĐIỀU HƯỚNG TRÊN CÙNG -->
   <nav class="nav">
     <a class="nav-brand" href="#top">
       <img class="nav-avatar" src="${avatarUrl}" alt="Khon Avatar">
@@ -667,6 +668,7 @@ function renderPortalHtml(origin) {
   </nav>
 
   <main class="wrap" id="top">
+    <!-- 2. HERO: AVATAR, TRẠNG THÁI BACKEND & CÁC NÚT CÀI ĐẶT -->
     <section class="card is-visible">
       <div class="hero-top">
         <span class="brand-pill">
@@ -726,6 +728,7 @@ function renderPortalHtml(origin) {
       </div>
     </section>
 
+    <!-- 3. GIỚI THIỆU 6 TÍNH NĂNG & MỞ MODAL XEM MẪU PNG -->
     <section class="card" id="features">
       <div class="section-head">
         <h2 class="section-title">✨ Tính năng nổi bật</h2>
@@ -782,6 +785,7 @@ function renderPortalHtml(origin) {
       </div>
     </section>
 
+    <!-- 4. GÓI TRẢI NGHIỆM & GIỚI HẠN LƯỢT DÙNG -->
     <section class="card" id="pricing">
       <div class="section-head">
         <h2 class="section-title">💎 Gói Trải Nghiệm Hệ Thống</h2>
@@ -806,6 +810,7 @@ function renderPortalHtml(origin) {
       </div>
     </section>
 
+    <!-- 5. HƯỚNG DẪN CÀI ĐẶT 4 BƯỚC TRÊN IPHONE -->
     <section class="card" id="guide">
       <div class="section-head">
         <h2 class="section-title">📱 Hướng dẫn cài đặt nhanh (Safari)</h2>
@@ -834,6 +839,7 @@ function renderPortalHtml(origin) {
     <p class="foot">KHON Edge Gateway • Powered by Cloudflare Workers • <a href="/usage" style="color:var(--muted);text-decoration:none">📊 Thống kê lượt dùng</a></p>
   </main>
 
+  <!-- 6. MODAL XEM TRƯỚC MẪU PNG / FILTER -->
   <div class="modal-backdrop" id="previewModal" onclick="if(event.target===this)closePreview()">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="modal-head">
@@ -1092,8 +1098,29 @@ const CAPTION_NEWS = [
   { headline: "TIN NÓNG: NHIỆT ĐỘ THỜI TIẾT NÓNG KHÔNG BẰNG VISUAL NÀY", subtext: "Cảnh báo chói mắt khi xem ảnh", category: "TIN NÓNG" },
   { headline: "CẬP NHẬT NHANH: TRẠNG THÁI HIỆN TẠI LÀ ĐANG CHILL HẾT NẤC", subtext: "Không nhận áp lực, chỉ nhận trà sữa", category: "LIVE NOW" },
   { headline: "THÔNG CÁO BÁO CHÍ: TỪ NAY CHỈ SỐNG LOWKEY VÀ XINH ĐẸP", subtext: "Ai hỏi thì bảo đang bận tỏa sáng", category: "BREAKING NEWS" },
+  { headline: "TIN KHẨN: ĐỘ OVERTHINKING ĐÃ CHẠM MỐC BÁO ĐỘNG ĐỎ", subtext: "Nghĩ nhiều quá nên phải chụp Locket giải tỏa", category: "BREAKING NEWS" },
+  { headline: "LIVE NOW: ĐANG TRONG TRẠNG THÁI HẾT PIN XÃ GIAO", subtext: "Chỉ giao tiếp bằng ảnh và meme", category: "LIVE NOW" },
+  { headline: "TIN NÓNG: PHÁT HIỆN NGƯỜI VỪA NGỦ DẬY ĐÃ ĐÒI ĐI NGỦ TIẾP", subtext: "Giấc ngủ là chân ái cuộc đời", category: "TIN NÓNG" },
+  { headline: "BẢN TIN CHÍNH THỨC: HÔM NAY TỪ CHỐI MỌI DEADLINE", subtext: "Tâm trạng chỉ hợp đi dạo và uống matcha", category: "BREAKING NEWS" },
+  { headline: "CẢNH BÁO: TÍN HIỆU VŨ TRỤ BẢO HÔM NAY PHẢI ĂN NGON", subtext: "Bỏ qua chế độ giảm cân trong 24 giờ tới", category: "LIVE NOW" },
+  { headline: "TIN ĐỘC QUYỀN: CRUSH VỪA SEEN TIN NHẮN CÁCH ĐÂY 3 GIỜ", subtext: "Vẫn đang tự an ủi là người ta bận", category: "BREAKING NEWS" },
+  { headline: "TRỰC TIẾP: VÍ TIỀN ĐANG HẤP HỐI TRƯỚC NGÀY LƯƠNG VỀ", subtext: "Sống qua ngày bằng niềm tin và mì gói", category: "LIVE NOW" },
+  { headline: "TIN VỈA HÈ: ĐỘ LƯỜI HÔM NAY ĐẠT CHỈ SỐ KỶ LỤC", subtext: "Nằm im một chỗ cũng thấy mệt", category: "TIN NÓNG" },
+  { headline: "THÔNG BÁO: ĐÃ BẬT CHẾ ĐỘ VÔ TRI TOÀN PHẦN", subtext: "Không suy nghĩ, không lo âu, chỉ cười", category: "LIVE NOW" },
+  { headline: "CẬP NHẬT: TÓC HÔM NAY NGOAN BẤT NGỜ KHÔNG CẦN CHỈNH", subtext: "Phải chụp ngay kẻo 5 phút nữa lại xù", category: "BREAKING NEWS" },
+  { headline: "TIN NÓNG HỔI: CƠN THÈM TRÀ SỮA ĐÃ VƯỢT QUÁ TẦM KIỂM SOÁT", subtext: "Cần một ly full topping ngay lập tức", category: "TIN NÓNG" },
+  { headline: "LIVE NOW: ĐANG GIẢ VỜ CHĂM CHỈ NHƯNG THỰC RA ĐANG LƯỚT LOCKET", subtext: "Ánh mắt tập trung nhưng tâm hồn đi chơi", category: "LIVE NOW" },
+  { headline: "BÁO ĐỘNG: MỨC ĐỘ HƯỚNG NỘI ĐÃ TĂNG LÊN 999%", subtext: "Xin phép hủy mọi kèo đột xuất hôm nay", category: "BREAKING NEWS" },
+  { headline: "TIN MỚI NHẬN: PHÁT HIỆN MỘT TÂM HỒN ĐẸP ĐANG CẦN ĐƯỢC DỖ", subtext: "Dỗ bằng đồ ăn là hiệu quả nhất", category: "TIN NÓNG" },
+  { headline: "TRỰC TIẾP TỪ HIỆN TRƯỜNG: ĐANG CỐ GẮNG LÀM NGƯỜI LỚN", subtext: "Nhưng vẫn muốn được lì xì và đi ngủ sớm", category: "LIVE NOW" },
+  { headline: "THÔNG TIN MẬT: HÔM NAY VISUAL ĐANG Ở ĐỈNH CAO PHONG ĐỘ", subtext: "Camera thường cũng không làm khó được", category: "BREAKING NEWS" },
+  { headline: "TIN KHẨN CẤP: ĐÃ ĐẾN GIỜ TỰ THƯỞNG CHO BẢN THÂN", subtext: "Chưa làm gì nhiều nhưng vẫn thấy xứng đáng", category: "TIN NÓNG" },
+  { headline: "LIVE NOW: ĐANG ĐỢI AI ĐÓ RỦ ĐI CÀ PHÊ CHIỀU", subtext: "Lên đồ sẵn rồi chỉ thiếu người rủ", category: "LIVE NOW" },
+  { headline: "BẢN TIN CUỐI NGÀY: MỌI CHUYỆN RỒI SẼ ỔN THÔI", subtext: "Còn nếu chưa ổn thì đi ngủ mai tính tiếp", category: "BREAKING NEWS" },
+  { headline: "CẢNH BÁO NHẸ: AI XEM ẢNH NÀY XONG NHỚ THẢ TIM", subtext: "Không thả tim là tối nay mất ngủ đó", category: "TIN NÓNG" },
 ];
 
+// [KHON168] Quote & Breaking News (/generateCaption): giữ nguyên toàn bộ logic đã triển khai, không xóa.
 async function handleGenerateCaption(request) {
   if (request.method !== "POST" && request.method !== "GET") {
     return jsonError(405, "method_not_allowed", "Chỉ hỗ trợ GET/POST cho /generateCaption.");
@@ -1162,7 +1189,7 @@ async function handleGenerateCaption(request) {
     const t = resolveType(schema);
     if (t === "integer" || t === "number") return 100;
     if (t === "boolean") return true;
-    if (key === "category") return isNews ? nItem.category : "Quote";
+    if (key === "category") return isNews ? nItem.category : "quote";
     if (/^(author|author_name|attribution|source|by|writer|speaker|person|quoted_by|author_title)$/i.test(key)) {
       return qItem.author;
     }
@@ -1217,7 +1244,9 @@ async function handleGenerateCaption(request) {
   const hasSchema = Boolean(nested && nested.schema && typeof nested.schema === "object");
   const schemaBuilt = hasSchema ? buildFromSchema(nested.schema, "caption") : null;
   const captionValue = hasSchema
-    ? JSON.stringify(schemaBuilt)
+    ? Array.isArray(schemaBuilt && schemaBuilt.quotes)
+      ? pickedQuote.quote
+      : JSON.stringify(schemaBuilt)
     : isNews
       ? pickedNews.headline
       : pickedQuote.quote;

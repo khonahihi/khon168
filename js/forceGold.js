@@ -69,7 +69,7 @@ if (ua.includes("Locket")) {
             feature_set: [
                 {
                     title: "Khon 💖",
-                    body: "Khon98_",
+                    body: "_Khon98",
                     imageURL: "https://i.postimg.cc/D0hvWHdj/khon16.png"
                 }
             ],
@@ -945,7 +945,6 @@ if (ua.includes("Locket")) {
                 section: "🎨 Decorative by Khon",
                 items: [
                     { overlay_id: "caption:khon_sakura", source: "remote", alt_text: "Khon", caption: { background: { image: { type: "image", data: "https://heylocket.xyz/uploads/capanim/capbg_sakura.gif", source: "url" }, colors: ["#FFB7C5", "#FF8FAB"] }, icon: { type: "image", data: "https://raw.githubusercontent.com/khonahihi/khon168/main/images/captions/verified_blue.png", source: "url" }, max_lines: 1, text: "Khon", text_color: "#FFFFFF", type: "static_content" } },
-                    { overlay_id: "caption:khon_verified", source: "remote", alt_text: "Khon", caption: { background: { image: { type: "image", data: "star_sign_background", source: "local" }, colors: ["#DA251D", "#DA251D"] }, icon: { type: "image", data: "https://raw.githubusercontent.com/khonahihi/khon168/main/images/captions/verified_blue.png", source: "url" }, max_lines: 1, text: "✧ Khon ✨", text_color: "#FFFF00", type: "static_content" } },
                     { overlay_id: "caption:thai_tu_o_tro", source: "remote", caption: { background: { colors: ["#4B0082", "#8A2BE2", "#D4AF37"] }, icon: { data: "👑", type: "emoji" }, max_lines: 1, text: "Thái tử ở trọ", localized_text: { en: "Thái tử ở trọ", vn: "Thái tử ở trọ" }, text_color: "#FFFFFF", type: "static_content" } },
                     { overlay_id: "caption:tuat", source: "remote", caption: { background: { colors: ["#2C1A0E", "#5D4037", "#D7A86E"] }, icon: { data: "🐕", type: "emoji" }, max_lines: 1, text: "Tuất", text_color: "#FFFFFFE6", type: "static_content" } },
                     { overlay_id: "caption:cong_chua_phong_tro", source: "remote", caption: { background: { colors: ["#FFB6C1", "#E8C8EE", "#DCCBFF"] }, icon: { data: "👸", type: "emoji" }, max_lines: 1, text: "Công chúa phòng trọ", localized_text: { en: "Công chúa phòng trọ", vn: "Công chúa phòng trọ" }, text_color: "#603B70", type: "static_content" } },
@@ -974,15 +973,6 @@ if (ua.includes("Locket")) {
                     { overlay_id: "caption:phu_nu", source: "remote", caption: { background: { colors: ["#FFB6C1", "#E8C8EE", "#DCCBFF"] }, icon: { data: "💐", type: "emoji" }, max_lines: 1, text: "Phụ nữ", localized_text: { en: "Phụ nữ", vn: "Phụ nữ" }, text_color: "#603B70", type: "static_content" } },
                     { overlay_id: "caption:iphone_kid", source: "remote", caption: { background: { colors: ["#C0C0C0"] }, icon: { data: "📱", type: "emoji" }, max_lines: 1, text: "iPhone Kid", localized_text: { en: "iPhone Kid", vn: "iPhone Kid" }, text_color: "#FFFFFF", type: "static_content" } },
                     { overlay_id: "caption:ipad_kid", source: "remote", caption: { background: { colors: ["#EFEBE1"] }, icon: { data: "📱", type: "emoji" }, max_lines: 1, text: "iPad Kid", localized_text: { en: "iPad Kid", vn: "iPad Kid" }, text_color: "#FFFFFF", type: "static_content" } }
-                ]
-            },
-            {
-                section: "🎨 Decorative by Duy Vinh",
-                items: [
-                    { overlay_id: "caption:love_vietnam", source: "remote", alt_text: "Tôi yêu Việt Nam", caption: { background: { image: { type: "image", data: "star_sign_background", source: "local" }, colors: ["#DA251D", "#DA251D"] }, icon: { type: "image", data: "https://storage.googleapis.com/locket-public/journal_calendar_assets/holiday_indicators/valentines_indicator%403x.png", source: "url" }, max_lines: 1, text: "Tôi yêu Việt Nam", text_color: "#FFFF00", type: "static_content" } },
-                    { overlay_id: "caption:film_diary", source: "remote", alt_text: "Một ngày rất chill", caption: { background: { image: { type: "image", data: "https://public.locketcamera.com/locket-public/gold_promos/gold_promo_camera_roll.png", source: "url" }, colors: ["#D2B48C", "#8B4513"] }, icon: { type: "image", data: "https://public.locketcamera.com/locket-public/journal_calendar_assets/holiday_indicators/st_patricks_indicator%403x.png", source: "url" }, max_lines: 1, text: "Một ngày rất chill", text_color: "#FFFDD0", type: "static_content" } },
-                    { overlay_id: "caption:strangers", source: "remote", alt_text: "Người lạ", caption: { background: { image: { type: "image", data: "https://public.locketcamera.com/locket-public/gold_promos/gold_promo_views.png", source: "url" }, colors: ["#1C1C1E", "#2C2C2E"] }, icon: { data: "eye.fill", type: "sf_symbol", color: "#0A84FF" }, max_lines: 1, text: "Người lạ", text_color: "#FFFFFF", type: "static_content" } },
-                    { overlay_id: "caption:genz_flex", source: "remote", alt_text: "Mood: Chill", caption: { background: { image: { type: "image", data: "https://public.locketcamera.com/locket-public/gold_promos/gold_promo_widgets.png", source: "url" }, colors: ["#FF9A9E", "#FECFEF"] }, icon: { data: "camera.fill", type: "sf_symbol", color: "#FF007F" }, max_lines: 1, text: "Mood: Chill 💅", text_color: "#FFFFFF", type: "static_content" } },
                 ]
             },
             {
