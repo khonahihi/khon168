@@ -70,7 +70,7 @@ if (ua.includes("Locket")) {
                 {
                     title: "Khon 💖",
                     body: "_Khon98",
-                    imageURL: "https://i.postimg.cc/D0hvWHdj/khon16.png"
+                    imageURL: "https://raw.githubusercontent.com/khonahihi/khon168/main/images/khonahihi.png"
                 }
             ],
             primary_button_title: "Done!",
