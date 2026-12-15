@@ -33,6 +33,7 @@ FORTUNE_PRESETS: dict[str, str] = {
     "fx_boi_kiep_truoc": "Kiếp Trước Bạn Là...",
     "fx_boi_crush": "Crush Nghĩ Gì Về Bạn?",
     "fx_boi_nen_ky": "Nay Nên Hay Kỵ?",
+    "fx_boi_so_may_man": "Số May Mắn Hôm Nay Là?",
 }
 
 _FORTUNES: dict[str, list[tuple[str, str]]] = {
@@ -346,6 +347,15 @@ _CARD_THEMES: dict[str, tuple[tuple[int, int, int], ...]] = {
         (254, 242, 242),
         (253, 214, 150),
     ),
+    "fx_boi_so_may_man": (
+        (6, 78, 59),
+        (4, 47, 46),
+        (251, 191, 36),
+        (209, 250, 229),
+        (253, 224, 71),
+        (236, 253, 245),
+        (253, 230, 138),
+    ),
     "homework": (
         (250, 252, 250),
         (234, 244, 237),
@@ -544,6 +554,22 @@ def _draw_card(
 def render_fortune_card(image_bytes: bytes, preset_id: str) -> bytes:
     """Vẽ thẻ quẻ bói ngẫu nhiên lên ảnh hoàn toàn cục bộ (miễn phí)."""
     canvas = _prepare_canvas(image_bytes)
+    if preset_id == "fx_boi_so_may_man":
+        lucky_pool = [
+            ("SỐ 08 • PHÁT TÀI", "Hôm nay vía cực sáng, làm việc gì cũng hanh thông bất ngờ!"),
+            ("SỐ 16 • LỘC NHỎ", "Có niềm vui bất ngờ vào buổi chiều, nhớ check tin nhắn nha."),
+            ("SỐ 23 • BÌNH AN", "Mọi chuyện êm đềm, hợp đi dạo, uống trà sữa và chill nhẹ."),
+            ("SỐ 36 • TÀI LỘC", "Hôm nay chốt kèo gì cũng dễ thành công, đừng chần chừ nữa!"),
+            ("SỐ 68 • LỘC PHÁT", "Năng lượng thu hút tài lộc và tin vui đang ở mức 100%!"),
+            ("SỐ 79 • THẦN TÀI", "Vía cực hên! Có thể được mời ăn hoặc nhận quà bất ngờ."),
+            ("SỐ 83 • PHÁT TRIỂN", "Học hành, công việc trôi chảy bất ngờ, làm đâu xong đó."),
+            ("SỐ 86 • PHÁT LỘC", "8386 mãi đỉnh! Hôm nay cứ tự tin tỏa sáng hết mình."),
+            ("SỐ 88 • SONG HỶ", "Tin vui kép sắp gõ cửa: vừa có lộc ăn vừa có người nhớ."),
+            ("SỐ 99 • TRƯỜNG CỬU", "Độ may mắn kịch trần, thả tim tấm này để giữ vía cả tuần!"),
+        ]
+        title, desc = secrets.choice(lucky_pool)
+        header = FORTUNE_PRESETS[preset_id]
+        return _draw_card(canvas, header, title, [desc], "", theme_key=preset_id)
     pool = _FORTUNES.get(preset_id, _FORTUNES["fx_boi_toan"])
     title, desc = secrets.choice(pool)
     header = FORTUNE_PRESETS.get(preset_id, "Quẻ Bói Hôm Nay")
