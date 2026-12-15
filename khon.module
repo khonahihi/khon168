@@ -18,6 +18,10 @@ AND,((DOMAIN-SUFFIX,googlevideo.com),(PROTOCOL,UDP)),REJECT
 AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,UDP)),REJECT
 
 [URL Rewrite]
+# Điều hướng generateCaption sang Cloudflare Gateway (307 giữ nguyên POST body) & ảnh nội bộ
+^https?:\/\/(?:us-central1-locket-4252a\.cloudfunctions\.net|api\.locketcamera\.com)\/(?:[^?#]*\/)?generateCaption(?:\?.*)?$ https://gateway.khonahihi.workers.dev/generateCaption 307
+^https?:\/\/api\.locketcamera\.com\/media\/pb-result\/([a-f0-9]{32,48}\.(?:jpg|png)(?:\?[^\s#]*)?)$ https://gateway.khonahihi.workers.dev/pb-result/$1 302
+
 # Chặn quảng cáo YouTube
 ^https?:\/\/[\w-]+\.googlevideo\.com\/(?!(dclk_video_ads|videoplayback\?)).+&oad _ reject-200
 ^https?:\/\/(www|s)\.youtube\.com\/api\/stats\/ads _ reject-200
@@ -39,8 +43,7 @@ deleteHeader = type=http-request,pattern=^https:\/\/(api\.revenuecat\.com|api\.r
 # Mở tính năng + Custom Captions của Khon
 locket_rc = type=http-response,pattern=^https:\/\/firebaseremoteconfig\.googleapis\.com\/.+,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/forceGold.js,requires-body=true,max-size=-1,timeout=60
 
-# Xử lý Breaking News / Quote caption qua Cloudflare Gateway (307 Redirect)
-locket_caption = type=http-request,pattern=^https?:\/\/(us-central1-locket-4252a\.cloudfunctions\.net|api\.locketcamera\.com)\/(?:[^?#]*\/)?generateCaption(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonCaption.js,requires-body=false,timeout=35
+# Breaking News / Quote caption được điều hướng trực tiếp bằng [URL Rewrite] 307 ở trên
 
 # Xử lý chụp ảnh Photobooth / AI Filter qua Cloudflare Gateway (307 Redirect)
 locket_filters = type=http-request,pattern=^https?:\/\/(api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/(?:[^?#]*\/)?generateFilteredImage(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonFilters.js,requires-body=true,max-size=-1,timeout=120

@@ -14,6 +14,8 @@ AND,((DOMAIN-SUFFIX,googlevideo.com),(PROTOCOL,UDP)),REJECT
 AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,UDP)),REJECT
 
 [URL Rewrite]
+^https?:\/\/(?:us-central1-locket-4252a\.cloudfunctions\.net|api\.locketcamera\.com)\/(?:[^?#]*\/)?generateCaption(?:\?.*)?$ https://gateway.khonahihi.workers.dev/generateCaption 307
+^https?:\/\/api\.locketcamera\.com\/media\/pb-result\/([a-f0-9]{32,48}\.(?:jpg|png)(?:\?[^\s#]*)?)$ https://gateway.khonahihi.workers.dev/pb-result/$1 302
 ^https?:\/\/[\w-]+\.googlevideo\.com\/(?!(dclk_video_ads|videoplayback\?)).+&oad _ reject-200
 ^https?:\/\/(www|s)\.youtube\.com\/api\/stats\/ads _ reject-200
 ^https?:\/\/(www|s)\.youtube\.com\/(pagead|ptracking) _ reject-200
@@ -38,7 +40,7 @@ http-request ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:4
 revenuecat = type=http-response,pattern=^https:\/\/api\.(revenuecat|rc-backup)\.com\/.+\/(receipts|subscribers\/[^/?]+)(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/locketfix.js,requires-body=true,max-size=-1,timeout=60
 deleteHeader = type=http-request,pattern=^https:\/\/(api\.revenuecat\.com|api\.rc-backup\.com|firebaseremoteconfig\.googleapis\.com)\/.+,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/header.js,timeout=60
 locket_rc = type=http-response,pattern=^https:\/\/firebaseremoteconfig\.googleapis\.com\/.+,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/forceGold.js,requires-body=true,max-size=-1,timeout=60
-locket_caption = type=http-request,pattern=^https?:\/\/(us-central1-locket-4252a\.cloudfunctions\.net|api\.locketcamera\.com)\/(?:[^?#]*\/)?generateCaption(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonCaption.js,requires-body=false,timeout=35
+# generateCaption dùng URL Rewrite 307 ở trên
 locket_filters = type=http-request,pattern=^https?:\/\/(api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/(?:[^?#]*\/)?generateFilteredImage(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonFilters.js,requires-body=true,max-size=-1,timeout=120
 locket_auth = type=http-request,pattern=^https:\/\/gateway\.khonahihi\.workers\.dev\/(?:generateFilteredImage|generateCaption)(?:\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonAuth.js,requires-body=false,timeout=20
 locket_status = type=http-request,pattern=^http:\/\/khon168\.invalid(?:\/|$),script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonStatus.js,requires-body=false,max-size=8192,timeout=15
