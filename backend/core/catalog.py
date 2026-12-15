@@ -256,6 +256,15 @@ AI_PRESETS: dict[str, dict] = {
             "and royal-blue number 10 centered on the chest. Match natural fabric folds and lighting to the first image."
         ),
     },
+    "weekday_depth": {
+        "name": "Thứ Sau Chủ Thể",
+        "group": "trend",
+        "prompt": (
+            "Depth-effect typography edit: Keep the exact original photo, person, face, pose, lighting, and background unchanged. "
+            "Place giant bold condensed white uppercase Vietnamese text 'HÔM NAY' behind the main foreground subject (person or building) "
+            "so the foreground subject naturally overlaps and partially covers the text, creating a clean 3D depth effect."
+        ),
+    },
 }
 
 
@@ -290,7 +299,7 @@ def list_photobooth_presets(template_dir: Path | None = None) -> list[dict]:
     items: list[dict] = []
     for p in sorted(root.glob("*.png")):
         pid = p.stem
-        if pid.startswith(("pb_khung", "cmt_", "trend_")) or pid == "weekday_depth":
+        if pid.startswith(("pb_khung", "cmt_", "trend_")):
             items.append(
                 {
                     "id": pid,

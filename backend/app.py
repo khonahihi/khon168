@@ -1133,9 +1133,16 @@ async def locket_generate_filtered_image(request: Request):
 
         # 1. Phân hệ AI Camera / AI Filter (Cloudflare Workers AI hoặc Gemini)
         prompt_text = payload.get("prompt") if isinstance(payload.get("prompt"), str) else ""
-        is_photobooth_tpl = (
+        if preset_id == "weekday_depth" and not prompt_text.strip():
+            vn_days = ["THỨ HAI", "THỨ BA", "THỨ TƯ", "THỨ NĂM", "THỨ SÁU", "THỨ BẢY", "CHỦ NHẬT"]
+            day_label = vn_days[datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).weekday()]
+            prompt_text = (
+                f"Depth-effect typography edit: Keep the exact original photo, person, face, pose, lighting, and background unchanged. "
+                f"Place giant bold condensed white uppercase text '{day_label}' behind the main foreground subject (person or object) "
+                f"so the foreground subject naturally overlaps and partially covers the letters for a realistic 3D depth effect."
+            )
+        is_photobooth_tpl = preset_id not in AI_PRESETS and (
             preset_id.startswith(("pb_", "cmt_", "trend_"))
-            or preset_id == "weekday_depth"
             or (DEFAULT_TEMPLATE_DIR / f"{preset_id}.png").is_file()
         )
         if preset_id in AI_PRESETS or preset_id.startswith("ai_") or (
