@@ -114,6 +114,8 @@ async function forwardToVps(request, env, pathWithQuery, bodyBuffer, ctx) {
     "X-Khon-Shot-Index",
     "X-Khon-Filter-Id",
     "X-Khon-Prompt",
+    "X-Khon-Locket-User",
+    "X-Khon-Locket-Uid",
     "X-Chunn-Request-Id",
     "X-Chunn-Capture-Id",
     "X-Chunn-Shot-Index",
@@ -661,7 +663,6 @@ function renderPortalHtml(origin) {
     </a>
     <div class="nav-links">
       <a href="#features">Tính năng</a>
-      <a href="#pricing">Quyền lợi</a>
       <a href="#guide">Hướng dẫn</a>
       <a href="/usage">📊 Lượt dùng</a>
     </div>
@@ -688,7 +689,7 @@ function renderPortalHtml(origin) {
         </div>
         <div>
           <h1>Khon Camera &amp; AI</h1>
-          <p class="sub">Mở khóa Lốc két gôn, Photobooth 1–4 ảnh, AI Filter, Bói Toán GenZ &amp; DNS chống thu hồi 24/7 trong một module duy nhất.</p>
+          <p class="sub">Mở khóa Lốc két gôn, Photobooth 1–4 ảnh, AI Filter, Bói Toán GenZ, <b>55+ App VIP</b> &amp; DNS chống thu hồi 24/7 trong một module duy nhất.</p>
         </div>
       </div>
 
@@ -776,41 +777,16 @@ function renderPortalHtml(origin) {
         </div>
         <div class="feat" role="button" tabindex="0" onclick="openPreview('media')">
           <div>
-            <div class="feat-icon">🎧</div>
-            <h3>YouTube, Spotify &amp; DoH</h3>
-            <p>Tích hợp sẵn chặn quảng cáo YouTube, Spotify Premium, SoundCloud Go+ và DNS chống thu hồi 24/7.</p>
+            <div class="feat-icon">🚀</div>
+            <h3>55+ App VIP, Media &amp; DoH</h3>
+            <p>YouTube, Spotify, SoundCloud, VSCO, Wink, Meitu, Lightroom, PicsArt, Duolingo, ELSA, CamScanner, WPS &amp; DNS DoH 24/7.</p>
           </div>
-          <span class="feat-more">Xem chi tiết tiện ích</span>
+          <span class="feat-more">Xem danh sách 55+ App VIP</span>
         </div>
       </div>
     </section>
 
-    <!-- 4. GÓI TRẢI NGHIỆM & GIỚI HẠN LƯỢT DÙNG -->
-    <section class="card" id="pricing">
-      <div class="section-head">
-        <h2 class="section-title">💎 Gói Trải Nghiệm Hệ Thống</h2>
-        <p class="section-sub">Giới hạn công bằng theo từng máy</p>
-      </div>
-      <div class="pricing-card">
-        <div class="price-head">
-          <div>
-            <div style="font-size:13px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.05em">Khon Community Edition</div>
-            <div style="font-size:18px;font-weight:800;color:#fff;margin-top:2px">Trọn bộ Lốc két gôn + AI + Photobooth</div>
-          </div>
-          <div class="price-tag">0đ <span>/ mỗi ngày</span></div>
-        </div>
-        <ul class="perk-list">
-          <li>Lốc két gôn, Video 60s &amp; Tích xanh</li>
-          <li>Bộ lọc Digicam, VHS, Noir &amp; Film</li>
-          <li>10 lượt AI Filter / ngày / máy</li>
-          <li>10 lượt Photobooth / ngày / máy</li>
-          <li>290+ khung &amp; Bói Toán GenZ</li>
-          <li>YouTube, Spotify, SoundCloud &amp; DoH</li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- 5. HƯỚNG DẪN CÀI ĐẶT 4 BƯỚC TRÊN IPHONE -->
+    <!-- 4. HƯỚNG DẪN CÀI ĐẶT 4 BƯỚC TRÊN IPHONE -->
     <section class="card" id="guide">
       <div class="section-head">
         <h2 class="section-title">📱 Hướng dẫn cài đặt nhanh (Safari)</h2>
@@ -944,11 +920,13 @@ function renderPortalHtml(origin) {
         ]
       },
       media: {
-        title: "🎧 YouTube, Spotify, SoundCloud & DoH",
-        html: '<div style="display:grid;gap:10px;font-size:13.5px;color:#cbd5e1">' +
-          '<div class="step"><span class="num">YT</span><div class="step-txt"><b>YouTube:</b> Chặn quảng cáo video, feed &amp; shorts.</div></div>' +
-          '<div class="step"><span class="num">SP</span><div class="step-txt"><b>Spotify &amp; SoundCloud:</b> Mở khóa nghe nhạc chất lượng cao, bỏ qua quảng cáo.</div></div>' +
-          '<div class="step"><span class="num">DNS</span><div class="step-txt"><b>DoH Anti-Revoke:</b> Chặn thu hồi cấu hình 24/7 qua <code>/dns-query</code>.</div></div>' +
+        title: "🚀 Danh sách 55+ App VIP, Media & DoH tích hợp sẵn",
+        html: '<div style="display:grid;gap:10px;font-size:13px;color:#cbd5e1">' +
+          '<div class="step"><span class="num">🎵</span><div class="step-txt"><b>Nhạc, Phim &amp; Giải trí:</b> YouTube Premium (chặn QC, nền, PiP), Spotify Premium, SoundCloud Go+, Bilibili, Emby Premiere, Rophim VIP, Webfilm, Boom 3D, Musixmatch, djay Pro AI.</div></div>' +
+          '<div class="step"><span class="num">📸</span><div class="step-txt"><b>Ảnh, Camera &amp; Video:</b> VSCO, Meitu, Wink, SNOW / EPIK, BeautyPlus, B612 Kaji, PicsArt Gold, Photoshop Express, Lightroom, Darkroom Pro, OldRoll, Fimo, Varlens, Polarr, Alight Motion, KineMaster, Funimate, InVideo, Splice, Remini, Focos.</div></div>' +
+          '<div class="step"><span class="num">🎓</span><div class="step-txt"><b>Học tập &amp; Ngoại ngữ:</b> Duolingo Super/Max, ELSA Speak VIP, Busuu, Cake, Quizlet, Photomath Plus, Grammarly, Lingvist, Mondly, Memrise, iTranslate Pro.</div></div>' +
+          '<div class="step"><span class="num">📄</span><div class="step-txt"><b>Công việc, Ghi chú &amp; PDF:</b> CamScanner, WPS Office Super VIP, PDF Expert, Documents, Adobe Scan, iLovePDF, Smallpdf, Notability Plus, Craft Docs, Day One, Sorted³, Agenda, Fantastical, XMind Pro, Flomo, Drafts.</div></div>' +
+          '<div class="step"><span class="num">🛡️</span><div class="step-txt"><b>Sức khỏe, Tiện ích &amp; DoH:</b> Calm, Headspace, Daily Yoga, Keep, MyFitnessPal, Endel, Alarmy, Peak, Truecaller Gold, AdGuard Safari, Aloha Browser, AccuWeather, Nicegram &amp; DNS chống thu hồi 24/7 (<code>/dns-query</code>).</div></div>' +
         '</div>'
       }
     };
@@ -1120,8 +1098,42 @@ const CAPTION_NEWS = [
   { headline: "CẢNH BÁO NHẸ: AI XEM ẢNH NÀY XONG NHỚ THẢ TIM", subtext: "Không thả tim là tối nay mất ngủ đó", category: "TIN NÓNG" },
 ];
 
-// [KHON168] Quote & Breaking News (/generateCaption): giữ nguyên toàn bộ logic đã triển khai, không xóa.
-async function handleGenerateCaption(request) {
+// [KHON168] Quote & Breaking News (/generateCaption): hỗ trợ sinh trích dẫn bằng Groq AI theo ảnh + prompt, fallback kho Quote/News.
+async function generateCaptionWithGroq(promptText, imageBase64, hasSchema, apiKey, modelName) {
+  const model = (modelName || "meta-llama/llama-4-scout-17b-16e-instruct").trim();
+  const content = [{ type: "text", text: promptText }];
+  if (typeof imageBase64 === "string" && imageBase64.trim()) {
+    let imgUrl = imageBase64.trim();
+    if (!/^data:image\//i.test(imgUrl)) {
+      imgUrl = `data:image/jpeg;base64,${imgUrl}`;
+    }
+    content.push({ type: "image_url", image_url: { url: imgUrl } });
+  }
+  const body = {
+    model,
+    messages: [{ role: "user", content }],
+    temperature: 0.7,
+    max_tokens: 600,
+  };
+  if (hasSchema) {
+    body.response_format = { type: "json_object" };
+  }
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) return null;
+  const json = await res.json().catch(() => null);
+  const text = json?.choices?.[0]?.message?.content;
+  return typeof text === "string" && text.trim() ? text.trim() : null;
+}
+
+async function handleGenerateCaption(request, env = {}) {
   if (request.method !== "POST" && request.method !== "GET") {
     return jsonError(405, "method_not_allowed", "Chỉ hỗ trợ GET/POST cho /generateCaption.");
   }
@@ -1242,14 +1254,39 @@ async function handleGenerateCaption(request) {
   const fmt = d && (d.response_format || d.responseFormat);
   const nested = fmt && typeof fmt === "object" ? fmt.json_schema || fmt : null;
   const hasSchema = Boolean(nested && nested.schema && typeof nested.schema === "object");
-  const schemaBuilt = hasSchema ? buildFromSchema(nested.schema, "caption") : null;
+
+  let aiText = null;
+  let aiJson = null;
+  const groqKey = String(env?.GROQ_API_KEY || "").trim();
+  if (groqKey && promptText.trim()) {
+    try {
+      aiText = await generateCaptionWithGroq(
+        promptText.trim(),
+        d.image_base64 || d.imageBase64 || "",
+        hasSchema,
+        groqKey,
+        env?.GROQ_CAPTION_MODEL
+      );
+      if (aiText && hasSchema) {
+        const cleaned = aiText.replace(/^```(?:json)?\s*|\s*```$/g, "").trim();
+        const parsedAi = JSON.parse(cleaned);
+        if (parsedAi && typeof parsedAi === "object" && !Array.isArray(parsedAi)) {
+          aiJson = parsedAi;
+        }
+      }
+    } catch {
+      aiJson = null;
+    }
+  }
+
+  const schemaBuilt = hasSchema ? (aiJson || buildFromSchema(nested.schema, "caption")) : null;
   const captionValue = hasSchema
-    ? Array.isArray(schemaBuilt && schemaBuilt.quotes)
-      ? pickedQuote.quote
-      : JSON.stringify(schemaBuilt)
-    : isNews
-      ? pickedNews.headline
-      : pickedQuote.quote;
+    ? JSON.stringify(schemaBuilt)
+    : aiText && !hasSchema
+      ? aiText.replace(/^["']|["']$/g, "")
+      : isNews
+        ? pickedNews.headline
+        : pickedQuote.quote;
 
   const dataPayload =
     schemaBuilt && typeof schemaBuilt === "object" && !Array.isArray(schemaBuilt)
@@ -1328,12 +1365,17 @@ function renderUsageHtml(data) {
   const devices = Array.isArray(data.devices) ? data.devices : [];
   const rows = devices.length
     ? devices
-        .map(
-          (d) =>
-            `<tr><td><code>${esc(d.deviceKey)}</code></td><td><b>${d.aiUsed}</b> / ${limits.ai ?? "-"}</td><td><b>${d.photoboothUsed}</b> / ${limits.photobooth ?? "-"}</td></tr>`
-        )
+        .map((d) => {
+          const aiLim = d.aiLimit ?? limits.ai ?? "-";
+          const pbLim = d.photoboothLimit ?? limits.photobooth ?? "-";
+          const presetEntries = d.presets && typeof d.presets === "object" ? Object.entries(d.presets) : [];
+          const presetHtml = presetEntries.length
+            ? presetEntries.map(([name, cnt]) => `<span class="tag">${esc(name)} ×${cnt}</span>`).join(" ")
+            : `<span style="color:#64748b">-</span>`;
+          return `<tr><td><code>${esc(d.deviceKey)}</code></td><td><b>${d.aiUsed}</b> / ${aiLim}</td><td><b>${d.photoboothUsed}</b> / ${pbLim}</td><td>${presetHtml}</td></tr>`;
+        })
         .join("")
-    : `<tr><td colspan="3" style="text-align:center;color:#94a3b8">Chưa có lượt sử dụng nào hôm nay (hoặc Render vừa khởi động lại).</td></tr>`;
+    : `<tr><td colspan="4" style="text-align:center;color:#94a3b8">Chưa có lượt sử dụng nào hôm nay (hoặc Render vừa khởi động lại).</td></tr>`;
 
   return `<!doctype html>
 <html lang="vi">
@@ -1356,6 +1398,7 @@ function renderUsageHtml(data) {
     th,td{padding:10px 12px;border-bottom:1px solid #1e293b;text-align:left}
     th{color:#94a3b8;font-weight:600;background:#0f172a}
     code{color:#93c5fd;font-size:12px;word-break:break-all}
+    .tag{display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:6px;background:#1e293b;border:1px solid #334155;color:#cbd5e1;font-size:11.5px}
     .actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
     .btn{padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:700;font-size:13px;background:#1e293b;color:#e2e8f0;border:1px solid #334155}
     .btn-primary{background:#2563eb;border-color:#2563eb;color:#fff}
@@ -1365,14 +1408,14 @@ function renderUsageHtml(data) {
   <div class="wrap">
     <div class="card">
       <h1>📊 Lượt sử dụng hôm nay (${esc(data.date || "")})</h1>
-      <p class="sub">Giới hạn mỗi máy: <b>${limits.ai ?? 10} AI/ngày</b> • <b>${limits.photobooth ?? 10} Photobooth/ngày</b> (chỉ trừ khi thành công).</p>
+      <p class="sub">Giới hạn mặc định: <b>${limits.ai ?? 3} AI/ngày</b> • <b>${limits.photobooth ?? 10} Photobooth/ngày</b> (chỉ trừ khi thành công).</p>
       <div class="grid">
         <div class="stat"><div class="num">${totals.ai ?? 0}</div><div class="lbl">Tổng lượt AI</div></div>
         <div class="stat"><div class="num">${totals.photobooth ?? 0}</div><div class="lbl">Tổng lượt PTB</div></div>
         <div class="stat"><div class="num">${totals.devices ?? 0}</div><div class="lbl">Số máy đã dùng</div></div>
       </div>
       <table>
-        <thead><tr><th>Thiết bị / IP</th><th>AI đã dùng</th><th>Photobooth đã dùng</th></tr></thead>
+        <thead><tr><th>Người dùng / Thiết bị</th><th>AI đã dùng</th><th>Photobooth đã dùng</th><th>Đã sử dụng gì</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
       <div class="actions">
@@ -1398,7 +1441,7 @@ export default {
           "Access-Control-Allow-Origin": "*",
           "Access-Control-Allow-Methods": "GET, POST, HEAD, OPTIONS",
           "Access-Control-Allow-Headers":
-            "Content-Type, Authorization, X-Khon-Token, X-Khon-Request-Id, X-Khon-Capture-Id, X-Khon-Shot-Index, X-Khon-Filter-Id, X-Khon-Prompt, X-Chunn-Request-Id, X-Chunn-Capture-Id, X-Chunn-Shot-Index, X-Chunn-Filter-Id, X-Chunn-Prompt",
+            "Content-Type, Authorization, X-Khon-Token, X-Khon-Request-Id, X-Khon-Capture-Id, X-Khon-Shot-Index, X-Khon-Filter-Id, X-Khon-Prompt, X-Khon-Locket-User, X-Khon-Locket-Uid, X-Chunn-Request-Id, X-Chunn-Capture-Id, X-Chunn-Shot-Index, X-Chunn-Filter-Id, X-Chunn-Prompt",
           "Access-Control-Max-Age": "86400",
         },
       });
@@ -1490,7 +1533,7 @@ export default {
     }
 
     if (path === "/generateCaption") {
-      return handleGenerateCaption(request);
+      return handleGenerateCaption(request, env);
     }
 
     const allowedRoutes = [

@@ -1,5 +1,5 @@
 #!name=Khonahihi
-#!desc=Locket Gold (Custom Captions) + Photobooth + AI Filter + YouTube + Spotify Premium + SoundCloud Go+
+#!desc=Locket Gold (Custom Captions) + Photobooth + AI Filter + YouTube + Spotify + SoundCloud + 55+ App VIP
 # Author: Khon
 # GitHub: https://github.com/khonahihi/khon168
 
@@ -77,6 +77,213 @@ spotify-proto = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.co
 # ==========================================
 SoundCloudGoPlus = type=http-response,pattern=https://api-mobile.soundcloud.com/configuration/ios,requires-body=1,script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/SoundCloudGoPlus.js
 
+# ==========================================
+# 📄 CamScanner Premium (Quét tài liệu HD, OCR nhận diện chữ Tiếng Việt, xuất Word/Excel/PDF VIP)
+CamScanner_Premium = type=http-response, pattern=^https:\/\/(api|api-cs.*)\.intsig\.net\/(purchase\/cs\/query_prop|queryProperty|getPrivilegeItem), script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/camScanner.js, requires-body=1, max-size=0, timeout=30
+
+# 📸 VSCO Membership (Mở khóa 200+ bộ lọc màu phim Preset VIP & công cụ chỉnh màu video)
+VSCO_Membership = type=http-response, pattern=^https:\/\/vsco\.co\/api\/subscriptions\/2\.1\/user-subscriptions, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/VSCO.js, requires-body=1, timeout=30, max-size=131072
+
+# 👑 Meitu XiuXiu VIP (Trang điểm AI, mịn da 4K, chỉnh vóc dáng chuẩn VIP)
+Meitu_VIP = type=http-response, pattern=^https?:\/\/(h5|api)\.xiuxiu\.meitu\.com\/v\d\/(h\d\/vip|vip|user)\/, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/meitu.js, requires-body=1, max-size=0, timeout=60
+
+# 🎬 Wink Forever VIP (Làm nét video 4K 60fps, xóa watermark, làm đẹp video)
+Wink_VIP = type=http-response, pattern=^https?:\/\/api-sub\.meitu\.com\/.*vip, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/Wink.js, requires-body=1, max-size=0, timeout=30
+
+# ❄️ SNOW / EPIK VIP (Filter & Sticker trang điểm VIP)
+Snow_VIP = type=http-response, pattern=^https?:\/\/user-snow-api\.snow\.me\/v\d\/purchase\/subscription\/subscriber\/status, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/Snow.js, requires-body=1, max-size=-1, timeout=60
+
+# 💄 BeautyPlus Premium (Mỹ Đồ làm đẹp Pro)
+BeautyPlus_Premium = type=http-response, pattern=^https:\/\/(api\.mr\.pixocial\.com\/v1\/manual_unlock|newbeee-api\.beautyplus\.com\/api\/v1\/asset\/balance), script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/BeautyPlus.js, requires-body=1, timeout=60, max-size=0
+
+# 📞 Truecaller Gold (Chặn cuộc gọi rác & lừa đảo, nhận diện tên người gọi)
+Truecaller_Gold = type=http-response, pattern=^https:\/\/premium-(.+)\.truecaller\.com\/v\d\/(subscriptions|products\/apple), script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/TrueCaller.js, requires-body=1, max-size=0, timeout=30
+
+# 🧮 Photomath Plus (Quét đề toán, giải chi tiết từng bước 2099)
+Photomath_Plus = type=http-response, pattern=^https?:\/\/lapi\.photomath\.net\/v4\/me, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/photomath.js, requires-body=1, max-size=0, timeout=30
+
+# 🎬 Alight Motion Pro (Edit video Motion Graphics, hiệu ứng Pro 4K)
+AlightMotion_Pro = type=http-response, pattern=^https:\/\/us-central1-alight-creative\.cloudfunctions\.net\/getAccountStatusAndLicenses, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/AlightMotion.js, requires-body=1, max-size=0, timeout=30
+
+# 🎬 KineMaster Premium (Biên tập video 4K nhiều lớp, xóa logo KineMaster)
+KineMaster_Premium = type=http-response, pattern=^https:\/\/api-account\.kinemasters\.com\/v\d\/user\/subscribe$, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/Kinemaster.js, requires-body=1, timeout=30, max-size=0
+
+# 🧠 XMind Pro (Sơ đồ tư duy Mindmap Pro, xuất PDF HD)
+XMind_Pro = type=http-response, pattern=^https?:\/\/www\.xmind\.(cn|net|app)\/_res\/devices, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/xmind.js, requires-body=1, max-size=0, timeout=30
+
+# 🎬 Funimate Pro (Hiệu ứng video độc quyền TikTok/Reels)
+Funimate_Pro = type=http-response, pattern=^https:\/\/api\.funimate\.com\/users\/me, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/funimate.js, requires-body=1, timeout=30, max-size=131072
+
+# 📖 Busuu Premium (Học ngoại ngữ Anh/Nhật/Trung/Hàn & nhận chứng chỉ)
+Busuu_Premium = type=http-response, pattern=^https:\/\/api\.busuu\.com\/users\/me, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/busuu.js, requires-body=1, timeout=30, max-size=0
+
+# 🦉 Duolingo Super / Max (Vô hạn tim, Không Ads, Max AI)
+Duolingo_Super = type=http-response, pattern=^https?:\/\/(api|ios-api-cdn)\.duolingo\.com\/(2017-06-30\/users\/|users\/), script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/duolingo.js, requires-body=1, timeout=30, max-size=0
+
+# 🎓 ELSA Speak VIP (Oxford, IELTS 6/7/9, 999 AI Credits)
+ELSA_Speak = type=http-response, pattern=^https?:\/\/pool\.elsanow\.io\/(user\/api\/v\d\/purchase|entitlement\/api\/v\d\/user\/entitlements), script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/elsa.js, requires-body=1, timeout=30, max-size=0
+
+# 🛡️ AdGuard Safari Pro (Chặn quảng cáo Safari trọn đời)
+AdGuard_Pro = type=http-response, pattern=^https?:\/\/mobile-api\.adguard\.org\/api\/.+\/ios_validate_receipt\/, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/adguard.js, requires-body=1, timeout=30, max-size=0
+
+# ✍️ Grammarly Premium (Sửa ngữ pháp nâng cao & Plagiarism)
+Grammarly_Premium = type=http-response, pattern=^https?:\/\/.*\.grammarly\.com\/(api\/v\d\/subscription|v\d\/user\/oranonymous), script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/grammarly.js, requires-body=1, timeout=30, max-size=0
+
+# 🍰 Cake English Plus (Luyện nói giao tiếp, video song ngữ)
+Cake_Plus = type=http-response, pattern=^https?:\/\/api\.mycake\.me\/v\d+\/users\/me, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/cake.js, requires-body=1, timeout=30, max-size=0
+
+# 📑 Quizlet Plus (Flashcards, học Offline, giải thích chuyên sâu)
+Quizlet_Plus = type=http-response, pattern=^https?:\/\/quizlet\.com\/webapi\/3\.4\/users\/, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/quizlet.js, requires-body=1, timeout=30, max-size=0
+
+# 🎵 djay Pro AI (Mix nhạc DJ chuyên nghiệp, Neural Mix tách nhạc AI)
+djay_Pro = type=http-response, pattern=^https:\/\/app\.algoriddim\.com\/api\/v1\/validate-receipt, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/djay.js, requires-body=1, timeout=30, max-size=0
+
+# 🧘 Headspace Plus (Thiền giảm stress & nhạc ru ngủ sâu)
+Headspace_Plus = type=http-response, pattern=^https:\/\/api\.prod\.headspace\.com\/.*\/user-subscriptions, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/headspace.js, requires-body=1, timeout=30, max-size=131072
+
+# 🎨 PicsArt Gold (Tách nền AI, sticker & font chữ Gold)
+PicsArt_Gold = type=http-response, pattern=^https:\/\/api\.picsart\.com\/gw-v2\/shop\/subscription\/apple\/purchases, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/PicsArt.js, requires-body=1, timeout=60, max-size=0
+PicsArt_Storages = type=http-response, pattern=^https:\/\/api\.picsart\.com\/gw-v2\/cloud-storage\/v1\/me\/storages, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/PicsArt.js, requires-body=1, timeout=60, max-size=0
+PicsArt_NobyDa = type=http-response, pattern=^https?:\/\/api\.(picsart|meiease)\.c(n|om)\/users\/show\/me\.json, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/PicsArt.js, requires-body=1, timeout=60, max-size=0
+
+# 🎨 Adobe Photoshop Express Premium (Chỉnh ảnh chuyên nghiệp, xóa nhiễu noise)
+Photoshop_Express = type=http-response, pattern=^https:\/\/lcs-mobile-cops\.adobe\.io\/mobile_profile, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/photoshop.js, requires-body=1, timeout=30, max-size=0
+
+# 🎬 Emby Premiere (Phát phim & streaming media Premiere)
+Emby_Premiere = type=http-response, pattern=^https?:\/\/mb3admin\.com\/admin\/service\/registration\/validateDevice, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/emby.js, requires-body=1, timeout=30, max-size=0
+
+# 🎬 Rophim VIP & T-Coin Unlimited (bypass-webfilm)
+Rophim_VIP = type=http-response, pattern=^https?:\/\/.*rophim.*?\/(baseapi\/api\/v1\/(tcoin\/me|user|vip)|api\/auth\/session), script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/rophim.js, requires-body=1, timeout=30, max-size=0
+
+# 🎬 Cinema Webfilm Mobile Bypass & Anti-StreamGuard (bypass-webfilm)
+Webfilm_Bypass = type=http-response, pattern=^https?:\/\/.*(rophim|phimmoi|xoiphim|subnhanh|dongphim|motphim).*?\/.*, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/webfilm_inject.js, requires-body=1, timeout=30, max-size=0
+
+# 🎧 SoundCloud Go+ (Nghe nhạc Lossless chất lượng cao, không QC, tải nhạc offline)
+SoundCloud_Go = type=http-response, pattern=^https?:\/\/api-mobile\.soundcloud\.com\/configuration\/ios, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/soundcloud.js, requires-body=1, timeout=30
+
+# 📝 WPS Office Super VIP (Mở khóa toàn bộ tính năng VIP xem/chỉnh sửa Word, Excel, PowerPoint & PDF)
+WPS_Office = type=http-response, pattern=^https?:\/\/.*?account\.wps\.(com|cn)(:\d+)?\/api\/users\/\w+\/overview$, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/wps.js, requires-body=1, timeout=30
+
+# 🎨 Darkroom Pro (Chỉnh sửa ảnh màu phim chuyên nghiệp tốt nhất iOS)
+Darkroom_Pro = type=http-response, pattern=^https:\/\/v1\.darkroom\.co\/v1\/receipts\/apple, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/darkroom.js, requires-body=1, timeout=30
+
+# 📷 OldRoll Camera VIP (Bộ máy ảnh phim cổ điển CCD/Leica/Y2K hot trend)
+OldRoll_Camera = type=http-response, pattern=^https?:\/\/com\.zijayrate\.analogcam\/vipforever10, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/oldroll.js, requires-body=1, timeout=30
+
+# 📷 Fimo Camera VIP (Máy ảnh phim retro vintage)
+Fimo_Camera = type=http-response, pattern=^https:\/\/server\.yoyiapp\.com\/fimo-user\/user$, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/fimo.js, requires-body=1, timeout=30
+
+# 🧘 Calm Premium (Hướng dẫn thiền định & âm thanh giấc ngủ số 1 thế giới)
+Calm_Premium = type=http-response, pattern=^https?:\/\/api\.calm\.com\/(me|device|ios\/receipt), script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/calm.js, requires-body=1, timeout=30
+
+# 🥄 Bending Spoons Suite (Splice, Remini, FilmicPro, Focos, 30DayFitness)
+BendingSpoons = type=http-response, pattern=^https?:\/\/.*\.oracle\.bendingspoonsapps\.com\/v\d\/(users\/.+|purchases\/verify), script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, max-size=0, timeout=30
+
+# 📕 PDF Expert - Readdle (Mở khóa tính năng VIP)
+PDFExpert = type=http-request, pattern=^https:\/\/license\.pdfexpert\.com\/api\/2\.0\/pdfexpert6\/subscription\/refresh, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, max-size=0, timeout=30
+
+# 📁 Documents by Readdle
+Documents_Readdle = type=http-request, pattern=^https:\/\/license\.pdfexpert\.com\/api\/2\.0\/documents\/subscription\/refresh, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, max-size=0, timeout=30
+
+# 📄 Adobe Scan (Quét PDF chuyên nghiệp)
+AdobeScan = type=http-response, pattern=^https?:\/\/lcs-mobile-cops\.adobe\.io\/(?!mobile_profile).+, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 📺 Bilibili Premium
+Bilibili = type=http-response, pattern=^https?:\/\/app\.bilibili\.com\/x\/v2\/account\/myinfo, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 📅 Fantastical Premium (Lịch & Lập kế hoạch)
+Fantastical = type=http-response, pattern=^https:\/\/api\.flexibits\.com\/(v1\/auth\/device|v1\/account\/details), script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 🌐 iTranslate Pro (Dịch thuật)
+iTranslate = type=http-request, pattern=^https:\/\/ssl-api\.itranslateapp\.com\/accounts\/v\d\/subscriptions\/verify\/ios, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, max-size=0, timeout=30
+
+# 🌐 Lingvist (Học ngoại ngữ AI)
+Lingvist = type=http-response, pattern=^https:\/\/payment-api\.lingvist\.com\/.+\/user\/services, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, max-size=0, timeout=30
+
+# 📅 Agenda Premium
+Agenda = type=http-response, pattern=^https:\/\/accounts\.agenda\.com\/users\/.*\/license, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, max-size=0, timeout=30
+
+# 📄 iLovePDF Premium
+iLovePDF = type=http-response, pattern=^https?:\/\/service\.ilovepdf\.com\/v1\/user, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 🌐 Mondly Premium
+Mondly = type=http-response, pattern=^https:\/\/api\.mondlylanguages\.com\/v3\/ios\/user\/sync, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 🌐 Memrise Premium
+Memrise = type=http-response, pattern=^https:\/\/api\.memrise\.com\/v1\.18, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 🌐 Aloha Browser Premium
+Aloha = type=http-response, pattern=^https?:\/\/api\.alohaprofile\.com\/v1\/profile_info, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 🧘 Daily Yoga Premium
+DailyYoga = type=http-response, pattern=^https?:\/\/pre\.dailyyoga\.com\/h2oapi\/user\/getUserDetail, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 🌤 AccuWeather Premium
+AccuWeather = type=http-response, pattern=^https?:\/\/app-subscription-proxy\.accuweather\.com\/subscriptions\/v1\/apple\/validate, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 😴 Endel Focus/Sleep
+Endel = type=http-response, pattern=^https:\/\/api-production\.endel\.io\/v4\/call, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 📝 Flomo Notes
+Flomo = type=http-response, pattern=^https:\/\/flomoapp\.com\/api\/v1\/user\/me, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# ✍ Drafts Pro
+Drafts = type=http-response, pattern=^https:\/\/backend\.getdrafts\.com\/api\/v1\/verification\/verify_receipt, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 💪 Keep Fitness
+Keep = type=http-response, pattern=^https:\/\/api\.gotokeep\.com, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 🎬 InVideo Premium
+InVideo = type=http-response, pattern=^https?:\/\/payments\.invideo\.io\/(verify_purchase|subscription), script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, max-size=0, timeout=30
+
+# 💬 Nicegram Premium
+Nicegram = type=http-request, pattern=^https?:\/\/restore-access\.indream\.app\/restoreAccess\?id=\w+$, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=0, max-size=0, timeout=30
+
+# 🎨 Adobe Lightroom Premium
+Lightroom = type=http-response, pattern=^https:\/\/photos\.adobe\.io\/v2\/accounts, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30, max-size=131072
+
+# 📷 B612 Kaji VIP
+B612_Kaji = type=http-response, pattern=^https?:\/\/user-kaji-api\.b612kaji\.com\/v\d\/purchase\/subscription\/subscriber\/status, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/Snow.js, requires-body=1, max-size=-1, timeout=60
+
+# ⏰ Alarmy Pro
+Alarmy = type=http-response, pattern=^https:\/\/ars\.alar\.my\/api\/v2\/user\/sync, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, max-size=0, timeout=30
+
+# ✍ Grammarly Premium
+Grammarly = type=http-response, pattern=^https?:\/\/subscription\.grammarly\.com\/api\/v1\/subscription$, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/grammarly.js, requires-body=1, timeout=30
+
+# 📝 Notability Plus
+Notability = type=http-response, pattern=^https:\/\/notability\.com\/subscriptions, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 📄 Smallpdf Pro
+Smallpdf = type=http-response, pattern=^https?:\/\/pro\.smallpdf\.com\/pro\/account, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 🧠 Peak Pro
+Peak = type=http-response, pattern=^https:\/\/billing\.peakcloud\.org\/billing\/2\/user\/me, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 🎨 Polarr Pro
+Polarr = type=http-response, pattern=^https:\/\/api\.polaxiong\.com\/v1\/payments\/appleiap\/receipts\/confirmation, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 🏃 MyFitnessPal Premium
+MyFitnessPal = type=http-response, pattern=^https?:\/\/premium-api\.myfitnesspal\.com\/v3\/subscriptions\/MFP\/, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 🎵 Musixmatch Premium
+Musixmatch = type=http-response, pattern=^https?:\/\/apic\.musixmatch\.com\/ws\/1\.1\/config\.get, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 📷 Varlens DSLR Pro
+Varlens = type=http-response, pattern=^https:\/\/mid\.zineapi\.com\/@varlens\/api\/user\/info\/, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 🎵 Boom 3D Equalizer
+Boom_3D = type=http-response, pattern=^https:\/\/apimboom2\.globaldelight\.net\/itunesreceipt_v2\.php$, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 📝 Craft Docs Pro (yfamilys)
+Craft_Pro = type=http-response, pattern=^https:\/\/api\.craft\.do\/auth\/v2\/profile, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 📅 Sorted³ Pro (yfamilys)
+Sorted_Pro = type=http-response, pattern=^https:\/\/api\.sortedapp\.com\/receipts\/verify, script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
+# 📖 Day One Journal Premium (yfamilys)
+DayOne_Journal = type=http-response, pattern=^https?:\/\/dayone\.app\/api\/v2\/users\/(receipt|account-status), script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js, requires-body=1, timeout=30
+
 [Header Rewrite]
 # Chống cache 304 cho RevenueCat & Firebase Remote Config (chuẩn Shadowrocket: có prefix http-request)
 http-request ^https?:\/\/api\.(revenuecat|rc-backup)\.com\/.+\/(receipts$|subscribers(\/.*)?\/?) header-del X-RevenueCat-ETag
@@ -93,9 +300,13 @@ http-request ^https?:\/\/firebaseremoteconfig\.googleapis\.com\/.+ header-del X-
 # Spotify Premium - Remove ETag
 http-request ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/user-customization-service\/v1\/customize$ header-del if-none-match
 
+# VSCO - Remove Cache Headers
+http-request ^https?:\/\/vsco\.co\/api\/subscriptions\/ header-del If-None-Match
+http-request ^https?:\/\/vsco\.co\/api\/subscriptions\/ header-del If-Modified-Since
+
 [Host]
 firebaseremoteconfigrealtime.googleapis.com = 0.0.0.0
 khon168.invalid = 198.18.0.1
 
 [MITM]
-hostname = %APPEND% api.revenuecat.com, api.rc-backup.com, firebaseremoteconfig.googleapis.com, api.locketcamera.com, us-central1-locket-4252a.cloudfunctions.net, gateway.khonahihi.workers.dev, *.googlevideo.com, youtubei.googleapis.com, www.youtube.com, s.youtube.com, -redirector*.googlevideo.com, spclient.wg.spotify.com, *spclient.spotify.com, api-mobile.soundcloud.com
+hostname = %APPEND% api.revenuecat.com, api.rc-backup.com, firebaseremoteconfig.googleapis.com, api.locketcamera.com, us-central1-locket-4252a.cloudfunctions.net, gateway.khonahihi.workers.dev, *.googlevideo.com, youtubei.googleapis.com, www.youtube.com, s.youtube.com, -redirector*.googlevideo.com, spclient.wg.spotify.com, *spclient.spotify.com, api-mobile.soundcloud.com, api.intsig.net, api-cs.intsig.net, *.intsig.net, vsco.co, h5.xiuxiu.meitu.com, api.xiuxiu.meitu.com, api-sub.meitu.com, user-snow-api.snow.me, api.mr.pixocial.com, newbeee-api.beautyplus.com, *.truecaller.com, premium-*.truecaller.com, lapi.photomath.net, us-central1-alight-creative.cloudfunctions.net, api-account.kinemasters.com, www.xmind.app, www.xmind.net, www.xmind.cn, api.funimate.com, api.busuu.com, app.algoriddim.com, api.prod.headspace.com, api.picsart.com, api.picsart.cn, api.meiease.com, api.meiease.cn, lcs-mobile-cops.adobe.io, mb3admin.com, account.wps.com, account.wps.cn, *.account.wps.com, v1.darkroom.co, server.yoyiapp.com, api.calm.com, com.zijayrate.analogcam, api.elsaspeak.com, api.photoroom.com, api.remini.ai, api.bazaart.me, *.oracle.bendingspoonsapps.com, license.pdfexpert.com, app.bilibili.com, api.flexibits.com, ssl-api.itranslateapp.com, payment-api.lingvist.com, accounts.agenda.com, service.ilovepdf.com, api.mondlylanguages.com, api.memrise.com, api.alohaprofile.com, pre.dailyyoga.com, app-subscription-proxy.accuweather.com, api-production.endel.io, flomoapp.com, backend.getdrafts.com, api.gotokeep.com, payments.invideo.io, restore-access.indream.app, photos.adobe.io, user-kaji-api.b612kaji.com, ars.alar.my, subscription.grammarly.com, notability.com, pro.smallpdf.com, billing.peakcloud.org, api.polaxiong.com, premium-api.myfitnesspal.com, apic.musixmatch.com, mid.zineapi.com, apimboom2.globaldelight.net, *-spclient.spotify.com, gads.current.spotify.com, api.spotify.com, api.duolingo.com, ios-api-cdn.duolingo.com, api.mycake.me, quizlet.com, api.craft.do, api.sortedapp.com, dayone.app, pool.elsanow.io, mobile-api.adguard.org, *.grammarly.com, api.rophim1.vip, rophimapi.net, sub.store

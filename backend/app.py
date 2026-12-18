@@ -80,8 +80,30 @@ SESSION_TTL = _int_env("SESSION_TTL_SECONDS", 900, 60, 86400)
 
 LOCAL_RATE_LIMIT = _int_env("LOCAL_RATE_LIMIT_PER_MINUTE", 60, 1, 2000)
 AI_RATE_LIMIT = _int_env("AI_RATE_LIMIT_PER_MINUTE", 10, 1, 120)
-DAILY_AI_LIMIT = _int_env("DAILY_AI_LIMIT_PER_DEVICE", 10, 0, 10000)
+DAILY_AI_LIMIT = _int_env("DAILY_AI_LIMIT_PER_DEVICE", 3, 0, 10000)
 DAILY_PHOTOBOOTH_LIMIT = _int_env("DAILY_PHOTOBOOTH_LIMIT_PER_DEVICE", 10, 0, 10000)
+
+
+def _load_user_ai_limits() -> dict[str, int]:
+    """Đọc bảng hạn mức AI riêng theo từng tài khoản Locket từ env USER_AI_LIMITS (JSON)."""
+    raw = os.getenv("USER_AI_LIMITS", "").strip()
+    if not raw:
+        return {}
+    try:
+        obj = json.loads(raw)
+        if not isinstance(obj, dict):
+            return {}
+        out: dict[str, int] = {}
+        for k, v in obj.items():
+            key = str(k).strip().lower().lstrip("@")
+            if key and isinstance(v, (int, float)):
+                out[key] = max(0, min(100000, int(v)))
+        return out
+    except Exception:
+        return {}
+
+
+USER_AI_LIMITS: dict[str, int] = _load_user_ai_limits()
 MAX_CONCURRENT = _int_env("MAX_CONCURRENT", 4, 1, 16)
 COMPOSE_QUEUE_SIZE = _int_env("COMPOSE_QUEUE_SIZE", 100, 1, 500)
 COMPOSE_QUEUE_SECONDS = _int_env("COMPOSE_QUEUE_SECONDS", 10, 1, 30)
@@ -103,7 +125,7 @@ _state_lock = threading.Lock()
 _local_times: deque[float] = deque()
 _ai_times: deque[float] = deque()
 _VN_TZ = timezone(timedelta(hours=7))
-_daily_usage: dict[tuple[str, str], dict[str, int]] = {}
+_daily_usage: dict[tuple[str, str], dict[str, object]] = {}
 _in_flight = 0
 _ai_in_flight = 0
 _last_cleanup = 0.0
@@ -152,7 +174,13 @@ def _today_vn() -> str:
 
 
 def _device_key(request: Request, payload: dict | None = None, booth_param: str = "") -> str:
-    """Xác định khóa định danh thiết bị (ưu tiên boothId ?d= của Locket, fallback theo IP)."""
+    """Xác định khóa định danh người dùng/thiết bị (ưu tiên @username Locket, sau đó uid/boothId/IP)."""
+    locket_user = request.headers.get("x-khon-locket-user", "").strip().lower().lstrip("@")
+    if locket_user:
+        return f"locket:@{locket_user[:60]}"
+    locket_uid = request.headers.get("x-khon-locket-uid", "").strip()
+    if locket_uid:
+        return f"uid:{locket_uid[:60]}"
     raw_id = (
         booth_param
         or request.headers.get("x-khon-device-id", "").strip()
@@ -172,13 +200,23 @@ def _device_key(request: Request, payload: dict | None = None, booth_param: str 
     return "ip:unknown"
 
 
-def _daily_limit_for(category: str) -> int:
-    return DAILY_AI_LIMIT if category == "ai" else DAILY_PHOTOBOOTH_LIMIT
+def _daily_limit_for(category: str, device_key: str = "") -> int:
+    if category == "ai":
+        if device_key.startswith("locket:@"):
+            uname = device_key[len("locket:@"):].lower()
+            if uname in USER_AI_LIMITS:
+                return USER_AI_LIMITS[uname]
+        elif device_key.startswith("uid:"):
+            uid = device_key[len("uid:"):].lower()
+            if uid in USER_AI_LIMITS:
+                return USER_AI_LIMITS[uid]
+        return DAILY_AI_LIMIT
+    return DAILY_PHOTOBOOTH_LIMIT
 
 
 def _check_daily_quota(device_key: str, category: str) -> None:
-    """Kiểm tra thiết bị còn lượt sử dụng trong ngày hay không (chưa trừ lượt)."""
-    limit = _daily_limit_for(category)
+    """Kiểm tra người dùng/thiết bị còn lượt sử dụng trong ngày hay không (chưa trừ lượt)."""
+    limit = _daily_limit_for(category, device_key)
     if limit <= 0:
         return
     today = _today_vn()
@@ -186,26 +224,39 @@ def _check_daily_quota(device_key: str, category: str) -> None:
         stale = [k for k in _daily_usage if k[0] != today]
         for k in stale:
             del _daily_usage[k]
-        used = _daily_usage.get((today, device_key), {}).get(category, 0)
+        used = int(_daily_usage.get((today, device_key), {}).get(category, 0))
     if used >= limit:
         label = "AI" if category == "ai" else "Photobooth"
         raise ApiError(
             429,
             "daily_limit_exceeded",
-            f"Thiết bị đã dùng hết {limit} lượt {label} trong hôm nay. Vui lòng quay lại vào ngày mai.",
+            f"Bạn đã dùng hết {limit} lượt {label} trong hôm nay. Vui lòng quay lại vào ngày mai.",
         )
 
 
-def _record_daily_usage(device_key: str, category: str) -> int:
-    """Ghi nhận 1 lượt sử dụng sau khi xử lý thành công và trả về số lượt còn lại."""
-    limit = _daily_limit_for(category)
-    if limit <= 0:
-        return 0
+def _record_daily_usage(device_key: str, category: str, preset_id: str = "") -> int:
+    """Ghi nhận 1 lượt sử dụng + tên filter/tính năng sau khi xử lý thành công và trả về số lượt còn lại."""
+    limit = _daily_limit_for(category, device_key)
     today = _today_vn()
+    now_hm = datetime.now(_VN_TZ).strftime("%H:%M:%S")
+    clean_preset = (preset_id or ("ai_custom" if category == "ai" else "photobooth")).strip()[:80]
     with _state_lock:
-        bucket = _daily_usage.setdefault((today, device_key), {"ai": 0, "photobooth": 0})
-        bucket[category] = bucket.get(category, 0) + 1
-        return max(0, limit - bucket[category])
+        bucket = _daily_usage.setdefault(
+            (today, device_key),
+            {"ai": 0, "photobooth": 0, "presets": {}, "recent": []},
+        )
+        bucket[category] = int(bucket.get(category, 0)) + 1
+        presets = bucket.setdefault("presets", {})
+        if isinstance(presets, dict):
+            presets[clean_preset] = int(presets.get(clean_preset, 0)) + 1
+        recent = bucket.setdefault("recent", [])
+        if isinstance(recent, list):
+            recent.insert(0, {"time": now_hm, "category": category, "preset": clean_preset})
+            if len(recent) > 20:
+                del recent[20:]
+        if limit <= 0:
+            return 0
+        return max(0, limit - int(bucket[category]))
 
 
 @asynccontextmanager
@@ -505,6 +556,10 @@ async def usage_stats(request: Request):
         for dk, counts in snapshot:
             ai_used = int(counts.get("ai", 0))
             pb_used = int(counts.get("photobooth", 0))
+            ai_limit = _daily_limit_for("ai", dk)
+            pb_limit = _daily_limit_for("photobooth", dk)
+            presets_used = dict(counts.get("presets", {})) if isinstance(counts.get("presets"), dict) else {}
+            recent_used = list(counts.get("recent", [])) if isinstance(counts.get("recent"), list) else []
             total_ai += ai_used
             total_pb += pb_used
             if dk == cur_key:
@@ -514,12 +569,17 @@ async def usage_stats(request: Request):
                 {
                     "deviceKey": dk,
                     "aiUsed": ai_used,
-                    "aiRemaining": max(0, DAILY_AI_LIMIT - ai_used) if DAILY_AI_LIMIT > 0 else None,
+                    "aiLimit": ai_limit,
+                    "aiRemaining": max(0, ai_limit - ai_used) if ai_limit > 0 else None,
                     "photoboothUsed": pb_used,
-                    "photoboothRemaining": max(0, DAILY_PHOTOBOOTH_LIMIT - pb_used) if DAILY_PHOTOBOOTH_LIMIT > 0 else None,
+                    "photoboothLimit": pb_limit,
+                    "photoboothRemaining": max(0, pb_limit - pb_used) if pb_limit > 0 else None,
+                    "presets": presets_used,
+                    "recent": recent_used,
                 }
             )
         devices.sort(key=lambda item: (item["aiUsed"] + item["photoboothUsed"], item["deviceKey"]), reverse=True)
+        cur_ai_limit = _daily_limit_for("ai", cur_key)
         return JSONResponse(
             {
                 "ok": True,
@@ -537,7 +597,8 @@ async def usage_stats(request: Request):
                 "currentDevice": {
                     "deviceKey": cur_key,
                     "aiUsed": cur_ai,
-                    "aiRemaining": max(0, DAILY_AI_LIMIT - cur_ai) if DAILY_AI_LIMIT > 0 else None,
+                    "aiLimit": cur_ai_limit,
+                    "aiRemaining": max(0, cur_ai_limit - cur_ai) if cur_ai_limit > 0 else None,
                     "photoboothUsed": cur_pb,
                     "photoboothRemaining": max(0, DAILY_PHOTOBOOTH_LIMIT - cur_pb) if DAILY_PHOTOBOOTH_LIMIT > 0 else None,
                 },
@@ -672,7 +733,7 @@ async def camera_process(request: Request):
             _release(is_ai=is_ai)
 
         if quota_cat:
-            _record_daily_usage(dev_key, quota_cat)
+            _record_daily_usage(dev_key, quota_cat, preset_id=preset_id or mode)
 
         return JSONResponse(
             {
@@ -722,7 +783,7 @@ async def images_edit(request: Request):
             filename = await run_in_threadpool(store.save, res.data, res.mime)
         finally:
             _release(is_ai=True)
-        _record_daily_usage(dev_key, "ai")
+        _record_daily_usage(dev_key, "ai", preset_id=effect_id or "ai_custom")
 
         return JSONResponse(
             {
@@ -781,7 +842,7 @@ async def images_compose(request: Request):
             filename = await run_in_threadpool(store.save, res.data, res.mime)
         finally:
             _release(is_ai=False)
-        _record_daily_usage(dev_key, "photobooth")
+        _record_daily_usage(dev_key, "photobooth", preset_id=preset_id)
 
         trace = hashlib.sha256(filename.encode()).hexdigest()[:16]
         log.info(
@@ -1118,7 +1179,7 @@ async def locket_generate_filtered_image(request: Request):
                 raise ApiError(exc.status, exc.code, exc.message)
             finally:
                 _release(is_ai=True)
-            remaining_ai = _record_daily_usage(dev_key, "ai")
+            remaining_ai = _record_daily_usage(dev_key, "ai", preset_id=preset_id)
             out_url = f"{_origin(request)}/images/{filename}"
             return _capture_response(
                 image_url=out_url,
@@ -1164,7 +1225,7 @@ async def locket_generate_filtered_image(request: Request):
                 filename = await run_in_threadpool(store.save, res.data, res.mime)
             finally:
                 _release(is_ai=True)
-            remaining_ai = _record_daily_usage(dev_key, "ai")
+            remaining_ai = _record_daily_usage(dev_key, "ai", preset_id=preset_id)
             out_url = f"{_origin(request)}/images/{filename}"
             return _capture_response(
                 image_url=out_url,
@@ -1209,7 +1270,7 @@ async def locket_generate_filtered_image(request: Request):
                 filename = await run_in_threadpool(store.save, res.data, res.mime)
             finally:
                 _release(is_ai=False)
-            remaining_pb = _record_daily_usage(dev_key, "photobooth")
+            remaining_pb = _record_daily_usage(dev_key, "photobooth", preset_id=preset_id)
             out_url = f"{_origin(request)}/images/{filename}"
             return _capture_response(
                 image_url=out_url,
@@ -1265,7 +1326,7 @@ async def locket_generate_filtered_image(request: Request):
                 filename = await run_in_threadpool(store.save, res.data, res.mime)
             finally:
                 _release(is_ai=False)
-            remaining_pb = _record_daily_usage(dev_key, "photobooth")
+            remaining_pb = _record_daily_usage(dev_key, "photobooth", preset_id=preset_id)
             out_url = f"{_origin(request)}/images/{filename}"
             return _capture_response(
                 image_url=out_url,
@@ -1369,7 +1430,7 @@ async def locket_generate_filtered_image(request: Request):
             finally:
                 _release(is_ai=False)
 
-            remaining_pb = _record_daily_usage(dev_key, "photobooth")
+            remaining_pb = _record_daily_usage(dev_key, "photobooth", preset_id=preset_id)
             out_url = f"{_origin(request)}/images/{filename}"
             rec = sessions.commit_capture_shot(
                 session,

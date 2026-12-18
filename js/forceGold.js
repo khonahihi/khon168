@@ -906,8 +906,7 @@ if (ua.includes("Locket")) {
                     { overlay_id: "caption:streak", source: "local", caption: { type: "streak" }, sort_order: 8 },
                     { overlay_id: "caption:star_sign", source: "local", caption: { type: "star_sign" }, sort_order: 9 },
                     { overlay_id: "caption:quote", source: "local", caption: { type: "quote" }, sort_order: 10 },
-                    { overlay_id: "caption:quote_text", source: "local", caption: { type: "standard", background: { colors: ["#FFFFFF", "#F3F4F6"] }, icon: { type: "sf_symbol", data: "quote.opening", color: "#111827" }, text_color: "#111827", placeholder: "“Nhập trích dẫn...”" }, sort_order: 11 },
-                    { overlay_id: "caption:breaking_news", source: "local", caption: { type: "breaking_news" }, sort_order: 12 },
+                    { overlay_id: "caption:breaking_news", source: "local", caption: { type: "breaking_news" }, sort_order: 11 },
                 ]
             },
             {
