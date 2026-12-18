@@ -5,6 +5,7 @@
 // ============================================================
 (function () {
   function done() { $done({}); }
+  function read(k) { try { return $persistentStore.read(k) || ""; } catch (e) { return ""; } }
   function save(k, v) { try { $persistentStore.write(String(v), k); } catch (e) {} }
   function b64Decode(s) {
     var abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", out = "", bits = 0, val = 0;
@@ -30,7 +31,11 @@
   }
   try {
     var tokenUid = myUid();
-    if (tokenUid) save("khon_locket_uid", tokenUid);
+    var prevUid = read("khon_locket_uid");
+    if (tokenUid) {
+      if (prevUid && prevUid !== tokenUid) save("khon_locket_user", "");
+      save("khon_locket_uid", tokenUid);
+    }
     if (typeof $response === "undefined" || !$response || typeof $response.body !== "string") {
       return done();
     }
@@ -41,10 +46,10 @@
     if (!data || typeof data !== "object") return done();
     var userObj = (data.user && typeof data.user === "object") ? data.user : data;
     var uid = String(userObj.uid || userObj.user_id || data.uid || data.user_id || "").trim();
-    if (tokenUid && uid && tokenUid !== uid) return done();
+    var mySavedUid = tokenUid || read("khon_locket_uid");
+    if (!mySavedUid || !uid || uid !== mySavedUid) return done();
     var username = String(userObj.username || userObj.handle || data.username || data.handle || "").trim().toLowerCase();
     if (username) save("khon_locket_user", username);
-    if (uid || tokenUid) save("khon_locket_uid", uid || tokenUid);
   } catch (e) {}
   return done();
 })();

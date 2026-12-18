@@ -684,6 +684,9 @@ async def usage_stats(request: Request):
         )
     except ApiError as exc:
         return _err(exc.status, exc.code, exc.message)
+    except Exception as exc:
+        log.exception("usage_stats_error")
+        return _err(500, "usage_internal_error", f"{type(exc).__name__}: {exc}")
 
 
 @app.get("/v1/camera/config")

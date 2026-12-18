@@ -1566,23 +1566,26 @@ export default {
     }
 
     if (path === "/usage" && request.method === "GET") {
-      const auth = await verifyUsageSession(request, env);
-      if (!auth.configured || !auth.ok) {
-        return new Response(renderUsageLoginHtml("", auth.configured), {
-          status: 200,
-          headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
-        });
-      }
-      const apiRes = await forwardToVps(request, env, `/v1/usage${url.search}`, null, ctx);
-      if (!apiRes.ok) return apiRes;
       try {
+        const auth = await verifyUsageSession(request, env);
+        if (!auth.configured || !auth.ok) {
+          return new Response(renderUsageLoginHtml("", auth.configured), {
+            status: 200,
+            headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+          });
+        }
+        const apiRes = await forwardToVps(request, env, `/v1/usage${url.search}`, null, ctx);
+        if (!apiRes.ok) {
+          const errText = await apiRes.text().catch(() => "");
+          return jsonError(apiRes.status || 502, "usage_backend_error", errText.slice(0, 300) || "Backend trả lỗi khi lấy thống kê.");
+        }
         const data = await apiRes.json();
         return new Response(renderUsageHtml(data), {
           status: 200,
           headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
         });
-      } catch {
-        return jsonError(502, "invalid_vps_response", "Không đọc được thống kê từ Backend.");
+      } catch (err) {
+        return jsonError(500, "usage_worker_error", String((err && err.message) || err || "Lỗi nội bộ /usage"));
       }
     }
 
