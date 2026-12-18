@@ -149,6 +149,69 @@ class ApiError(Exception):
         self.message = message
 
 
+_loaded_usage_dates: set[str] = set()
+
+
+def _usage_file_path(today: str) -> Path:
+    return Path(DATA_DIR) / f"usage_{today}.json"
+
+
+def _ensure_usage_loaded(today: str) -> None:
+    """Nạp bộ đếm lượt dùng trong ngày từ R2 (nếu bật) hoặc file cục bộ để không mất khi Render restart."""
+    if today in _loaded_usage_dates:
+        return
+    raw_bytes: bytes | None = None
+    if hasattr(store, "client") and hasattr(store, "bucket"):
+        try:
+            obj = store.client.get_object(Bucket=store.bucket, Key=f"usage/{today}.json")
+            raw_bytes = obj["Body"].read()
+        except Exception:
+            raw_bytes = None
+    if raw_bytes is None:
+        p = _usage_file_path(today)
+        if p.is_file():
+            try:
+                raw_bytes = p.read_bytes()
+            except Exception:
+                raw_bytes = None
+    if raw_bytes:
+        try:
+            loaded = json.loads(raw_bytes.decode("utf-8"))
+            if isinstance(loaded, dict):
+                with _state_lock:
+                    for dk, bucket in loaded.items():
+                        if isinstance(dk, str) and isinstance(bucket, dict):
+                            _daily_usage.setdefault((today, dk), bucket)
+        except Exception:
+            pass
+    _loaded_usage_dates.add(today)
+
+
+def _persist_usage_snapshot(today: str, snapshot: dict[str, dict[str, object]]) -> None:
+    """Lưu bộ đếm lượt dùng xuống file cục bộ và Cloudflare R2 (nếu bật)."""
+    try:
+        payload = json.dumps(snapshot, ensure_ascii=False).encode("utf-8")
+    except Exception:
+        return
+    try:
+        p = _usage_file_path(today)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(payload)
+    except Exception:
+        pass
+    if hasattr(store, "client") and hasattr(store, "bucket"):
+        try:
+            store.client.put_object(
+                Bucket=store.bucket,
+                Key=f"usage/{today}.json",
+                Body=payload,
+                ContentType="application/json",
+                CacheControl="no-store",
+            )
+        except Exception:
+            pass
+
+
 def _maybe_cleanup() -> None:
     global _last_cleanup
     now = time.monotonic()
@@ -220,6 +283,7 @@ def _check_daily_quota(device_key: str, category: str) -> None:
     if limit <= 0:
         return
     today = _today_vn()
+    _ensure_usage_loaded(today)
     with _state_lock:
         stale = [k for k in _daily_usage if k[0] != today]
         for k in stale:
@@ -238,6 +302,7 @@ def _record_daily_usage(device_key: str, category: str, preset_id: str = "") -> 
     """Ghi nhận 1 lượt sử dụng + tên filter/tính năng sau khi xử lý thành công và trả về số lượt còn lại."""
     limit = _daily_limit_for(category, device_key)
     today = _today_vn()
+    _ensure_usage_loaded(today)
     now_hm = datetime.now(_VN_TZ).strftime("%H:%M:%S")
     clean_preset = (preset_id or ("ai_custom" if category == "ai" else "photobooth")).strip()[:80]
     with _state_lock:
@@ -254,9 +319,19 @@ def _record_daily_usage(device_key: str, category: str, preset_id: str = "") -> 
             recent.insert(0, {"time": now_hm, "category": category, "preset": clean_preset})
             if len(recent) > 20:
                 del recent[20:]
-        if limit <= 0:
-            return 0
-        return max(0, limit - int(bucket[category]))
+        snapshot = {
+            dk: {
+                "ai": int(b.get("ai", 0)),
+                "photobooth": int(b.get("photobooth", 0)),
+                "presets": dict(b.get("presets", {})) if isinstance(b.get("presets"), dict) else {},
+                "recent": list(b.get("recent", [])) if isinstance(b.get("recent"), list) else [],
+            }
+            for (d, dk), b in _daily_usage.items()
+            if d == today
+        }
+        remaining = 0 if limit <= 0 else max(0, limit - int(bucket[category]))
+    _persist_usage_snapshot(today, snapshot)
+    return remaining
 
 
 @asynccontextmanager
@@ -537,6 +612,7 @@ async def usage_stats(request: Request):
     try:
         _verify_worker_or_token(request)
         today = _today_vn()
+        _ensure_usage_loaded(today)
         booth_param = (request.query_params.get("d") or "").strip()
         cur_key = _device_key(request, None, booth_param)
         with _state_lock:
