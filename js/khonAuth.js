@@ -11,6 +11,24 @@
     }
     var old = ($request && $request.headers) || {};
     var headers = {};
+    var jwtUid = "";
+    try {
+      var authRaw = String(old.Authorization || old.authorization || "");
+      var part = authRaw.replace(/^Bearer\s+/i, "").split(".")[1];
+      if (part) {
+        part = part.replace(/-/g, "+").replace(/_/g, "/");
+        while (part.length % 4) part += "=";
+        var abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", out = "", bits = 0, val = 0;
+        for (var i = 0; i < part.length; i++) {
+          var c = abc.indexOf(part.charAt(i));
+          if (c < 0) continue;
+          val = (val << 6) | c; bits += 6;
+          if (bits >= 8) { bits -= 8; out += String.fromCharCode((val >> bits) & 255); }
+        }
+        var claims = JSON.parse(out);
+        jwtUid = String((claims && (claims.user_id || claims.sub)) || "").trim();
+      }
+    } catch (e) {}
     Object.keys(old).forEach(function (name) {
       if (!/^(authorization|proxy-authorization|cookie|host)$/i.test(name)) {
         headers[name] = old[name];
@@ -25,7 +43,7 @@
       if (locketUser && typeof locketUser === "string" && locketUser.trim()) {
         headers["X-Khon-Locket-User"] = locketUser.trim().toLowerCase().slice(0, 64);
       }
-      var locketUid = typeof $persistentStore !== "undefined" && $persistentStore.read("khon_locket_uid");
+      var locketUid = (typeof $persistentStore !== "undefined" && $persistentStore.read("khon_locket_uid")) || jwtUid;
       if (locketUid && typeof locketUid === "string" && locketUid.trim()) {
         headers["X-Khon-Locket-Uid"] = locketUid.trim().slice(0, 64);
       }
