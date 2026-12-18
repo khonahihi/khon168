@@ -356,4 +356,68 @@ test("Worker Gateway: Portal HTML, tải Khon_AntiRevoke.mobileconfig và DoH ch
   const dbgRes2 = await worker.fetch(new Request("https://gateway.khonahihi.workers.dev/debug/caption-shape"), env);
   const dbgJson2 = await dbgRes2.json();
   assert.equal(dbgJson2.lastCaptionShape.isNews, false);
+
+  // /usage & /v1/usage phải yêu cầu đăng nhập bằng USAGE_PASSWORD
+  const { server: usageSrv, origin: usageOrigin } = await startMockVps(async (req, res) => {
+    if (req.url.startsWith("/v1/usage")) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          ok: true,
+          date: "2026-12-18",
+          limits: { ai: 3, photobooth: 10 },
+          totals: { ai: 1, photobooth: 0, devices: 1 },
+          devices: [{ deviceKey: "locket:@khon", aiUsed: 1, aiLimit: 3, photoboothUsed: 0, presets: { ai_cr7_portugal: 1 } }],
+        })
+      );
+      return;
+    }
+    res.writeHead(404);
+    res.end("{}");
+  });
+  const usageEnv = { ...env, USAGE_PASSWORD: "my-usage-secret", VPS_ORIGIN: usageOrigin };
+  try {
+    const unauthUsage = await worker.fetch(new Request("https://gateway.khonahihi.workers.dev/usage"), usageEnv);
+    assert.equal(unauthUsage.status, 200);
+    assert.match(await unauthUsage.text(), /Thống Kê Riêng Tư/);
+
+    const badUsageLogin = await worker.fetch(
+      new Request("https://gateway.khonahihi.workers.dev/usage/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "password=wrong",
+      }),
+      usageEnv
+    );
+    assert.equal(badUsageLogin.status, 401);
+
+    const okUsageLogin = await worker.fetch(
+      new Request("https://gateway.khonahihi.workers.dev/usage/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "password=my-usage-secret",
+      }),
+      usageEnv
+    );
+    assert.equal(okUsageLogin.status, 303);
+    const usageCookie = (okUsageLogin.headers.get("Set-Cookie") || "").split(";")[0];
+    assert.match(usageCookie, /khon_usage=/);
+
+    const authUsagePage = await worker.fetch(
+      new Request("https://gateway.khonahihi.workers.dev/usage", { headers: { Cookie: usageCookie } }),
+      usageEnv
+    );
+    assert.equal(authUsagePage.status, 200);
+    const usageHtml = await authUsagePage.text();
+    assert.match(usageHtml, /locket:@khon/);
+    assert.match(usageHtml, /ai_cr7_portugal/);
+
+    const authUsageJson = await worker.fetch(
+      new Request("https://gateway.khonahihi.workers.dev/v1/usage", { headers: { Cookie: usageCookie } }),
+      usageEnv
+    );
+    assert.equal(authUsageJson.status, 200);
+  } finally {
+    usageSrv.close();
+  }
 });

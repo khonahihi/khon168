@@ -22,6 +22,7 @@ crons = ["*/10 * * * *"]
 # - WORKER_SHARED_SECRET : Khóa chung xác thực Worker -> VPS (header X-Worker-Secret)
 # - VPS_HMAC_SECRET      : Khóa ký HMAC-SHA256 cho từng request Worker -> VPS
 # - GROQ_API_KEY         : (Tùy chọn) API key Groq để sinh trích dẫn Quote/Caption bằng AI theo ảnh
+# - USAGE_PASSWORD       : Mật khẩu riêng để chỉ chủ sở hữu xem được trang /usage & /v1/usage
 
 # (Tùy chọn) Gắn Cloudflare R2 Bucket để Worker đọc trực tiếp ảnh tạm /images/{name}
 # [[r2_buckets]]

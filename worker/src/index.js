@@ -1439,8 +1439,68 @@ function renderUsageHtml(data) {
         <a class="btn btn-primary" href="/usage">🔄 Làm mới</a>
         <a class="btn" href="/v1/usage">{} Xem JSON (/v1/usage)</a>
         <a class="btn" href="/">⬅️ Trang chủ</a>
+        <form method="POST" action="/usage/logout" style="margin:0"><button class="btn" type="submit" style="cursor:pointer;background:rgba(239,68,68,.18);border-color:rgba(239,68,68,.4);color:#fca5a5">🚪 Đăng xuất</button></form>
       </div>
     </div>
+  </div>
+</body>
+</html>`;
+}
+
+function getUsageSecret(env) {
+  return String(env.USAGE_PASSWORD || env.ADMIN_PASSWORD || env.STUDIO_ADMIN_TOKEN || env.APP_ACCESS_TOKEN || "").trim();
+}
+
+async function verifyUsageSession(request, env) {
+  const secret = getUsageSecret(env);
+  if (!secret) return { configured: false, ok: false };
+  const cookieHeader = request.headers.get("Cookie") || "";
+  const match = cookieHeader.match(/(?:^|;\s*)khon_usage=([^;]+)/);
+  if (!match) return { configured: true, ok: false };
+  const raw = decodeURIComponent(match[1]);
+  const dot = raw.indexOf(".");
+  if (dot <= 0) return { configured: true, ok: false };
+  const expStr = raw.slice(0, dot);
+  const sig = raw.slice(dot + 1);
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || exp <= Math.floor(Date.now() / 1000)) {
+    return { configured: true, ok: false };
+  }
+  const expectedSig = await signHmacSha256(secret, `usage:${expStr}`);
+  return { configured: true, ok: timingSafeEqual(sig, expectedSig) };
+}
+
+function renderUsageLoginHtml(errorMsg = "", configured = true) {
+  const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return `<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>KHON • Xác Thực Thống Kê</title>
+  <style>
+    :root{color-scheme:dark}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0b0f19;color:#e2e8f0;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px}
+    .card{width:100%;max-width:400px;background:#131a2a;border:1px solid #26324d;border-radius:18px;padding:24px;box-shadow:0 16px 40px rgba(0,0,0,.4)}
+    h1{margin:0 0 6px;font-size:20px;color:#fbbf24}
+    .sub{margin:0 0 18px;font-size:13px;color:#94a3b8}
+    input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:10px;border:1px solid #334155;background:#0b1120;color:#fff;font-size:14px;margin-bottom:12px}
+    button{width:100%;padding:12px;border-radius:10px;border:0;background:linear-gradient(135deg,#f59e0b,#d97706);color:#0b0f19;font-weight:700;font-size:14px;cursor:pointer}
+    .err{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.4);color:#fca5a5;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:12px}
+    .back{display:inline-block;margin-top:14px;color:#94a3b8;font-size:13px;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🔒 Thống Kê Riêng Tư</h1>
+    <p class="sub">Chỉ chủ sở hữu mới có thể xem chi tiết lượt dùng &amp; lịch sử filter.</p>
+    ${!configured ? `<div class="err">Chưa cấu hình <code>USAGE_PASSWORD</code> trên Worker. Hãy chạy: <code>npx wrangler secret put USAGE_PASSWORD</code></div>` : ""}
+    ${errorMsg ? `<div class="err">${esc(errorMsg)}</div>` : ""}
+    ${configured ? `<form method="POST" action="/usage/login">
+      <input type="password" name="password" placeholder="Nhập mật khẩu xem thống kê..." required autofocus>
+      <button type="submit">Mở thống kê</button>
+    </form>` : ""}
+    <a class="back" href="/">⬅️ Quay lại trang chủ</a>
   </div>
 </body>
 </html>`;
@@ -1506,6 +1566,13 @@ export default {
     }
 
     if (path === "/usage" && request.method === "GET") {
+      const auth = await verifyUsageSession(request, env);
+      if (!auth.configured || !auth.ok) {
+        return new Response(renderUsageLoginHtml("", auth.configured), {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+        });
+      }
       const apiRes = await forwardToVps(request, env, `/v1/usage${url.search}`, null, ctx);
       if (!apiRes.ok) return apiRes;
       try {
@@ -1517,6 +1584,46 @@ export default {
       } catch {
         return jsonError(502, "invalid_vps_response", "Không đọc được thống kê từ Backend.");
       }
+    }
+
+    if (path === "/usage/login" && request.method === "POST") {
+      const secret = getUsageSecret(env);
+      if (!secret) {
+        return new Response(renderUsageLoginHtml("", false), {
+          status: 503,
+          headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+        });
+      }
+      const form = await request.formData().catch(() => null);
+      const pw = String((form && form.get("password")) || "");
+      if (!pw || !timingSafeEqual(pw, secret)) {
+        return new Response(renderUsageLoginHtml("Mật khẩu không đúng.", true), {
+          status: 401,
+          headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+        });
+      }
+      const exp = Math.floor(Date.now() / 1000) + 12 * 3600;
+      const sig = await signHmacSha256(secret, `usage:${exp}`);
+      const cookieVal = encodeURIComponent(`${exp}.${sig}`);
+      return new Response(null, {
+        status: 303,
+        headers: {
+          Location: "/usage",
+          "Set-Cookie": `khon_usage=${cookieVal}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=43200`,
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    if (path === "/usage/logout" && request.method === "POST") {
+      return new Response(null, {
+        status: 303,
+        headers: {
+          Location: "/usage",
+          "Set-Cookie": "khon_usage=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0",
+          "Cache-Control": "no-store",
+        },
+      });
     }
 
     if (path === "/debug/caption-shape" && request.method === "GET") {
@@ -1545,7 +1652,8 @@ export default {
       return handleGetImage(request, env, filename, ctx);
     }
 
-    if (!verifyClientAuth(request, env)) {
+    const isUsageSession = path === "/v1/usage" && (await verifyUsageSession(request, env)).ok;
+    if (!verifyClientAuth(request, env) && !isUsageSession) {
       return jsonError(401, "unauthorized", "Token truy cập API Gateway không hợp lệ.");
     }
 
