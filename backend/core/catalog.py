@@ -260,9 +260,10 @@ AI_PRESETS: dict[str, dict] = {
         "name": "Thứ Sau Chủ Thể",
         "group": "trend",
         "prompt": (
-            "Depth-effect typography edit: Keep the exact original photo, person, face, pose, lighting, and background unchanged. "
-            "Place giant bold condensed white uppercase Vietnamese text 'HÔM NAY' behind the main foreground subject (person or building) "
-            "so the foreground subject naturally overlaps and partially covers the text, creating a clean 3D depth effect."
+            "Add huge bold condensed white uppercase typography 'HÔM NAY' across the upper-middle background of the photo, "
+            "layered behind the main foreground person or subject so their head and body naturally overlap in front of the letters "
+            "(depth-effect magazine cover style). Keep the foreground person's face, pose, and outfit identical, "
+            "while making the large white letters clearly visible and legible behind them."
         ),
     },
 }

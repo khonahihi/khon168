@@ -1198,9 +1198,10 @@ async def locket_generate_filtered_image(request: Request):
             vn_days = ["THỨ HAI", "THỨ BA", "THỨ TƯ", "THỨ NĂM", "THỨ SÁU", "THỨ BẢY", "CHỦ NHẬT"]
             day_label = vn_days[datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).weekday()]
             prompt_text = (
-                f"Depth-effect typography edit: Keep the exact original photo, person, face, pose, lighting, and background unchanged. "
-                f"Place giant bold condensed white uppercase text '{day_label}' behind the main foreground subject (person or object) "
-                f"so the foreground subject naturally overlaps and partially covers the letters for a realistic 3D depth effect."
+                f"Add huge bold condensed white uppercase typography '{day_label}' across the upper-middle background of the photo, "
+                f"layered behind the main foreground person or subject so their head and body naturally overlap in front of the letters "
+                f"(depth-effect magazine cover style). Keep the foreground person's face, pose, and outfit identical, "
+                f"while making the large white letters '{day_label}' clearly visible and legible behind them."
             )
         is_photobooth_tpl = preset_id not in AI_PRESETS and (
             preset_id.startswith(("pb_", "cmt_", "trend_"))

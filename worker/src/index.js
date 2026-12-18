@@ -1099,38 +1099,52 @@ const CAPTION_NEWS = [
 ];
 
 // [KHON168] Quote & Breaking News (/generateCaption): hỗ trợ sinh trích dẫn bằng Groq AI theo ảnh + prompt, fallback kho Quote/News.
-async function generateCaptionWithGroq(promptText, imageBase64, hasSchema, apiKey, modelName) {
-  const model = (modelName || "meta-llama/llama-4-scout-17b-16e-instruct").trim();
-  const content = [{ type: "text", text: promptText }];
-  if (typeof imageBase64 === "string" && imageBase64.trim()) {
-    let imgUrl = imageBase64.trim();
-    if (!/^data:image\//i.test(imgUrl)) {
-      imgUrl = `data:image/jpeg;base64,${imgUrl}`;
+async function generateCaptionWithGroq(promptText, imageBase64, hasSchema, schemaSummary, apiKey, modelName) {
+  const visionModel = (modelName || "meta-llama/llama-4-scout-17b-16e-instruct").trim();
+  const schemaHint = hasSchema
+    ? `\n\nReturn ONLY a valid JSON object matching this JSON structure: ${JSON.stringify(schemaSummary || { quotes: [{ quote: "string", category: "string", attribution: "string" }] })}`
+    : "";
+  const fullPrompt = `${promptText}${schemaHint}`;
+
+  const callGroq = async (model, withImage) => {
+    const content = [{ type: "text", text: fullPrompt }];
+    if (withImage && typeof imageBase64 === "string" && imageBase64.trim()) {
+      let imgUrl = imageBase64.trim();
+      if (!/^data:image\//i.test(imgUrl)) {
+        imgUrl = `data:image/jpeg;base64,${imgUrl}`;
+      }
+      content.push({ type: "image_url", image_url: { url: imgUrl } });
     }
-    content.push({ type: "image_url", image_url: { url: imgUrl } });
-  }
-  const body = {
-    model,
-    messages: [{ role: "user", content }],
-    temperature: 0.7,
-    max_tokens: 600,
+    const body = {
+      model,
+      messages: [{ role: "user", content }],
+      temperature: 0.7,
+      max_tokens: 700,
+    };
+    if (hasSchema) {
+      body.response_format = { type: "json_object" };
+    }
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!res.ok) return null;
+    const json = await res.json().catch(() => null);
+    const text = json?.choices?.[0]?.message?.content;
+    return typeof text === "string" && text.trim() ? text.trim() : null;
   };
-  if (hasSchema) {
-    body.response_format = { type: "json_object" };
+
+  const hasImg = typeof imageBase64 === "string" && imageBase64.trim().length > 0;
+  if (hasImg) {
+    const vis = await callGroq(visionModel, true).catch(() => null);
+    if (vis) return vis;
   }
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(12000),
-  });
-  if (!res.ok) return null;
-  const json = await res.json().catch(() => null);
-  const text = json?.choices?.[0]?.message?.content;
-  return typeof text === "string" && text.trim() ? text.trim() : null;
+  return callGroq("llama-3.3-70b-versatile", false).catch(() => null);
 }
 
 async function handleGenerateCaption(request, env = {}) {
@@ -1254,6 +1268,7 @@ async function handleGenerateCaption(request, env = {}) {
   const fmt = d && (d.response_format || d.responseFormat);
   const nested = fmt && typeof fmt === "object" ? fmt.json_schema || fmt : null;
   const hasSchema = Boolean(nested && nested.schema && typeof nested.schema === "object");
+  const schemaSummary = hasSchema ? summarizeSchema(nested.schema) : null;
 
   let aiText = null;
   let aiJson = null;
@@ -1264,6 +1279,7 @@ async function handleGenerateCaption(request, env = {}) {
         promptText.trim(),
         d.image_base64 || d.imageBase64 || "",
         hasSchema,
+        schemaSummary,
         groqKey,
         env?.GROQ_CAPTION_MODEL
       );
@@ -1314,7 +1330,8 @@ async function handleGenerateCaption(request, env = {}) {
       analyticsKeys: d.analytics && typeof d.analytics === "object" ? Object.keys(d.analytics).slice(0, 20) : [],
       promptSnippet: promptText.slice(0, 300),
       hasSchema,
-      schemaTree: hasSchema ? summarizeSchema(nested.schema) : null,
+      schemaTree: schemaSummary,
+      groqUsed: Boolean(aiText || aiJson),
       isNews,
       wantsStream,
     };
