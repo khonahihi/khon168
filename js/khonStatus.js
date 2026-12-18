@@ -15,6 +15,12 @@
   var probeOn = read("khon_probe_enabled") === "1";
   var probeLast = read("khon_probe_last");
   var locketUser = read("khon_locket_user");
+  var locketUid = read("khon_locket_uid");
+  var accountLabel = locketUser
+    ? "@" + locketUser + (locketUid ? " (UID: " + locketUid + ")" : "")
+    : locketUid
+      ? "UID: " + locketUid
+      : "Chưa nhận diện";
 
   function finishHtml(ok, info) {
     var html = "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>" +
@@ -28,7 +34,7 @@
       "<p>Gateway: <code>" + gw + "</code></p>" +
       "<p>Backend: <span class='" + (ok && info.ok ? "ok" : "err") + "'>" + (ok && info.ok ? "Online" : "Offline/Lỗi") + "</span></p>" +
       (ok && info.ok ? "<p>Templates: <b>" + (info.templateCount || 0) + "</b> • Filters: <b>" + (info.localFiltersCount || 0) + "</b> • AI: <b>" + ((info.aiProviders || []).join(", ") || "off") + "</b></p>" : "") +
-      "<p>Tài khoản Locket: <b>" + (locketUser ? "@" + locketUser : "Chưa nhận diện") + "</b></p>" +
+      "<p>Tài khoản Locket: <b>" + accountLabel + "</b></p>" +
       "<hr style='border-color:#26324d'>" +
       "<p>API Probe: <span class='" + (probeOn ? "ok" : "err") + "'>" + (probeOn ? "ĐANG BẬT" : "Đang tắt") + "</span></p>" +
       "<p><a class='btn' href='http://khon168.invalid/probe/on'>Bật Probe</a><a class='btn' href='http://khon168.invalid/probe/off'>Tắt Probe</a><a class='btn' href='http://khon168.invalid/probe/clear'>Xóa Log</a></p>" +

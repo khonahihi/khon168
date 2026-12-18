@@ -54,7 +54,8 @@ locket_auth = type=http-request,pattern=^https:\/\/gateway\.khonahihi\.workers\.
 # Trang kiểm tra nhanh trạng thái Module & Gateway (http://khon168.invalid)
 locket_status = type=http-request,pattern=^http:\/\/khon168\.invalid(?:\/|$),script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonStatus.js,requires-body=false,max-size=8192,timeout=15
 
-# Nhận diện tài khoản Locket cục bộ trên máy để mở nhóm khung Ngoại lệ
+# Nhận diện tài khoản Locket cục bộ trên máy (UID ngay khi mở app + username khi gọi User/Profile)
+locket_uid = type=http-request,pattern=^https?:\/\/(?:api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/(?!generateFilteredImage|generateCaption).*,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonUser.js,requires-body=false,timeout=5
 locket_user = type=http-response,pattern=^https?:\/\/(?:api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/.*(?:[Uu]ser|[Aa]ccount|[Pp]rofile)[^#]*$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/khonUser.js,requires-body=true,max-size=2097152,timeout=10
 
 # Probe bắt cấu trúc JSON API thật (chỉ chạy khi bật ở http://khon168.invalid)

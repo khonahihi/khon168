@@ -29,14 +29,18 @@
     } catch (e) { return ""; }
   }
   try {
-    var raw = typeof $response !== "undefined" && $response && typeof $response.body === "string" ? $response.body : "";
+    var tokenUid = myUid();
+    if (tokenUid) save("khon_locket_uid", tokenUid);
+    if (typeof $response === "undefined" || !$response || typeof $response.body !== "string") {
+      return done();
+    }
+    var raw = $response.body;
     if (!raw) return done();
     var obj = JSON.parse(raw);
     var data = (obj && obj.result && obj.result.data) || (obj && obj.result) || (obj && obj.data) || obj;
     if (!data || typeof data !== "object") return done();
     var userObj = (data.user && typeof data.user === "object") ? data.user : data;
     var uid = String(userObj.uid || userObj.user_id || data.uid || data.user_id || "").trim();
-    var tokenUid = myUid();
     if (tokenUid && uid && tokenUid !== uid) return done();
     var username = String(userObj.username || userObj.handle || data.username || data.handle || "").trim().toLowerCase();
     if (username) save("khon_locket_user", username);
