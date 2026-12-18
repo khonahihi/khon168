@@ -810,6 +810,46 @@ if (!match && obj.subscriber) {
   }
 }
 
+if (
+  uaDecoded.toLowerCase().includes("locket") ||
+  bundleId.toLowerCase().includes("locket") ||
+  allHeadersStr.includes("co.locket") ||
+  (($request && $request.url) || "").toLowerCase().includes("locket")
+) {
+  obj.Attention = "Chúc mừng bạn! Vui lòng không sử dụng chúng dưới mục đích thương mại!";
+  var FAR_FUTURE = "9999-01-09T10:10:14Z";
+  var PAST = "2006-08-09T10:10:14Z";
+  var goldProduct = "locket_1600_1y";
+  obj.subscriber.subscriptions = obj.subscriber.subscriptions || {};
+  obj.subscriber.entitlements = obj.subscriber.entitlements || {};
+  obj.subscriber.subscriptions[goldProduct] = {
+    auto_resume_date: null,
+    display_name: goldProduct,
+    is_sandbox: true,
+    ownership_type: "PURCHASED",
+    billing_issues_detected_at: null,
+    management_url: "https://apps.apple.com/account/subscriptions",
+    period_type: "normal",
+    price: { amount: 399000.0, currency: "VND" },
+    expires_date: FAR_FUTURE,
+    grace_period_expires_date: null,
+    refunded_at: null,
+    unsubscribe_detected_at: null,
+    original_purchase_date: PAST,
+    purchase_date: PAST,
+    store: "app_store",
+    store_transaction_id: "2000001108724193"
+  };
+  obj.subscriber.entitlements["Gold"] = {
+    grace_period_expires_date: null,
+    purchase_date: PAST,
+    product_identifier: goldProduct,
+    expires_date: FAR_FUTURE
+  };
+  $done({ body: JSON.stringify(obj) });
+  return;
+}
+
 var prodKey = "rc_generic_premium_yearly";
 var entKeys;
 var isLocket = false;
@@ -886,7 +926,7 @@ if (!obj.subscriber.management_url) {
 // first_seen: REQUIRED by RC SDK v5+ and Locket Gold specifically
 // Nếu server chưa set, đặt mặc định = purchase_date
 if (!obj.subscriber.first_seen) {
-  obj.subscriber.first_seen = isLocket ? "2005-07-18T10:10:14Z" : PURCHASED;
+  obj.subscriber.first_seen = PURCHASED;
 }
 
 // original_app_user_id: GIỮ NGUYÊN nếu server đã set, nếu chưa thì tạo
@@ -923,10 +963,6 @@ if (isLocket) {
 
 // Merge subscription (giữ field server có thể thêm mới) thay vì ghi đè cả object
 obj.subscriber.subscriptions[prodKey] = Object.assign({}, obj.subscriber.subscriptions[prodKey] || {}, subTemplate);
-if (isLocket) {
-  obj.subscriber.subscriptions[prodKey].display_name = prodKey;
-  obj.subscriber.subscriptions[prodKey].price = obj.subscriber.subscriptions[prodKey].price || { amount: 399000.0, currency: 'VND' };
-}
 
 // Với app chưa map: gia hạn luôn mọi entitlement server đã định nghĩa sẵn (nếu có)
 if (!match) {
@@ -951,140 +987,7 @@ if (!match) {
   }
 }
 
-// Locket Gold: Inject theo định dạng chuẩn RevenueCat v5+ (Grandmaster Evasion)
-if (isLocket) {
-  var MY_PURCHASE_DATE = "2005-07-18T10:10:14Z";
-  var MY_EXPIRES_DATE  = EXPIRES;
-  var locketGoldSub = {
-    auto_resume_date: null,
-    display_name: "locket_1600_1y",
-    is_sandbox: false,
-    ownership_type: "PURCHASED",
-    billing_issues_detected_at: null,
-    management_url: "https://apps.apple.com/account/subscriptions",
-    period_type: "normal",
-    price: {
-      amount: 399000.0,
-      currency: "VND"
-    },
-    expires_date: MY_EXPIRES_DATE,
-    grace_period_expires_date: null,
-    refunded_at: null,
-    unsubscribe_detected_at: null,
-    original_purchase_date: MY_PURCHASE_DATE,
-    purchase_date: MY_PURCHASE_DATE,
-    store: "app_store",
-    store_transaction_id: "2000001108724193"
-  };
-  var locketGoldEnt = {
-    expires_date: MY_EXPIRES_DATE,
-    grace_period_expires_date: null,
-    original_purchase_date: MY_PURCHASE_DATE,
-    purchase_date: MY_PURCHASE_DATE,
-    product_identifier: "locket_1600_1y",
-    product_plan_identifier: "locket_1600_1y",
-    ownership_type: "PURCHASED",
-    store: "app_store",
-    store_transaction_id: "2000001108724193"
-  };
-  obj.subscriber.subscriptions = obj.subscriber.subscriptions || {};
-  obj.subscriber.entitlements = obj.subscriber.entitlements || {};
-  var locketProds = ['locket_1600_1y', 'locket_3600_1y', 'locket_gold_yearly', 'locket_gold_monthly'];
-  for (var lp = 0; lp < locketProds.length; lp++) {
-    var pid = locketProds[lp];
-    obj.subscriber.subscriptions[pid] = Object.assign({}, locketGoldSub, {
-      display_name: pid,
-      product_identifier: pid
-    });
-  }
-  obj.subscriber.entitlements["Gold"] = locketGoldEnt;
-  obj.subscriber.entitlements["gold"] = locketGoldEnt;
-  obj.subscriber.entitlements["locket_gold"] = locketGoldEnt;
-  obj.subscriber.entitlements["premium"] = locketGoldEnt;
-  obj.subscriber.entitlements["pro"] = locketGoldEnt;
-  obj.subscriber.entitlements["all_access"] = locketGoldEnt;
-
-  // Unlock Filter Packs, Holiday Effects & Seasonal Frames (Photo Effects, AR Filters & Frames)
-  var filterProds = [
-    "com.locket.Locket.CustomFilters",
-    "com.locket.Locket.AILooks",
-    "com.locket.Locket.FilterPack_10Photos_400",
-    "com.locket.Locket.FilterPack_20Photos_500",
-    "com.locket.Locket.FilterPack_10Photo",
-    "com.locket.Locket.FilterPack_20Photo"
-  ];
-  for (var fp = 0; fp < filterProds.length; fp++) {
-    var fpid = filterProds[fp];
-    obj.subscriber.subscriptions[fpid] = Object.assign({}, locketGoldSub, {
-      display_name: fpid,
-      product_identifier: fpid,
-      product_plan_identifier: fpid
-    });
-  }
-  var filterEnts = [
-    "custom_filters", "custom_filter", "allows_custom_filters",
-    "create_look", "create_looks", "ai_looks", "ai_look", "ai_filters", "ai_filter",
-    "looks", "look", "makeover", "appearance", "custom_appearance",
-    "generative_filters", "generative_ai", "ai", "gen_ai", "ai_generation",
-    "prompts", "prompt_filters", "avatar_generation", "ai_credits", "credits",
-    "camera_filters", "camera_filter_custom", "camera_custom_filters", "custom_camera_filters",
-    "custom_filter_pack", "filter_generation",
-    "effect_pack_10", "effect_pack_20", "filter_pack_10", "filter_pack_20",
-    "filters", "filter_pack", "effects", "holiday_effects", "holiday_filters",
-    "holiday_moments", "view_holiday_moments", "seasonal_effects", "seasonal_frames",
-    "custom_frames", "frames", "widget_frames", "view_all_history", "view_history",
-    "past_moments", "camera_filter_holidays", "yearbook", "recap", "calendar_rewind",
-    "streak_freeze", "ghost_mode", "stealth_views", "music_preview"
-  ];
-  for (var fe = 0; fe < filterEnts.length; fe++) {
-    var feKey = filterEnts[fe];
-    obj.subscriber.entitlements[feKey] = Object.assign({}, locketGoldEnt, {
-      product_identifier: filterProds[0],
-      product_plan_identifier: filterProds[0]
-    });
-  }
-
-  // Subscriber Attributes: Huy hiệu Locket Gold trên Avatar ("LOCKET GOLD SINCE 2024"), Ngày thành viên & Tích xanh
-  obj.subscriber.subscriber_attributes = obj.subscriber.subscriber_attributes || {};
-  obj.subscriber.subscriber_attributes["locket_gold_badge"] = {
-    "value": "true",
-    "updated_at_ms": REQUEST_DATE_MS
-  };
-  obj.subscriber.subscriber_attributes["locket_gold_badge_small"] = {
-    "value": "true",
-    "updated_at_ms": REQUEST_DATE_MS
-  };
-  obj.subscriber.subscriber_attributes["locket_gold_badge_text"] = {
-    "value": "LOCKET GOLD SINCE 2005",
-    "updated_at_ms": REQUEST_DATE_MS
-  };
-  obj.subscriber.subscriber_attributes["locket_gold_since"] = {
-    "value": "2005-07-18T10:10:14Z",
-    "updated_at_ms": REQUEST_DATE_MS
-  };
-  obj.subscriber.subscriber_attributes["locket_verified"] = {
-    "value": "true",
-    "updated_at_ms": REQUEST_DATE_MS
-  };
-  obj.subscriber.subscriber_attributes["verified"] = {
-    "value": "true",
-    "updated_at_ms": REQUEST_DATE_MS
-  };
-  obj.subscriber.subscriber_attributes["badge"] = {
-    "value": "verified",
-    "updated_at_ms": REQUEST_DATE_MS
-  };
-  obj.subscriber.subscriber_attributes["subscription_entitlement"] = {
-    "value": "locket_gold",
-    "updated_at_ms": REQUEST_DATE_MS
-  };
-  obj.subscriber.subscriber_attributes["is_gold"] = {
-    "value": "true",
-    "updated_at_ms": REQUEST_DATE_MS
-  };
-}
-
-// Cấp quyền dưới các entitlement key mục tiêu (Trừ Locket đã inject chuẩn bên trên)
+// Cấp quyền dưới các entitlement key mục tiêu
 if (!isLocket) {
   for (var j = 0; j < entKeys.length; j++) {
     var ek2 = entKeys[j];
