@@ -47,6 +47,14 @@
       if (locketUid && typeof locketUid === "string" && locketUid.trim()) {
         headers["X-Khon-Locket-Uid"] = locketUid.trim().slice(0, 64);
       }
+      if (typeof $persistentStore !== "undefined") {
+        var devId = $persistentStore.read("khon_device_id");
+        if (!devId || typeof devId !== "string" || !devId.trim()) {
+          devId = "ios_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+          $persistentStore.write(devId, "khon_device_id");
+        }
+        headers["X-Khon-Device-Id"] = devId.trim().slice(0, 64);
+      }
     } catch (e) {}
     headers["X-Khon-Client"] = "1";
     $done({ headers: headers });

@@ -96,6 +96,54 @@ def _detect_largest_face(rgb: np.ndarray) -> tuple[int, int, int, int] | None:
         return None
 
 
+def _extract_user_foreground_alpha(
+    user_bgr: np.ndarray,
+    user_face: tuple[int, int, int, int],
+) -> np.ndarray | None:
+    """Tách nhẹ đầu & vai người dùng quanh vùng mặt để vai người dùng đè tự nhiên lên trước vai idol."""
+    h, w = user_bgr.shape[:2]
+    ufx, ufy, ufw, ufh = user_face
+    scale = min(1.0, 240.0 / max(h, w))
+    sw, sh = max(32, int(w * scale)), max(32, int(h * scale))
+    small = cv2.resize(user_bgr, (sw, sh), interpolation=cv2.INTER_AREA)
+
+    fx, fy, fw, fh = [int(round(v * scale)) for v in (ufx, ufy, ufw, ufh)]
+    mask = np.full((sh, sw), cv2.GC_PR_BGD, np.uint8)
+    # Vùng đầu + vai người dùng
+    tx1 = max(0, fx - int(fw * 0.55))
+    tx2 = min(sw, fx + int(fw * 1.55))
+    ty1 = max(0, fy - int(fh * 0.35))
+    mask[ty1:sh, tx1:tx2] = cv2.GC_PR_FGD
+    # Lõi khuôn mặt là tiền cảnh chắc chắn
+    cx1, cx2 = max(0, fx + int(fw * 0.18)), min(sw, fx + int(fw * 0.82))
+    cy1, cy2 = max(0, fy + int(fh * 0.18)), min(sh, fy + int(fh * 0.85))
+    if cx2 > cx1 and cy2 > cy1:
+        mask[cy1:cy2, cx1:cx2] = cv2.GC_FGD
+
+    bg_m = np.zeros((1, 65), np.float64)
+    fg_m = np.zeros((1, 65), np.float64)
+    try:
+        cv2.grabCut(small, mask, None, bg_m, fg_m, 2, cv2.GC_INIT_WITH_MASK)
+        fg = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+        fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, kernel)
+        # Chỉ giữ vùng lân cận quanh mặt/vai người dùng để không đè nhầm sang phía idol
+        roi = np.zeros_like(fg)
+        rx1 = max(0, fx - int(fw * 1.1))
+        rx2 = min(sw, fx + int(fw * 1.75))
+        ry1 = max(0, fy - int(fh * 0.5))
+        roi[ry1:sh, rx1:rx2] = 255
+        fg = cv2.bitwise_and(fg, roi)
+        ratio = float(np.count_nonzero(fg)) / float(fg.size)
+        if not (0.04 <= ratio <= 0.75):
+            return None
+        fg_full = cv2.resize(fg, (w, h), interpolation=cv2.INTER_LINEAR).astype(np.float32)
+        fg_full = cv2.GaussianBlur(fg_full, (0, 0), max(1.2, w / 420.0))
+        return (fg_full / 255.0)[..., None]
+    except Exception:
+        return None
+
+
 def render_idol_selfie(
     image_bytes: bytes,
     preset_id: str,
@@ -147,33 +195,63 @@ def render_idol_selfie(
     iw, ih = idol_raw.size
     idol_face = _detect_largest_face(np.array(idol_raw.convert("RGB"), dtype=np.uint8))
 
-    # Tự động tính tỷ lệ chiều cao theo khuôn mặt người dùng (nếu có)
-    target_h = max(32, int(round(uh * float(meta.get("heightRatio", 0.80)))))
+    # Tự động tính tỷ lệ chiều cao theo khuôn mặt người dùng (cỡ đầu tương đương, ngang tầm mắt)
+    target_h = max(32, int(round(uh * float(meta.get("heightRatio", 0.85)))))
+    px = 0 if side == "left" else max(0, uw - int(round(iw * (target_h / float(max(1, ih))))))
+    py = max(0, uh - target_h)
+
     if user_face is not None and idol_face is not None:
         ufx, ufy, ufw, ufh = user_face
         ifx, ify, ifw, ifh = idol_face
-        desired_h = int(round(ih * (ufh * 0.88 / float(max(1, ifh)))))
-        min_h = int(round(uh * 0.48))
-        max_h = int(round(uh * 0.88))
+        # Cỡ đầu idol ~92% cỡ đầu người dùng để 2 người đứng ngang hàng tự nhiên
+        desired_h = int(round(ih * (ufh * 0.92 / float(max(1, ifh)))))
+        min_h = int(round(uh * 0.55))
+        max_h = int(round(uh * 0.96))
         target_h = max(min_h, min(max_h, desired_h))
+        target_w = max(32, int(round(iw * (target_h / float(max(1, ih))))))
+        max_w = max(32, int(round(uw * 0.66)))
+        if target_w > max_w:
+            ratio = max_w / float(target_w)
+            target_w = max_w
+            target_h = max(32, int(round(target_h * ratio)))
 
-    target_w = max(32, int(round(iw * (target_h / float(max(1, ih))))))
-    max_w = max(32, int(round(uw * float(meta.get("maxWidthRatio", 0.56)))))
+        scale_i = target_h / float(max(1, ih))
+        s_ifx = ifx * scale_i
+        s_ify = ify * scale_i
+        s_ifw = ifw * scale_i
+        s_ifh = ifh * scale_i
 
-    # Nếu mặt người dùng nằm gần vùng đặt idol, thu gọn thêm nhẹ để tránh che mặt người dùng
-    if user_face is not None:
-        ufx, ufy, ufw, ufh = user_face
+        # Canh ngang tầm mặt người dùng (lệch xuống nhẹ 5% cho tự nhiên), nhưng vẫn chạm đáy ảnh
+        desired_py = int(round((ufy + ufh * 0.52) - (s_ify + s_ifh * 0.50)))
+        py = max(0, min(uh - target_h, desired_py))
+        # Nếu idol bị hở đáy ảnh nhiều quá, kéo dài nhẹ target_h tới đáy để không bị lơ lửng
+        if py + target_h < uh - int(uh * 0.02):
+            extra_scale = (uh - py) / float(max(1, target_h))
+            if extra_scale <= 1.22:
+                target_h = uh - py
+                target_w = max(32, int(round(iw * (target_h / float(max(1, ih))))))
+                scale_i = target_h / float(max(1, ih))
+                s_ifx = ifx * scale_i
+                s_ifw = ifw * scale_i
+            else:
+                py = uh - target_h
+
+        # Canh ngang: đặt mặt idol sát bên mặt người dùng (cho phép vai ngoài chạm/tràn nhẹ mép ảnh như selfie thật)
         if side == "right":
-            avail_w = max(int(uw * 0.36), int(uw - (ufx + ufw * 0.85)))
-            max_w = min(max_w, avail_w)
+            min_px = int(round((ufx + ufw * 0.92) - s_ifx))
+            px = max(uw - target_w, min(uw - int(s_ifx + s_ifw * 0.72), min_px))
         else:
-            avail_w = max(int(uw * 0.36), int(ufx + ufw * 0.15))
-            max_w = min(max_w, avail_w)
-
-    if target_w > max_w:
-        ratio = max_w / float(target_w)
-        target_w = max_w
-        target_h = max(32, int(round(target_h * ratio)))
+            max_px = int(round((ufx + ufw * 0.08) - (s_ifx + s_ifw)))
+            px = min(0, max(-int(s_ifx * 0.35), max_px))
+    else:
+        target_w = max(32, int(round(iw * (target_h / float(max(1, ih))))))
+        max_w = max(32, int(round(uw * float(meta.get("maxWidthRatio", 0.60)))))
+        if target_w > max_w:
+            ratio = max_w / float(target_w)
+            target_w = max_w
+            target_h = max(32, int(round(target_h * ratio)))
+        px = 0 if side == "left" else max(0, uw - target_w)
+        py = max(0, uh - target_h)
 
     idol_resized = idol_raw.resize((target_w, target_h), Image.Resampling.LANCZOS)
 
@@ -184,16 +262,13 @@ def render_idol_selfie(
     idol_np[..., 3] = np.clip(alpha_f, 0, 255).astype(np.uint8)
     idol_final = Image.fromarray(idol_np, mode="RGBA")
 
-    px = 0 if side == "left" else max(0, uw - target_w)
-    py = max(0, uh - target_h)
-
     # Tạo bóng đổ mềm phía sau để idol hòa vào ảnh selfie tự nhiên
     shadow_alpha = idol_final.split()[3].point(lambda a: int(a * 0.28))
     shadow_layer = Image.new("RGBA", (uw, uh), (0, 0, 0, 0))
     shadow_img = Image.new("RGBA", (target_w, target_h), (0, 0, 0, 255))
     shadow_img.putalpha(shadow_alpha)
     s_off = max(3, uw // 160)
-    shadow_layer.paste(shadow_img, (max(0, px - s_off), max(0, py - s_off // 2)))
+    shadow_layer.paste(shadow_img, (px - s_off, max(0, py - s_off // 2)))
     shadow_layer = shadow_layer.filter(ImageFilter.GaussianBlur(radius=max(4.0, uw / 110.0)))
 
     canvas = user_img.convert("RGBA")
@@ -201,6 +276,15 @@ def render_idol_selfie(
     idol_layer = Image.new("RGBA", (uw, uh), (0, 0, 0, 0))
     idol_layer.paste(idol_final, (px, py), idol_final)
     canvas = Image.alpha_composite(canvas, idol_layer)
+
+    # Đưa phần đầu & vai người dùng lên trước vai trong của idol (giống ảnh selfie thật 2 người đứng cạnh nhau)
+    if user_face is not None:
+        user_bgr = cv2.cvtColor(user_np, cv2.COLOR_RGB2BGR)
+        user_fg_alpha = _extract_user_foreground_alpha(user_bgr, user_face)
+        if user_fg_alpha is not None:
+            comp_rgb = np.array(canvas.convert("RGB"), dtype=np.float32)
+            blended_rgb = user_np.astype(np.float32) * user_fg_alpha + comp_rgb * (1.0 - user_fg_alpha)
+            canvas = Image.fromarray(np.clip(blended_rgb, 0, 255).astype(np.uint8), mode="RGB").convert("RGBA")
 
     out_buf = io.BytesIO()
     canvas.convert("RGB").save(out_buf, format="PNG", optimize=True)

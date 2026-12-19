@@ -558,15 +558,34 @@ def fx_weekday_depth(img: np.ndarray, label: str | None = None) -> np.ndarray:
     base_rgba = Image.fromarray(rgb).convert("RGBA")
     bg_with_text = np.array(Image.alpha_composite(base_rgba, overlay).convert("RGB"), dtype=np.float32)
 
-    # Tách chủ thể tiền cảnh bằng OpenCV GrabCut (mask khởi tạo ưu tiên vùng trung tâm-dưới, tránh nhận nhầm góc tường ở trên)
+    # Tách chủ thể tiền cảnh bằng OpenCV Saliency/Edges + GrabCut để bám đúng viền vật thể, tránh lem nền phẳng
     scale = min(1.0, 320.0 / max(h, w))
     sw, sh = max(32, int(w * scale)), max(32, int(h * scale))
     small = cv2.resize(img, (sw, sh), interpolation=cv2.INTER_AREA)
+    gray_s = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
+    edges = cv2.Canny(gray_s, 50, 140)
+    edge_band = cv2.dilate(edges, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)), iterations=1)
+    top_med = np.median(small[: max(2, int(sh * 0.12))], axis=(0, 1)).astype(np.float32)
+    color_diff = np.linalg.norm(small.astype(np.float32) - top_med, axis=2)
+
     mask = np.full((sh, sw), cv2.GC_PR_BGD, np.uint8)
     mask[: max(2, int(sh * 0.08)), :] = cv2.GC_BGD
     mask[:, : max(2, int(sw * 0.08))] = cv2.GC_BGD
     mask[:, max(sw - 2, int(sw * 0.92)) :] = cv2.GC_BGD
-    mask[int(sh * 0.22) : int(sh * 0.90), int(sw * 0.22) : int(sw * 0.78)] = cv2.GC_PR_FGD
+    # Vùng chữ phía trên nếu phẳng (ít cạnh và gần màu nền trên) -> ép là nền để không lem lên chữ
+    upper_flat = np.zeros((sh, sw), dtype=bool)
+    upper_flat[: int(sh * 0.36), :] = True
+    upper_flat &= (color_diff < 26.0) & (edge_band == 0)
+    mask[upper_flat] = cv2.GC_BGD
+
+    # Vùng trung tâm-dưới có cạnh hoặc khác biệt màu rõ rệt -> tiền cảnh tiềm năng
+    center_box = np.zeros((sh, sw), dtype=bool)
+    center_box[int(sh * 0.24) : int(sh * 0.92), int(sw * 0.20) : int(sw * 0.80)] = True
+    center_fg = center_box & ((color_diff >= 22.0) | (edge_band > 0))
+    if int(np.count_nonzero(center_fg)) >= int(sw * sh * 0.03):
+        mask[center_fg] = cv2.GC_PR_FGD
+    else:
+        mask[int(sh * 0.24) : int(sh * 0.90), int(sw * 0.22) : int(sw * 0.78)] = cv2.GC_PR_FGD
     bg_model = np.zeros((1, 65), np.float64)
     fg_model = np.zeros((1, 65), np.float64)
     fg_alpha = None
@@ -601,8 +620,9 @@ def fx_weekday_depth(img: np.ndarray, label: str | None = None) -> np.ndarray:
                 else 0.0
             )
             if overlap_ratio <= 0.35:
-                fg_full = cv2.GaussianBlur(fg_full, (0, 0), max(1.5, w / 360.0))
-                fg_alpha = (fg_full / 255.0)[..., None]
+                fg_eroded = cv2.erode(fg_full, np.ones((3, 3), np.uint8), iterations=1)
+                fg_smooth = cv2.GaussianBlur(fg_eroded, (0, 0), max(0.8, w / 640.0))
+                fg_alpha = (fg_smooth / 255.0)[..., None]
     except Exception:
         fg_alpha = None
 

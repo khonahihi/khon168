@@ -1045,6 +1045,7 @@ async function handleDnsQuery(request, url) {
 const CAPTION_MAX_BODY_BYTES = 5 * 1024 * 1024;
 let lastCaptionShape = null;
 const CAPTION_QUOTES = [
+  // Danh nhân, doanh nhân & nhân vật hiện đại (Việt Nam & Quốc tế)
   { quote: "Muốn lương 10.000 USD, hãy tắt điện thoại đi và bớt hóng các bình luận trên mạng xã hội.", author: "Hoàng Nam Tiến" },
   { quote: "Muốn ngồi ở vị trí không ai ngồi được thì phải chịu được cảm giác không ai chịu được.", author: "Sơn Tùng M-TP" },
   { quote: "Khác biệt hay là chết.", author: "Đặng Lê Nguyên Vũ" },
@@ -1052,49 +1053,103 @@ const CAPTION_QUOTES = [
   { quote: "Đừng làm việc chăm chỉ, hãy làm việc thông minh.", author: "Shark Thái Vân Linh" },
   { quote: "Áp lực tạo nên kim cương.", author: "Nguyễn Thúc Thùy Tiên" },
   { quote: "Stay hungry, stay foolish.", author: "Steve Jobs" },
-  { quote: "Sống trong đời sống cần có một tấm lòng, để làm gì em biết không? Để gió cuốn đi.", author: "Trịnh Công Sơn" },
+  { quote: "Hãy sống như thể hôm nay là ngày cuối cùng bạn được sống.", author: "Steve Jobs" },
   { quote: "Đừng cố gắng trở thành bản sao của bất kỳ ai, hãy là phiên bản tốt nhất của chính mình.", author: "Hà Anh Tuấn" },
-  { quote: "Mỗi ngày tôi chọn một niềm vui, chọn những bông hoa và những nụ cười.", author: "Trịnh Công Sơn" },
-  { quote: "Độc thân không phải là ế, mà là đang chờ người tử tế để yêu.", author: "Bích Phương" },
-  { quote: "Yêu nhau không phải là nhìn nhau, mà là cùng nhau nhìn về một hướng.", author: "Antoine de Saint-Exupéry" },
   { quote: "Bình yên nhất là khi không còn muốn hơn thua với cuộc đời.", author: "Hồ Ngọc Hà" },
   { quote: "Cứ đi rồi sẽ đến, cứ gõ cửa rồi cửa sẽ mở.", author: "Khánh Vy" },
   { quote: "Mình thích thì mình làm thôi.", author: "Sơn Tùng M-TP" },
   { quote: "Trên đời này cái quái gì cũng có thể xảy ra.", author: "Mai Ngô" },
-  { quote: "Nơi nào có ý chí, nơi đó có con đường.", author: "Tục ngữ" },
-  { quote: "Hãy sống như thể hôm nay là ngày cuối cùng bạn được sống.", author: "Steve Jobs" },
-  { quote: "Thành công không phải là điểm đến, mà là cả một hành trình.", author: "Arthur Ashe" },
-  { quote: "Không có áp lực, không có kim cương.", author: "Thomas Carlyle" },
-  { quote: "Đừng đợi cơ hội, hãy tự tạo ra nó.", author: "George Bernard Shaw" },
-  { quote: "Kẻ mạnh không phải kẻ giẫm lên vai kẻ khác, mà là kẻ nâng đỡ người khác trên đôi vai mình.", author: "Nam Cao" },
-  { quote: "Tuổi trẻ đừng chọn an nhàn, hãy chọn trải nghiệm.", author: "Nguyễn Nhật Ánh" },
-  { quote: "Chỉ cần bạn không dừng lại, đi chậm một chút cũng chẳng sao.", author: "Khổng Tử" },
-  { quote: "Biết mình biết ta, trăm trận trăm thắng.", author: "Tôn Tử" },
   { quote: "Hạnh phúc không phải là đích đến, mà là cách chúng ta đi.", author: "Thích Nhất Hạnh" },
   { quote: "Thở vào tâm tĩnh lặng, thở ra miệng mỉm cười.", author: "Thích Nhất Hạnh" },
+  { quote: "Kẻ mạnh không phải kẻ giẫm lên vai kẻ khác, mà là kẻ nâng đỡ người khác trên đôi vai mình.", author: "Nam Cao" },
+  { quote: "Tuổi trẻ đừng chọn an nhàn, hãy chọn trải nghiệm.", author: "Nguyễn Nhật Ánh" },
+  { quote: "Có những ngày thấy mình lớn lên chỉ sau một lần im lặng.", author: "Nguyễn Nhật Ánh" },
   { quote: "Đừng so sánh chương 1 của mình với chương 20 của người khác.", author: "Jon Acuff" },
   { quote: "Tương lai thuộc về những ai tin vào vẻ đẹp của giấc mơ.", author: "Eleanor Roosevelt" },
   { quote: "Bắt đầu từ nơi bạn đang đứng, dùng những gì bạn đang có, làm những gì bạn có thể.", author: "Arthur Ashe" },
-  { quote: "Có những ngày mệt mỏi, nhưng nhìn lại vẫn thấy mình đã đi được một đoạn thật xa.", author: "Khuyết danh" },
-  { quote: "Ánh nắng luôn xuất hiện sau những ngày mưa giông.", author: "Khuyết danh" },
+  { quote: "Thành công không phải là điểm đến, mà là cả một hành trình.", author: "Arthur Ashe" },
+  { quote: "Không có áp lực, không có kim cương.", author: "Thomas Carlyle" },
+  { quote: "Đừng đợi cơ hội, hãy tự tạo ra nó.", author: "George Bernard Shaw" },
   { quote: "Đừng để nỗi sợ thua cuộc lớn hơn niềm vui chiến thắng.", author: "Robert Kiyosaki" },
-  { quote: "Chất lượng tạo nên uy tín, kiên trì tạo nên kết quả.", author: "Khuyết danh" },
   { quote: "Chính thái độ của bạn mới quyết định độ cao của bạn.", author: "Zig Ziglar" },
-  { quote: "Tôi tư duy, nên tôi tồn tại.", author: "René Descartes" },
-  { quote: "Điều duy nhất không thay đổi chính là sự thay đổi.", author: "Heraclitus" },
-  { quote: "Biết rằng mình không biết gì, đó mới là trí tuệ thật sự.", author: "Socrates" },
+  { quote: "Yêu nhau không phải là nhìn nhau, mà là cùng nhau nhìn về một hướng.", author: "Antoine de Saint-Exupéry" },
+  { quote: "Người ta chỉ nhìn thấy rõ bằng trái tim; điều cốt yếu thì mắt thường không thấy được.", author: "Antoine de Saint-Exupéry" },
+  { quote: "Cách tốt nhất để dự đoán tương lai là tự mình tạo ra nó.", author: "Peter Drucker" },
+  { quote: "Trí tưởng tượng quan trọng hơn kiến thức.", author: "Albert Einstein" },
+  { quote: "Giữa mùa đông lạnh giá, tôi mới nhận ra trong mình có một mùa hè bất diệt.", author: "Albert Camus" },
+  { quote: "Hãy là chính sự thay đổi mà bạn muốn thấy ở thế giới này.", author: "Mahatma Gandhi" },
+  { quote: "Làm những việc bình thường với một tình yêu phi thường.", author: "Mẹ Teresa" },
+  { quote: "Thành công lớn nhất là đứng dậy sau mỗi lần vấp ngã.", author: "Nelson Mandela" },
+  { quote: "Mọi thứ dường như bất khả thi cho đến khi nó được hoàn thành.", author: "Nelson Mandela" },
+  { quote: "Đừng đếm những ngày đã qua, hãy làm cho từng ngày đều đáng giá.", author: "Muhammad Ali" },
+  { quote: "Tôi ghét từng phút tập luyện, nhưng tôi tự nhủ đừng bỏ cuộc.", author: "Muhammad Ali" },
+  { quote: "Không ai có thể làm bạn cảm thấy tự ti nếu không có sự đồng ý của bạn.", author: "Eleanor Roosevelt" },
+  { quote: "Hạnh phúc phụ thuộc vào chính chúng ta.", author: "Aristotle" },
   { quote: "Kiên nhẫn là đắng cay, nhưng quả ngọt của nó lại vô cùng.", author: "Aristotle" },
-  { quote: "Mọi thứ đẹp đẽ đều cần thời gian để nở hoa.", author: "Khuyết danh" },
-  { quote: "Đừng kể cho cả thế giới kế hoạch của bạn, hãy cho họ xem kết quả.", author: "Kobe Bryant" },
-  { quote: "Tôi không sợ người luyện 10.000 cú đá, tôi chỉ sợ người luyện 1 cú đá 10.000 lần.", author: "Lý Tiểu Long" },
-  { quote: "Tài năng giúp thắng một trận đấu, tinh thần đồng đội giúp vô địch cả mùa giải.", author: "Michael Jordan" },
-  { quote: "Giấc mơ không tự thành hiện thực nếu bạn không thức dậy và hành động.", author: "Cristiano Ronaldo" },
-  { quote: "Bạn phải chiến đấu để chạm tới ước mơ, phải hy sinh và làm việc hết mình.", author: "Lionel Messi" },
-  { quote: "Bầu trời hôm nay thật đẹp, nhưng đẹp nhất vẫn là khoảnh khắc này.", author: "MONO" },
-  { quote: "Cứ chill đi, mọi chuyện rồi cũng sẽ vào guồng thôi.", author: "Đen Vâu" },
-  { quote: "Mang tiền về cho mẹ, đừng mang ưu phiền về cho mẹ.", author: "Đen Vâu" },
-  { quote: "Ngày mai bắt đầu từ những lựa chọn nhỏ bé của hôm nay.", author: "Taylor Swift" },
+  // Triết học
+  { quote: "Biết rằng mình không biết gì, đó mới là trí tuệ thật sự.", author: "Socrates" },
+  { quote: "Cuộc sống không được chiêm nghiệm thì không đáng sống.", author: "Socrates" },
+  { quote: "Điều duy nhất không thay đổi chính là sự thay đổi.", author: "Heraclitus" },
+  { quote: "Tôi tư duy, nên tôi tồn tại.", author: "René Descartes" },
   { quote: "May mắn thực chất là sự chuẩn bị gặp đúng thời cơ.", author: "Seneca" },
+  { quote: "Chúng ta thường đau khổ trong trí tưởng tượng nhiều hơn là trong thực tế.", author: "Seneca" },
+  { quote: "Thời gian không thiếu, chỉ là chúng ta lãng phí quá nhiều.", author: "Seneca" },
+  { quote: "Hạnh phúc của cuộc đời bạn phụ thuộc vào chất lượng những suy nghĩ của bạn.", author: "Marcus Aurelius" },
+  { quote: "Bạn có quyền kiểm soát tâm trí mình, chứ không phải những sự kiện bên ngoài.", author: "Marcus Aurelius" },
+  { quote: "Chỉ cần bạn không dừng lại, đi chậm một chút cũng chẳng sao.", author: "Khổng Tử" },
+  { quote: "Đi một dặm đường mới bắt đầu từ một bước chân.", author: "Lão Tử" },
+  { quote: "Biết mình biết ta, trăm trận trăm thắng.", author: "Tôn Tử" },
+  { quote: "Người chinh phục được chính mình là chiến binh vĩ đại nhất.", author: "Khổng Tử" },
+  { quote: "Khởi đầu tốt đẹp là đã đi được một nửa chặng đường.", author: "Plato" },
+  { quote: "Đừng giải thích nhiều, bạn bè không cần và kẻ thù không tin.", author: "Elbert Hubbard" },
+  // Thể thao
+  { quote: "Giấc mơ không tự thành hiện thực nếu bạn không thức dậy và hành động.", author: "Cristiano Ronaldo" },
+  { quote: "Tài năng mà không có chăm chỉ thì chẳng là gì cả.", author: "Cristiano Ronaldo" },
+  { quote: "Bạn phải chiến đấu để chạm tới ước mơ, phải hy sinh và làm việc hết mình.", author: "Lionel Messi" },
+  { quote: "Có những điều trong cuộc sống quan trọng hơn việc thắng hay thua một trận đấu.", author: "Lionel Messi" },
+  { quote: "Đừng kể cho cả thế giới kế hoạch của bạn, hãy cho họ xem kết quả.", author: "Kobe Bryant" },
+  { quote: "Nếu bạn sợ thất bại, bạn chắc chắn sẽ thất bại.", author: "Kobe Bryant" },
+  { quote: "Tôi không sợ người luyện 10.000 cú đá, tôi chỉ sợ người luyện 1 cú đá 10.000 lần.", author: "Lý Tiểu Long" },
+  { quote: "Hãy như nước, bạn của tôi.", author: "Lý Tiểu Long" },
+  { quote: "Tài năng giúp thắng một trận đấu, tinh thần đồng đội giúp vô địch cả mùa giải.", author: "Michael Jordan" },
+  { quote: "Tôi có thể chấp nhận thất bại, nhưng tôi không thể chấp nhận việc không cố gắng.", author: "Michael Jordan" },
+  { quote: "Không có đường tắt nào dẫn đến bất kỳ nơi nào đáng đến.", author: "Beverly Sills" },
+  { quote: "Áp lực là đặc quyền của những người dám bước ra sân lớn.", author: "Billie Jean King" },
+  { quote: "Thắng không kiêu, bại không nản.", author: "Trần Hưng Đạo" },
+  { quote: "Khi đôi chân mỏi mệt, hãy chạy bằng trái tim.", author: "Park Hang-seo" },
+  { quote: "Không bao giờ là quá muộn để trở thành phiên bản bạn hằng mơ ước.", author: "George Eliot" },
+  // Âm nhạc & Lời bài hát (tình cảm)
+  { quote: "Sống trong đời sống cần có một tấm lòng, để làm gì em biết không? Để gió cuốn đi.", author: "Trịnh Công Sơn" },
+  { quote: "Bao nhiêu năm rồi còn mãi ra đi, đi đâu loanh quanh cho đời mỏi mệt.", author: "Trịnh Công Sơn" },
+  { quote: "Thương nhau thì đừng để lỡ nhau giữa những ngày còn trẻ.", author: "Vũ." },
+  { quote: "Em ổn mà, chỉ là trời hôm nay hơi nhiều mây một chút.", author: "Vũ." },
+  { quote: "Giá như anh có thể giữ em ở lại lâu hơn một nhịp tim.", author: "Vũ." },
+  { quote: "Chỉ cần ngồi bên nhau, im lặng cũng thành một bản nhạc đẹp.", author: "Ngọt" },
+  { quote: "Tháng tư là lời nói dối của em, nhưng nỗi nhớ thì là thật.", author: "Hà Anh Tuấn" },
+  { quote: "Anh chỉ muốn nói rằng anh thương em hơn cả những gì anh từng viết.", author: "Hà Anh Tuấn" },
+  { quote: "Có chàng trai viết lên cây, lời yêu thương cô gái ấy.", author: "Phan Mạnh Quỳnh" },
+  { quote: "Gặp được nhau giữa thế gian rộng lớn này, đã là một điều kỳ diệu.", author: "Phan Mạnh Quỳnh" },
+  { quote: "Sau tất cả, mình lại trở về với nhau.", author: "ERIK" },
+  { quote: "Có hẹn với thanh xuân, có hẹn với người làm tim mình rung động.", author: "MONSTAR" },
+  { quote: "Nắng ấm xa dần rồi, nhưng nụ cười của em vẫn ở lại.", author: "Sơn Tùng M-TP" },
+  { quote: "Giữa hàng vạn người lướt qua, ánh mắt anh vẫn chỉ tìm mỗi em.", author: "Sơn Tùng M-TP" },
+  { quote: "Mình cùng nhau đóng băng khoảnh khắc này lại nhé, để mai sau còn nhớ.", author: "Thùy Chi" },
+  { quote: "Chờ một người không khó, khó là lòng vẫn thương dù chẳng còn lý do.", author: "Trung Quân Idol" },
+  { quote: "Độc thân không phải là ế, mà là đang chờ người thật lòng để thương.", author: "Bích Phương" },
+  { quote: "Bầu trời hôm nay thật đẹp, nhưng đẹp nhất vẫn là khi có em bên cạnh.", author: "MONO" },
+  { quote: "Anh chẳng cần gì nhiều, chỉ cần mỗi ngày đều được thấy em bình yên.", author: "Hoàng Dũng" },
+  { quote: "Em là nàng thơ của riêng anh, dịu dàng như nắng sớm ban mai.", author: "Hoàng Dũng" },
+  // Điện ảnh & Sách
+  { quote: "Cuộc đời giống như một hộp sô-cô-la, bạn sẽ chẳng bao giờ biết mình sẽ nhận được viên nào.", author: "Forrest Gump" },
+  { quote: "Sau ngày hôm nay, ngày mai sẽ lại là một ngày mới.", author: "Margaret Mitchell — Cuốn Theo Chiều Gió" },
+  { quote: "Với sức mạnh càng lớn, trách nhiệm càng cao.", author: "Stan Lee — Spider-Man" },
+  { quote: "Chính những lựa chọn của chúng ta mới cho thấy ta thật sự là ai.", author: "J.K. Rowling — Harry Potter" },
+  { quote: "Hạnh phúc vẫn có thể tìm thấy ngay cả trong những thời khắc tăm tối nhất.", author: "J.K. Rowling — Harry Potter" },
+  { quote: "Dù thế nào đi nữa, đừng bao giờ đánh mất nụ cười của chính mình.", author: "Eiichiro Oda — One Piece" },
+  { quote: "Nếu không tự mạo hiểm, bạn chẳng thể tạo ra tương lai.", author: "Eiichiro Oda — One Piece" },
+  { quote: "Hãy giữ gương mặt hướng về ánh nắng, bóng tối sẽ lùi lại phía sau.", author: "Walt Whitman" },
+  { quote: "Đừng khóc vì mọi chuyện đã kết thúc, hãy cười vì nó đã xảy ra.", author: "Dr. Seuss" },
+  { quote: "Hôm nay bạn là bạn, điều đó còn chân thật hơn mọi sự thật.", author: "Dr. Seuss" },
 ];
 const CAPTION_NEWS = [
   { headline: "CẢNH BÁO: PHÁT HIỆN NGƯỜI QUÁ XINH ĐANG XEM LOCKET", subtext: "Đề nghị thả tim ngay lập tức", category: "BREAKING NEWS" },
@@ -1271,9 +1326,18 @@ async function handleGenerateCaption(request, env = {}) {
   const metaText = `${promptText} ${analyticsText} ${d.style || ""} ${d.type || ""}`;
   const isQuote = /\bquote\b|trích dẫn|\bauthor\b/i.test(metaText) && !/breaking[_ -]*news|live[_ -]*now/i.test(analyticsText);
   const isNews = !isQuote && /breaking[_ -]*news|live[_ -]*now|tin nóng|headline/i.test(metaText || raw);
+  const pickDistinctQuotes = (n) => {
+    const pool = [...CAPTION_QUOTES];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, Math.max(1, Math.min(n, pool.length)));
+  };
   const pickQuote = () => CAPTION_QUOTES[Math.floor(Math.random() * CAPTION_QUOTES.length)];
   const pickNews = () => CAPTION_NEWS[Math.floor(Math.random() * CAPTION_NEWS.length)];
-  const pickedQuote = pickQuote();
+  const pickedQuotes = pickDistinctQuotes(5);
+  const pickedQuote = pickedQuotes[0];
   const pickedNews = pickNews();
 
   const resolveType = (s) => {
@@ -1327,12 +1391,12 @@ async function handleGenerateCaption(request, env = {}) {
     if (t === "array") {
       const minItems = Number(s.minItems && s.minItems.value !== undefined ? s.minItems.value : s.minItems) || (key === "quotes" ? 5 : 1);
       const count = Math.max(1, Math.min(minItems, 5));
-      const baseIdx = Math.floor(Math.random() * CAPTION_QUOTES.length);
+      const distinct = pickDistinctQuotes(count);
       return Array.from({ length: count }, (_, idx) =>
         buildFromSchema(
           s.items || { type: "string" },
           key,
-          idx === 0 ? qItem : CAPTION_QUOTES[(baseIdx + idx) % CAPTION_QUOTES.length],
+          idx === 0 ? qItem : distinct[idx % distinct.length],
           idx === 0 ? nItem : pickNews(),
           idx
         )
