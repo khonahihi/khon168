@@ -81,7 +81,7 @@ SESSION_TTL = _int_env("SESSION_TTL_SECONDS", 900, 60, 86400)
 
 LOCAL_RATE_LIMIT = _int_env("LOCAL_RATE_LIMIT_PER_MINUTE", 60, 1, 2000)
 AI_RATE_LIMIT = _int_env("AI_RATE_LIMIT_PER_MINUTE", 10, 1, 120)
-DAILY_AI_LIMIT = _int_env("DAILY_AI_LIMIT_PER_DEVICE", 3, 0, 10000)
+DAILY_AI_LIMIT = _int_env("DAILY_AI_LIMIT_PER_DEVICE", 15, 0, 10000)
 DAILY_PHOTOBOOTH_LIMIT = _int_env("DAILY_PHOTOBOOTH_LIMIT_PER_DEVICE", 10, 0, 10000)
 
 
@@ -308,6 +308,12 @@ def _daily_limit_for(category: str, device_key: str = "") -> int:
             uid = device_key[len("uid:"):].lower()
             if uid in USER_AI_LIMITS:
                 return USER_AI_LIMITS[uid]
+        elif device_key.startswith("booth:"):
+            bid = device_key[len("booth:"):].lower()
+            if bid in USER_AI_LIMITS:
+                return USER_AI_LIMITS[bid]
+        if device_key.lower() in USER_AI_LIMITS:
+            return USER_AI_LIMITS[device_key.lower()]
         return DAILY_AI_LIMIT
     return DAILY_PHOTOBOOTH_LIMIT
 

@@ -1061,6 +1061,40 @@ const CAPTION_QUOTES = [
   { quote: "Cứ đi rồi sẽ đến, cứ gõ cửa rồi cửa sẽ mở.", author: "Khánh Vy" },
   { quote: "Mình thích thì mình làm thôi.", author: "Sơn Tùng M-TP" },
   { quote: "Trên đời này cái quái gì cũng có thể xảy ra.", author: "Mai Ngô" },
+  { quote: "Nơi nào có ý chí, nơi đó có con đường.", author: "Tục ngữ" },
+  { quote: "Hãy sống như thể hôm nay là ngày cuối cùng bạn được sống.", author: "Steve Jobs" },
+  { quote: "Thành công không phải là điểm đến, mà là cả một hành trình.", author: "Arthur Ashe" },
+  { quote: "Không có áp lực, không có kim cương.", author: "Thomas Carlyle" },
+  { quote: "Đừng đợi cơ hội, hãy tự tạo ra nó.", author: "George Bernard Shaw" },
+  { quote: "Kẻ mạnh không phải kẻ giẫm lên vai kẻ khác, mà là kẻ nâng đỡ người khác trên đôi vai mình.", author: "Nam Cao" },
+  { quote: "Tuổi trẻ đừng chọn an nhàn, hãy chọn trải nghiệm.", author: "Nguyễn Nhật Ánh" },
+  { quote: "Chỉ cần bạn không dừng lại, đi chậm một chút cũng chẳng sao.", author: "Khổng Tử" },
+  { quote: "Biết mình biết ta, trăm trận trăm thắng.", author: "Tôn Tử" },
+  { quote: "Hạnh phúc không phải là đích đến, mà là cách chúng ta đi.", author: "Thích Nhất Hạnh" },
+  { quote: "Thở vào tâm tĩnh lặng, thở ra miệng mỉm cười.", author: "Thích Nhất Hạnh" },
+  { quote: "Đừng so sánh chương 1 của mình với chương 20 của người khác.", author: "Jon Acuff" },
+  { quote: "Tương lai thuộc về những ai tin vào vẻ đẹp của giấc mơ.", author: "Eleanor Roosevelt" },
+  { quote: "Bắt đầu từ nơi bạn đang đứng, dùng những gì bạn đang có, làm những gì bạn có thể.", author: "Arthur Ashe" },
+  { quote: "Có những ngày mệt mỏi, nhưng nhìn lại vẫn thấy mình đã đi được một đoạn thật xa.", author: "Khuyết danh" },
+  { quote: "Ánh nắng luôn xuất hiện sau những ngày mưa giông.", author: "Khuyết danh" },
+  { quote: "Đừng để nỗi sợ thua cuộc lớn hơn niềm vui chiến thắng.", author: "Robert Kiyosaki" },
+  { quote: "Chất lượng tạo nên uy tín, kiên trì tạo nên kết quả.", author: "Khuyết danh" },
+  { quote: "Chính thái độ của bạn mới quyết định độ cao của bạn.", author: "Zig Ziglar" },
+  { quote: "Tôi tư duy, nên tôi tồn tại.", author: "René Descartes" },
+  { quote: "Điều duy nhất không thay đổi chính là sự thay đổi.", author: "Heraclitus" },
+  { quote: "Biết rằng mình không biết gì, đó mới là trí tuệ thật sự.", author: "Socrates" },
+  { quote: "Kiên nhẫn là đắng cay, nhưng quả ngọt của nó lại vô cùng.", author: "Aristotle" },
+  { quote: "Mọi thứ đẹp đẽ đều cần thời gian để nở hoa.", author: "Khuyết danh" },
+  { quote: "Đừng kể cho cả thế giới kế hoạch của bạn, hãy cho họ xem kết quả.", author: "Kobe Bryant" },
+  { quote: "Tôi không sợ người luyện 10.000 cú đá, tôi chỉ sợ người luyện 1 cú đá 10.000 lần.", author: "Lý Tiểu Long" },
+  { quote: "Tài năng giúp thắng một trận đấu, tinh thần đồng đội giúp vô địch cả mùa giải.", author: "Michael Jordan" },
+  { quote: "Giấc mơ không tự thành hiện thực nếu bạn không thức dậy và hành động.", author: "Cristiano Ronaldo" },
+  { quote: "Bạn phải chiến đấu để chạm tới ước mơ, phải hy sinh và làm việc hết mình.", author: "Lionel Messi" },
+  { quote: "Bầu trời hôm nay thật đẹp, nhưng đẹp nhất vẫn là khoảnh khắc này.", author: "MONO" },
+  { quote: "Cứ chill đi, mọi chuyện rồi cũng sẽ vào guồng thôi.", author: "Đen Vâu" },
+  { quote: "Mang tiền về cho mẹ, đừng mang ưu phiền về cho mẹ.", author: "Đen Vâu" },
+  { quote: "Ngày mai bắt đầu từ những lựa chọn nhỏ bé của hôm nay.", author: "Taylor Swift" },
+  { quote: "May mắn thực chất là sự chuẩn bị gặp đúng thời cơ.", author: "Seneca" },
 ];
 const CAPTION_NEWS = [
   { headline: "CẢNH BÁO: PHÁT HIỆN NGƯỜI QUÁ XINH ĐANG XEM LOCKET", subtext: "Đề nghị thả tim ngay lập tức", category: "BREAKING NEWS" },
@@ -1130,11 +1164,11 @@ async function discoverGroqModels(apiKey) {
 async function generateCaptionWithGroq(promptText, imageBase64, hasSchema, schemaObj, apiKey, modelName) {
   const preferredVision = (modelName || "meta-llama/llama-4-scout-17b-16e-instruct").trim();
   const schemaHint = hasSchema
-    ? `\n\nReturn ONLY a valid JSON object matching this JSON Schema: ${JSON.stringify(schemaObj || { quotes: [{ quote: "string", category: "string", attribution: "string" }] })}`
+    ? `\n\nReturn ONLY raw valid JSON (no markdown, no explanation) matching: ${JSON.stringify(schemaObj || { quotes: [{ quote: "string", category: "pop_music|greek_philosophy|famous_modern_figures|film_and_tv|athlete", attribution: "string" }] })}`
     : "";
   const fullPrompt = `${promptText}${schemaHint}`;
 
-  const callGroq = async (model, withImage) => {
+  const callGroq = async (model, withImage, forceJson = hasSchema) => {
     const content = [{ type: "text", text: fullPrompt }];
     if (withImage && typeof imageBase64 === "string" && imageBase64.trim()) {
       let imgUrl = imageBase64.trim();
@@ -1146,10 +1180,10 @@ async function generateCaptionWithGroq(promptText, imageBase64, hasSchema, schem
     const body = {
       model,
       messages: [{ role: "user", content }],
-      temperature: 0.7,
-      max_tokens: 700,
+      temperature: 0.85,
+      max_tokens: 1100,
     };
-    if (hasSchema) {
+    if (forceJson) {
       body.response_format = { type: "json_object" };
     }
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -1163,6 +1197,9 @@ async function generateCaptionWithGroq(promptText, imageBase64, hasSchema, schem
     });
     if (!res.ok) {
       const errBody = await res.text().catch(() => "");
+      if (forceJson && res.status === 400 && /json_validate_failed/i.test(errBody)) {
+        return callGroq(model, withImage, false);
+      }
       return { text: null, status: res.status, error: `${model}:${res.status}:${errBody.slice(0, 180)}` };
     }
     const json = await res.json().catch(() => null);
@@ -1388,7 +1425,7 @@ async function handleGenerateCaption(request, env = {}) {
         promptText.trim(),
         d.image_base64 || d.imageBase64 || "",
         hasSchema,
-        hasSchema ? nested.schema : schemaSummary,
+        schemaSummary,
         groqKey,
         env?.GROQ_CAPTION_MODEL
       );
@@ -1743,7 +1780,7 @@ function renderUsageHtml(data) {
   <div class="wrap">
     <div class="card">
       <h1>📊 Lượt sử dụng ${isToday ? "hôm nay" : "ngày"} (${esc(selectedDate)})</h1>
-      <p class="sub">Giới hạn mặc định: <b>${limits.ai ?? 3} AI/ngày</b> • <b>${limits.photobooth ?? 10} Photobooth/ngày</b> (chỉ trừ khi thành công).</p>
+      <p class="sub">Giới hạn mặc định: <b>${limits.ai ?? 15} AI/ngày</b> • <b>${limits.photobooth ?? 10} Photobooth/ngày</b> (chỉ trừ khi thành công).</p>
       <div class="history-box">
         <div class="history-title">📅 Danh sách các ngày từ trước đến nay (${history.length} ngày)</div>
         <div class="history-list">${historyHtml}</div>

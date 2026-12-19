@@ -78,12 +78,30 @@ def _harmonize_idol_lighting(user_rgb: np.ndarray, idol_rgba: np.ndarray) -> np.
     return out
 
 
+def _detect_largest_face(rgb: np.ndarray) -> tuple[int, int, int, int] | None:
+    """Phát hiện khuôn mặt lớn nhất bằng OpenCV Haar Cascade để tự động canh chỉnh vị trí selfie."""
+    try:
+        cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+        cas = cv2.CascadeClassifier(cascade_path)
+        if cas.empty():
+            return None
+        gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+        min_dim = max(24, int(min(gray.shape[:2]) * 0.08))
+        faces = cas.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=4, minSize=(min_dim, min_dim))
+        if len(faces) == 0:
+            return None
+        x, y, w, h = max(faces, key=lambda f: int(f[2]) * int(f[3]))
+        return int(x), int(y), int(w), int(h)
+    except Exception:
+        return None
+
+
 def render_idol_selfie(
     image_bytes: bytes,
     preset_id: str,
     template_dir: Path | None = None,
 ) -> bytes:
-    """Ghép ảnh cá nhân với ảnh idol PNG tách nền bằng Pillow + OpenCV, trả về PNG."""
+    """Ghép ảnh cá nhân với ảnh idol PNG tách nền bằng Pillow + OpenCV, tự động canh chỉnh theo khuôn mặt."""
     meta = IDOL_SELFIE_PRESETS.get(preset_id)
     if not meta:
         raise IdolSelfieError(404, "idol_not_found", f"Không tìm thấy mẫu idol '{preset_id}'.")
@@ -114,10 +132,44 @@ def render_idol_selfie(
     if bbox:
         idol_raw = idol_raw.crop(bbox)
 
+    user_np = np.array(user_img, dtype=np.uint8)
+    user_face = _detect_largest_face(user_np)
+
+    # Tự động chọn bên đặt idol để không đè lên mặt người dùng
+    side = str(meta.get("side") or "right")
+    if user_face is not None:
+        ufx, ufy, ufw, ufh = user_face
+        uf_cx = ufx + ufw * 0.5
+        if uf_cx > uw * 0.55:
+            side = "left"
+            idol_raw = ImageOps.mirror(idol_raw)
+
     iw, ih = idol_raw.size
-    target_h = max(32, int(round(uh * float(meta.get("heightRatio", 0.90)))))
+    idol_face = _detect_largest_face(np.array(idol_raw.convert("RGB"), dtype=np.uint8))
+
+    # Tự động tính tỷ lệ chiều cao theo khuôn mặt người dùng (nếu có)
+    target_h = max(32, int(round(uh * float(meta.get("heightRatio", 0.80)))))
+    if user_face is not None and idol_face is not None:
+        ufx, ufy, ufw, ufh = user_face
+        ifx, ify, ifw, ifh = idol_face
+        desired_h = int(round(ih * (ufh * 0.88 / float(max(1, ifh)))))
+        min_h = int(round(uh * 0.48))
+        max_h = int(round(uh * 0.88))
+        target_h = max(min_h, min(max_h, desired_h))
+
     target_w = max(32, int(round(iw * (target_h / float(max(1, ih))))))
-    max_w = max(32, int(round(uw * float(meta.get("maxWidthRatio", 0.60)))))
+    max_w = max(32, int(round(uw * float(meta.get("maxWidthRatio", 0.56)))))
+
+    # Nếu mặt người dùng nằm gần vùng đặt idol, thu gọn thêm nhẹ để tránh che mặt người dùng
+    if user_face is not None:
+        ufx, ufy, ufw, ufh = user_face
+        if side == "right":
+            avail_w = max(int(uw * 0.36), int(uw - (ufx + ufw * 0.85)))
+            max_w = min(max_w, avail_w)
+        else:
+            avail_w = max(int(uw * 0.36), int(ufx + ufw * 0.15))
+            max_w = min(max_w, avail_w)
+
     if target_w > max_w:
         ratio = max_w / float(target_w)
         target_w = max_w
@@ -127,13 +179,12 @@ def render_idol_selfie(
 
     # Làm mịn nhẹ biên alpha 1px và đồng bộ ánh sáng bằng OpenCV/NumPy
     idol_np = np.array(idol_resized, dtype=np.uint8)
-    user_np = np.array(user_img, dtype=np.uint8)
     idol_np = _harmonize_idol_lighting(user_np, idol_np)
     alpha_f = cv2.GaussianBlur(idol_np[..., 3].astype(np.float32), (3, 3), 0.6)
     idol_np[..., 3] = np.clip(alpha_f, 0, 255).astype(np.uint8)
     idol_final = Image.fromarray(idol_np, mode="RGBA")
 
-    px = 0 if meta.get("side") == "left" else max(0, uw - target_w)
+    px = 0 if side == "left" else max(0, uw - target_w)
     py = max(0, uh - target_h)
 
     # Tạo bóng đổ mềm phía sau để idol hòa vào ảnh selfie tự nhiên

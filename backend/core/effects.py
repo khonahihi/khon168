@@ -519,9 +519,9 @@ def fx_weekday_depth(img: np.ndarray, label: str | None = None) -> np.ndarray:
         now = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=7)))
         label = _WEEKDAY_NAMES_VI[now.weekday()]
 
-    # Tìm cỡ chữ lớn nhất vừa ~88% chiều rộng ảnh
+    # Tìm cỡ chữ lớn nhất vừa ~88% chiều rộng ảnh, đặt cao ở phần trên giống bìa tạp chí
     target_w = w * 0.88
-    max_h = h * 0.34
+    max_h = h * 0.28
     lo, hi = 18, max(24, int(w * 0.45))
     best_size = lo
     probe_draw = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
@@ -540,7 +540,7 @@ def fx_weekday_depth(img: np.ndarray, label: str | None = None) -> np.ndarray:
     bb = probe_draw.textbbox((0, 0), label, font=font)
     tw = bb[2] - bb[0]
     tx = int((w - tw) / 2 - bb[0])
-    ty = max(int(h * 0.05), int(h * 0.09 - bb[1]))
+    ty = max(int(h * 0.03), int(h * 0.05 - bb[1]))
 
     # Vẽ bóng mờ nhẹ + chữ trắng sắc nét lên lớp RGBA
     shadow_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -558,26 +558,51 @@ def fx_weekday_depth(img: np.ndarray, label: str | None = None) -> np.ndarray:
     base_rgba = Image.fromarray(rgb).convert("RGBA")
     bg_with_text = np.array(Image.alpha_composite(base_rgba, overlay).convert("RGB"), dtype=np.float32)
 
-    # Tách chủ thể tiền cảnh bằng OpenCV GrabCut trên ảnh thu nhỏ để chữ luồn sau chủ thể
+    # Tách chủ thể tiền cảnh bằng OpenCV GrabCut (mask khởi tạo ưu tiên vùng trung tâm-dưới, tránh nhận nhầm góc tường ở trên)
     scale = min(1.0, 320.0 / max(h, w))
     sw, sh = max(32, int(w * scale)), max(32, int(h * scale))
     small = cv2.resize(img, (sw, sh), interpolation=cv2.INTER_AREA)
-    mask = np.zeros((sh, sw), np.uint8)
+    mask = np.full((sh, sw), cv2.GC_PR_BGD, np.uint8)
+    mask[: max(2, int(sh * 0.08)), :] = cv2.GC_BGD
+    mask[:, : max(2, int(sw * 0.08))] = cv2.GC_BGD
+    mask[:, max(sw - 2, int(sw * 0.92)) :] = cv2.GC_BGD
+    mask[int(sh * 0.22) : int(sh * 0.90), int(sw * 0.22) : int(sw * 0.78)] = cv2.GC_PR_FGD
     bg_model = np.zeros((1, 65), np.float64)
     fg_model = np.zeros((1, 65), np.float64)
-    rect = (int(sw * 0.16), int(sh * 0.10), max(8, int(sw * 0.68)), max(8, int(sh * 0.86)))
     fg_alpha = None
     try:
-        cv2.grabCut(small, mask, rect, bg_model, fg_model, 3, cv2.GC_INIT_WITH_RECT)
+        cv2.grabCut(small, mask, None, bg_model, fg_model, 3, cv2.GC_INIT_WITH_MASK)
         fg_bin = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
         fg_bin = cv2.morphologyEx(fg_bin, cv2.MORPH_OPEN, kernel)
         fg_bin = cv2.morphologyEx(fg_bin, cv2.MORPH_CLOSE, kernel)
-        fg_ratio = float(np.count_nonzero(fg_bin)) / float(fg_bin.size)
-        if 0.06 <= fg_ratio <= 0.75:
-            fg_full = cv2.resize(fg_bin, (w, h), interpolation=cv2.INTER_LINEAR).astype(np.float32)
-            fg_full = cv2.GaussianBlur(fg_full, (0, 0), max(1.5, w / 360.0))
-            fg_alpha = (fg_full / 255.0)[..., None]
+
+        # Chỉ giữ các khối tiền cảnh đủ lớn và có chân ở nửa dưới/giữa khung hình
+        num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(fg_bin, connectivity=8)
+        filtered = np.zeros_like(fg_bin)
+        min_area = int(sw * sh * 0.04)
+        for lbl in range(1, num_labels):
+            area = int(stats[lbl, cv2.CC_STAT_AREA])
+            top = int(stats[lbl, cv2.CC_STAT_TOP])
+            height = int(stats[lbl, cv2.CC_STAT_HEIGHT])
+            if area >= min_area and (top + height) >= int(sh * 0.50):
+                filtered[labels == lbl] = 255
+
+        fg_ratio = float(np.count_nonzero(filtered)) / float(filtered.size)
+        if 0.05 <= fg_ratio <= 0.72:
+            fg_full = cv2.resize(filtered, (w, h), interpolation=cv2.INTER_LINEAR).astype(np.float32)
+            # Kiểm tra tỷ lệ che chữ: nếu mask che quá 35% diện tích chữ (dễ xảy ra khi nền là ghế/tường phức tạp)
+            # thì không đè mask lên chữ để đảm bảo chữ luôn đọc rõ ràng.
+            txt_bin = np.array(text_layer.split()[3], dtype=np.uint8) > 32
+            txt_area = int(np.count_nonzero(txt_bin))
+            overlap_ratio = (
+                float(np.count_nonzero((fg_full > 128) & txt_bin)) / float(txt_area)
+                if txt_area > 0
+                else 0.0
+            )
+            if overlap_ratio <= 0.35:
+                fg_full = cv2.GaussianBlur(fg_full, (0, 0), max(1.5, w / 360.0))
+                fg_alpha = (fg_full / 255.0)[..., None]
     except Exception:
         fg_alpha = None
 
