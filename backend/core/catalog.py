@@ -8,11 +8,13 @@ Phân tách rõ 3 phân hệ:
 """
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from core.composition import DEFAULT_TEMPLATE_DIR, infer_slot_count
 from core.filters import LOCAL_FILTERS
 from core.fortune import FORTUNE_PRESETS
+from core.idol_selfie import list_idol_selfie_presets
 
 DEFAULT_REF_DIR = Path(__file__).resolve().parents[1] / "refs"
 
@@ -256,23 +258,34 @@ AI_PRESETS: dict[str, dict] = {
             "and royal-blue number 10 centered on the chest. Match natural fabric folds and lighting to the first image."
         ),
     },
-    "weekday_depth": {
-        "name": "Thứ Sau Chủ Thể",
-        "group": "trend",
-        "prompt": (
-            "Add huge bold condensed white uppercase typography 'HÔM NAY' across the upper-middle background of the photo, "
-            "layered behind the main foreground person or subject so their head and body naturally overlap in front of the letters "
-            "(depth-effect magazine cover style). Keep the foreground person's face, pose, and outfit identical, "
-            "while making the large white letters clearly visible and legible behind them."
-        ),
-    },
 }
+
+_VN_TZ = timezone(timedelta(hours=7))
+_WEEKDAY_NAMES_VI = (
+    "THỨ HAI",
+    "THỨ BA",
+    "THỨ TƯ",
+    "THỨ NĂM",
+    "THỨ SÁU",
+    "THỨ BẢY",
+    "CHỦ NHẬT",
+)
+
+
+def _current_vietnam_weekday() -> str:
+    """Trả về tên thứ tiếng Việt in hoa theo múi giờ Việt Nam (UTC+7)."""
+    return _WEEKDAY_NAMES_VI[datetime.now(_VN_TZ).weekday()]
 
 
 def get_ai_prompt(effect_id: str) -> str | None:
     """Lấy prompt chuẩn của preset AI theo effect_id."""
     item = AI_PRESETS.get(effect_id)
-    return item["prompt"] if item else None
+    if not item:
+        return None
+    prompt = item["prompt"]
+    if "{WEEKDAY_VI}" in prompt:
+        prompt = prompt.replace("{WEEKDAY_VI}", _current_vietnam_weekday())
+    return prompt
 
 
 def get_ai_reference_image(effect_id: str, ref_dir: Path | None = None) -> tuple[bytes, str] | None:
@@ -326,16 +339,21 @@ def build_unified_catalog(template_dir: Path | None = None, *, ai_providers: lis
         for aid, meta in AI_PRESETS.items()
     ]
     creative_items = [item for item in CREATIVE_EFFECT_PRESETS if item["id"] in LOCAL_FILTERS]
+    idol_items = list_idol_selfie_presets(template_dir)
 
     return {
         "project": "KHON168",
-        "modes": ["standard_camera", "ai_camera", "photobooth"],
+        "modes": ["standard_camera", "ai_camera", "photobooth", "idol_selfie"],
         "standardCamera": STANDARD_CAMERA_CAPABILITIES,
         "effects": {
             "count": len(creative_items),
             "supportsPipeline": True,
             "maxPipelineSteps": 6,
             "items": creative_items,
+        },
+        "idolSelfie": {
+            "count": len(idol_items),
+            "items": idol_items,
         },
         "aiCamera": {
             "enabled": bool(ai_providers),

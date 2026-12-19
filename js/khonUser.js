@@ -30,6 +30,10 @@
     } catch (e) { return ""; }
   }
   try {
+    if (read("khon_locket_user_ver") !== "3") {
+      save("khon_locket_user", "");
+      save("khon_locket_user_ver", "3");
+    }
     var tokenUid = myUid();
     var prevUid = read("khon_locket_uid");
     if (tokenUid) {
@@ -44,12 +48,27 @@
     var obj = JSON.parse(raw);
     var data = (obj && obj.result && obj.result.data) || (obj && obj.result) || (obj && obj.data) || obj;
     if (!data || typeof data !== "object") return done();
-    var userObj = (data.user && typeof data.user === "object") ? data.user : data;
-    var uid = String(userObj.uid || userObj.user_id || data.uid || data.user_id || "").trim();
     var mySavedUid = tokenUid || read("khon_locket_uid");
-    if (!mySavedUid || !uid || uid !== mySavedUid) return done();
-    var username = String(userObj.username || userObj.handle || data.username || data.handle || "").trim().toLowerCase();
-    if (username) save("khon_locket_user", username);
+    if (!mySavedUid) return done();
+    var candidates = [
+      data.user,
+      data.current_user,
+      data.profile,
+      data,
+      obj && obj.result,
+      obj
+    ];
+    for (var i = 0; i < candidates.length; i++) {
+      var c = candidates[i];
+      if (!c || typeof c !== "object") continue;
+      var cUid = String(c.uid || c.user_id || "").trim();
+      if (!cUid || cUid !== mySavedUid) continue;
+      var cName = String(c.username || c.handle || "").trim().toLowerCase();
+      if (cName) {
+        save("khon_locket_user", cName);
+        break;
+      }
+    }
   } catch (e) {}
   return done();
 })();

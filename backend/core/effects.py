@@ -17,10 +17,11 @@ import datetime as _dt
 import hashlib
 import io
 import math
+from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 MAX_SIDE = 1600
 MAX_PIPELINE_STEPS = 6
@@ -488,6 +489,105 @@ def fx_date_stamp(img: np.ndarray, text: str | None = None) -> np.ndarray:
     return out
 
 
+_FONTS_DIR = Path(__file__).resolve().parents[1] / "fonts"
+_WEEKDAY_NAMES_VI = (
+    "THỨ HAI",
+    "THỨ BA",
+    "THỨ TƯ",
+    "THỨ NĂM",
+    "THỨ SÁU",
+    "THỨ BẢY",
+    "CHỦ NHẬT",
+)
+
+
+def _load_condensed_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    for fname in ("Anton-Regular.ttf", "Oswald.ttf", "Roboto-Bold.ttf"):
+        fpath = _FONTS_DIR / fname
+        if fpath.is_file():
+            try:
+                return ImageFont.truetype(str(fpath), size=size)
+            except Exception:
+                continue
+    return ImageFont.load_default()
+
+
+def fx_weekday_depth(img: np.ndarray, label: str | None = None) -> np.ndarray:
+    """Chèn chữ thứ tiếng Việt cỡ lớn phía sau chủ thể bằng OpenCV GrabCut + Pillow (không cần AI)."""
+    h, w = img.shape[:2]
+    if label is None:
+        now = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=7)))
+        label = _WEEKDAY_NAMES_VI[now.weekday()]
+
+    # Tìm cỡ chữ lớn nhất vừa ~88% chiều rộng ảnh
+    target_w = w * 0.88
+    max_h = h * 0.34
+    lo, hi = 18, max(24, int(w * 0.45))
+    best_size = lo
+    probe_draw = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        fnt = _load_condensed_font(mid)
+        bb = probe_draw.textbbox((0, 0), label, font=fnt)
+        tw, th = bb[2] - bb[0], bb[3] - bb[1]
+        if tw <= target_w and th <= max_h:
+            best_size = mid
+            lo = mid + 1
+        else:
+            hi = mid - 1
+
+    font = _load_condensed_font(best_size)
+    bb = probe_draw.textbbox((0, 0), label, font=font)
+    tw = bb[2] - bb[0]
+    tx = int((w - tw) / 2 - bb[0])
+    ty = max(int(h * 0.05), int(h * 0.09 - bb[1]))
+
+    # Vẽ bóng mờ nhẹ + chữ trắng sắc nét lên lớp RGBA
+    shadow_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    s_draw = ImageDraw.Draw(shadow_layer)
+    s_off = max(2, w // 180)
+    s_draw.text((tx + s_off, ty + s_off), label, font=font, fill=(0, 0, 0, 120))
+    shadow_layer = shadow_layer.filter(ImageFilter.GaussianBlur(radius=max(2.0, w / 160.0)))
+
+    text_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    t_draw = ImageDraw.Draw(text_layer)
+    t_draw.text((tx, ty), label, font=font, fill=(255, 255, 255, 244))
+    overlay = Image.alpha_composite(shadow_layer, text_layer)
+
+    rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+    base_rgba = Image.fromarray(rgb).convert("RGBA")
+    bg_with_text = np.array(Image.alpha_composite(base_rgba, overlay).convert("RGB"), dtype=np.float32)
+
+    # Tách chủ thể tiền cảnh bằng OpenCV GrabCut trên ảnh thu nhỏ để chữ luồn sau chủ thể
+    scale = min(1.0, 320.0 / max(h, w))
+    sw, sh = max(32, int(w * scale)), max(32, int(h * scale))
+    small = cv2.resize(img, (sw, sh), interpolation=cv2.INTER_AREA)
+    mask = np.zeros((sh, sw), np.uint8)
+    bg_model = np.zeros((1, 65), np.float64)
+    fg_model = np.zeros((1, 65), np.float64)
+    rect = (int(sw * 0.16), int(sh * 0.10), max(8, int(sw * 0.68)), max(8, int(sh * 0.86)))
+    fg_alpha = None
+    try:
+        cv2.grabCut(small, mask, rect, bg_model, fg_model, 3, cv2.GC_INIT_WITH_RECT)
+        fg_bin = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+        fg_bin = cv2.morphologyEx(fg_bin, cv2.MORPH_OPEN, kernel)
+        fg_bin = cv2.morphologyEx(fg_bin, cv2.MORPH_CLOSE, kernel)
+        fg_ratio = float(np.count_nonzero(fg_bin)) / float(fg_bin.size)
+        if 0.06 <= fg_ratio <= 0.75:
+            fg_full = cv2.resize(fg_bin, (w, h), interpolation=cv2.INTER_LINEAR).astype(np.float32)
+            fg_full = cv2.GaussianBlur(fg_full, (0, 0), max(1.5, w / 360.0))
+            fg_alpha = (fg_full / 255.0)[..., None]
+    except Exception:
+        fg_alpha = None
+
+    if fg_alpha is not None:
+        out_rgb = rgb.astype(np.float32) * fg_alpha + bg_with_text * (1.0 - fg_alpha)
+    else:
+        out_rgb = bg_with_text
+    return cv2.cvtColor(np.clip(out_rgb, 0, 255).astype(np.uint8), cv2.COLOR_RGB2BGR)
+
+
 # ------------------------------------------------------------------ 3. Các thuật toán DigiCam
 def cam_disposable(img: np.ndarray) -> np.ndarray:
     f = _f(img)
@@ -706,6 +806,7 @@ EFFECT_HANDLERS = {
     "fx_vignette": fx_vignette,
     "fx_light_leak": fx_light_leak,
     "fx_chromatic": fx_chromatic,
+    "fx_weekday_depth": fx_weekday_depth,
     "fx_date_stamp": fx_date_stamp,
 }
 

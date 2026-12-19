@@ -664,6 +664,7 @@ function renderPortalHtml(origin) {
     <div class="nav-links">
       <a href="#features">Tính năng</a>
       <a href="#guide">Hướng dẫn</a>
+      <a href="/idol">📸 Idol Selfie</a>
       <a href="/usage">📊 Lượt dùng</a>
     </div>
   </nav>
@@ -1098,11 +1099,38 @@ const CAPTION_NEWS = [
   { headline: "CẢNH BÁO NHẸ: AI XEM ẢNH NÀY XONG NHỚ THẢ TIM", subtext: "Không thả tim là tối nay mất ngủ đó", category: "TIN NÓNG" },
 ];
 
+let _groqModelsCache = { ts: 0, ids: [] };
+
+async function discoverGroqModels(apiKey) {
+  const now = Date.now();
+  if (_groqModelsCache.ids.length && now - _groqModelsCache.ts < 600000) {
+    return _groqModelsCache.ids;
+  }
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/models", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return [];
+    const data = await res.json().catch(() => null);
+    const ids = Array.isArray(data?.data)
+      ? data.data.map((m) => String(m?.id || "").trim()).filter(Boolean)
+      : [];
+    if (ids.length) {
+      _groqModelsCache = { ts: now, ids };
+    }
+    return ids;
+  } catch {
+    return [];
+  }
+}
+
 // [KHON168] Quote & Breaking News (/generateCaption): hỗ trợ sinh trích dẫn bằng Groq AI theo ảnh + prompt, fallback kho Quote/News.
-async function generateCaptionWithGroq(promptText, imageBase64, hasSchema, schemaSummary, apiKey, modelName) {
-  const visionModel = (modelName || "meta-llama/llama-4-scout-17b-16e-instruct").trim();
+async function generateCaptionWithGroq(promptText, imageBase64, hasSchema, schemaObj, apiKey, modelName) {
+  const preferredVision = (modelName || "meta-llama/llama-4-scout-17b-16e-instruct").trim();
   const schemaHint = hasSchema
-    ? `\n\nReturn ONLY a valid JSON object matching this JSON structure: ${JSON.stringify(schemaSummary || { quotes: [{ quote: "string", category: "string", attribution: "string" }] })}`
+    ? `\n\nReturn ONLY a valid JSON object matching this JSON Schema: ${JSON.stringify(schemaObj || { quotes: [{ quote: "string", category: "string", attribution: "string" }] })}`
     : "";
   const fullPrompt = `${promptText}${schemaHint}`;
 
@@ -1133,18 +1161,47 @@ async function generateCaptionWithGroq(promptText, imageBase64, hasSchema, schem
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(12000),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => "");
+      return { text: null, status: res.status, error: `${model}:${res.status}:${errBody.slice(0, 180)}` };
+    }
     const json = await res.json().catch(() => null);
     const text = json?.choices?.[0]?.message?.content;
-    return typeof text === "string" && text.trim() ? text.trim() : null;
+    return typeof text === "string" && text.trim()
+      ? { text: text.trim(), status: 200, error: null }
+      : { text: null, status: 200, error: `${model}:empty_content` };
   };
 
   const hasImg = typeof imageBase64 === "string" && imageBase64.trim().length > 0;
+  const errs = [];
   if (hasImg) {
-    const vis = await callGroq(visionModel, true).catch(() => null);
-    if (vis) return vis;
+    const vis = await callGroq(preferredVision, true).catch((e) => ({ text: null, status: 0, error: `vis_exc:${String(e?.message || e)}` }));
+    if (vis.text) return vis;
+    errs.push(vis.error);
   }
-  return callGroq("llama-3.3-70b-versatile", false).catch(() => null);
+  const txt = await callGroq("llama-3.3-70b-versatile", false).catch((e) => ({ text: null, status: 0, error: `txt_exc:${String(e?.message || e)}` }));
+  if (txt.text) return txt;
+  errs.push(txt.error);
+
+  const avail = await discoverGroqModels(apiKey);
+  const usable = avail.filter((id) => !/whisper|guard|tts|orpheus|safeguard|prompt-guard/i.test(id));
+  const visAlt = hasImg
+    ? usable.find((id) => /vision|scout|maverick|llama-4|pixtral|llava/i.test(id) && id !== preferredVision)
+    : null;
+  if (visAlt) {
+    const r = await callGroq(visAlt, true).catch((e) => ({ text: null, error: `vis_alt_exc:${String(e?.message || e)}` }));
+    if (r.text) return r;
+    errs.push(r.error);
+  }
+  const txtAlt = usable.find(
+    (id) => /llama|qwen|mixtral|gemma|gpt-oss|deepseek|kimi/i.test(id) && id !== "llama-3.3-70b-versatile"
+  );
+  if (txtAlt) {
+    const r = await callGroq(txtAlt, false).catch((e) => ({ text: null, error: `txt_alt_exc:${String(e?.message || e)}` }));
+    if (r.text) return r;
+    errs.push(r.error);
+  }
+  return { text: null, error: errs.filter(Boolean).join(" | ") };
 }
 
 async function handleGenerateCaption(request, env = {}) {
@@ -1210,12 +1267,14 @@ async function handleGenerateCaption(request, env = {}) {
     return s;
   };
 
-  const defaultVal = (key, schema, qItem, nItem) => {
-    if (schema && Array.isArray(schema.enum) && schema.enum.length) return schema.enum[0];
+  const defaultVal = (key, schema, qItem, nItem, itemIdx = 0) => {
+    if (schema && Array.isArray(schema.enum) && schema.enum.length) {
+      return schema.enum[itemIdx % schema.enum.length];
+    }
     const t = resolveType(schema);
     if (t === "integer" || t === "number") return 100;
     if (t === "boolean") return true;
-    if (key === "category") return isNews ? nItem.category : "quote";
+    if (key === "category") return isNews ? nItem.category : "famous_modern_figures";
     if (/^(author|author_name|attribution|source|by|writer|speaker|person|quoted_by|author_title)$/i.test(key)) {
       return qItem.author;
     }
@@ -1224,30 +1283,79 @@ async function handleGenerateCaption(request, env = {}) {
     return isNews ? nItem.headline : qItem.quote;
   };
 
-  const buildFromSchema = (rawSchema, key, qItem = pickedQuote, nItem = pickedNews) => {
+  const buildFromSchema = (rawSchema, key, qItem = pickedQuote, nItem = pickedNews, itemIdx = 0) => {
     const s = unwrapSchema(rawSchema);
-    if (!s || typeof s !== "object") return defaultVal(key, null, qItem, nItem);
+    if (!s || typeof s !== "object") return defaultVal(key, null, qItem, nItem, itemIdx);
     const t = resolveType(s);
     if (t === "array") {
       const minItems = Number(s.minItems && s.minItems.value !== undefined ? s.minItems.value : s.minItems) || (key === "quotes" ? 5 : 1);
       const count = Math.max(1, Math.min(minItems, 5));
+      const baseIdx = Math.floor(Math.random() * CAPTION_QUOTES.length);
       return Array.from({ length: count }, (_, idx) =>
         buildFromSchema(
           s.items || { type: "string" },
           key,
-          idx === 0 ? qItem : pickQuote(),
-          idx === 0 ? nItem : pickNews()
+          idx === 0 ? qItem : CAPTION_QUOTES[(baseIdx + idx) % CAPTION_QUOTES.length],
+          idx === 0 ? nItem : pickNews(),
+          idx
         )
       );
     }
     if (t === "object" || (s.properties && typeof s.properties === "object")) {
       const out = {};
       for (const [k, v] of Object.entries(s.properties || {})) {
-        out[k] = buildFromSchema(v, k, qItem, nItem);
+        out[k] = buildFromSchema(v, k, qItem, nItem, itemIdx);
       }
       return out;
     }
-    return defaultVal(key, s, qItem, nItem);
+    return defaultVal(key, s, qItem, nItem, itemIdx);
+  };
+
+  const normalizeBySchema = (rawSchema, value, key, itemIdx = 0) => {
+    const s = unwrapSchema(rawSchema);
+    if (!s || typeof s !== "object") return value ?? defaultVal(key, null, pickedQuote, pickedNews, itemIdx);
+    if (Array.isArray(s.enum) && s.enum.length) {
+      return s.enum.includes(value) ? value : s.enum[itemIdx % s.enum.length];
+    }
+    const t = resolveType(s);
+    if (t === "array") {
+      const minItems = Number(s.minItems && s.minItems.value !== undefined ? s.minItems.value : s.minItems) || (key === "quotes" ? 5 : 1);
+      const maxItems = Number(s.maxItems && s.maxItems.value !== undefined ? s.maxItems.value : s.maxItems) || minItems;
+      const targetLen = Math.max(1, Math.min(Math.max(minItems, maxItems), 5));
+      const arr = Array.isArray(value) ? value : [];
+      const baseIdx = Math.floor(Math.random() * CAPTION_QUOTES.length);
+      return Array.from({ length: targetLen }, (_, idx) => {
+        if (idx < arr.length && arr[idx] !== undefined && arr[idx] !== null) {
+          return normalizeBySchema(s.items || { type: "string" }, arr[idx], key, idx);
+        }
+        return buildFromSchema(
+          s.items || { type: "string" },
+          key,
+          CAPTION_QUOTES[(baseIdx + idx) % CAPTION_QUOTES.length],
+          pickNews(),
+          idx
+        );
+      });
+    }
+    if (t === "object" || (s.properties && typeof s.properties === "object")) {
+      const src = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+      const out = {};
+      for (const [k, propSchema] of Object.entries(s.properties || {})) {
+        out[k] = src[k] !== undefined && src[k] !== null
+          ? normalizeBySchema(propSchema, src[k], k, itemIdx)
+          : buildFromSchema(propSchema, k, pickedQuote, pickedNews, itemIdx);
+      }
+      return out;
+    }
+    if (t === "integer" || t === "number") {
+      const n = Number(value);
+      return Number.isFinite(n) ? (t === "integer" ? Math.round(n) : n) : defaultVal(key, s, pickedQuote, pickedNews, itemIdx);
+    }
+    if (t === "boolean") {
+      return typeof value === "boolean" ? value : Boolean(value);
+    }
+    const str = typeof value === "string" ? value.trim() : "";
+    return str || defaultVal(key, s, pickedQuote, pickedNews, itemIdx);
   };
 
   const summarizeSchema = (rawSchema, depth = 0) => {
@@ -1272,17 +1380,20 @@ async function handleGenerateCaption(request, env = {}) {
 
   let aiText = null;
   let aiJson = null;
+  let groqError = null;
   const groqKey = String(env?.GROQ_API_KEY || "").trim();
   if (groqKey && promptText.trim()) {
     try {
-      aiText = await generateCaptionWithGroq(
+      const groqRes = await generateCaptionWithGroq(
         promptText.trim(),
         d.image_base64 || d.imageBase64 || "",
         hasSchema,
-        schemaSummary,
+        hasSchema ? nested.schema : schemaSummary,
         groqKey,
         env?.GROQ_CAPTION_MODEL
       );
+      aiText = groqRes && groqRes.text ? groqRes.text : null;
+      groqError = groqRes && groqRes.error ? groqRes.error : null;
       if (aiText && hasSchema) {
         const cleaned = aiText.replace(/^```(?:json)?\s*|\s*```$/g, "").trim();
         const parsedAi = JSON.parse(cleaned);
@@ -1290,12 +1401,17 @@ async function handleGenerateCaption(request, env = {}) {
           aiJson = parsedAi;
         }
       }
-    } catch {
+    } catch (e) {
       aiJson = null;
+      groqError = `parse_exc:${String(e?.message || e)}`;
     }
+  } else if (!groqKey) {
+    groqError = "missing_groq_key";
   }
 
-  const schemaBuilt = hasSchema ? (aiJson || buildFromSchema(nested.schema, "caption")) : null;
+  const schemaBuilt = hasSchema
+    ? (aiJson ? normalizeBySchema(nested.schema, aiJson, "caption") : buildFromSchema(nested.schema, "caption"))
+    : null;
   const captionValue = hasSchema
     ? JSON.stringify(schemaBuilt)
     : aiText && !hasSchema
@@ -1314,7 +1430,7 @@ async function handleGenerateCaption(request, env = {}) {
           author: pickedQuote.author,
           headline: pickedNews.headline,
           subtext: pickedNews.subtext,
-          category: pickedNews.category,
+          category: isNews ? pickedNews.category : "famous_modern_figures",
         };
 
   const wantsStream = /text\/event-stream/i.test(request.headers.get("Accept") || "");
@@ -1331,7 +1447,9 @@ async function handleGenerateCaption(request, env = {}) {
       promptSnippet: promptText.slice(0, 300),
       hasSchema,
       schemaTree: schemaSummary,
+      rawSchema: hasSchema ? nested.schema : null,
       groqUsed: Boolean(aiText || aiJson),
+      groqError,
       isNews,
       wantsStream,
     };
@@ -1346,18 +1464,26 @@ async function handleGenerateCaption(request, env = {}) {
     }
   }
 
-  const resultObj = {
-    status: 200,
-    caption: captionValue,
-    text: captionValue,
-    quote: pickedQuote.quote,
-    author: pickedQuote.author,
-    headline: pickedNews.headline,
-    subtext: pickedNews.subtext,
-    category: pickedNews.category,
-    ...(schemaBuilt && typeof schemaBuilt === "object" && !Array.isArray(schemaBuilt) ? schemaBuilt : {}),
-    data: dataPayload,
-  };
+  const resultObj = hasSchema && schemaBuilt && typeof schemaBuilt === "object" && !Array.isArray(schemaBuilt)
+    ? {
+        status: 200,
+        ...schemaBuilt,
+        caption: captionValue,
+        text: captionValue,
+        data: dataPayload,
+      }
+    : {
+        status: 200,
+        caption: captionValue,
+        text: captionValue,
+        quote: pickedQuote.quote,
+        author: pickedQuote.author,
+        headline: pickedNews.headline,
+        subtext: pickedNews.subtext,
+        category: isNews ? pickedNews.category : "famous_modern_figures",
+        ...(schemaBuilt && typeof schemaBuilt === "object" && !Array.isArray(schemaBuilt) ? schemaBuilt : {}),
+        data: dataPayload,
+      };
   const payload = JSON.stringify({ result: resultObj });
   return new Response(wantsStream ? `data: ${payload}\n\n` : payload, {
     status: 200,
@@ -1370,6 +1496,179 @@ async function handleGenerateCaption(request, env = {}) {
   });
 }
 
+function renderIdolSelfieHtml() {
+  return `<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>KHON • Idol Selfie cùng J97 (Jack)</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b0f19;--card:#131a2a;--border:#26324d;--gold:#f59e0b;--text:#e2e8f0;--muted:#94a3b8}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:18px;line-height:1.5}
+    .wrap{max-width:860px;margin:10px auto;display:grid;gap:16px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px;box-shadow:0 14px 36px rgba(0,0,0,.38)}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+    h1{margin:0;font-size:22px;color:#fbbf24}
+    .pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35);color:#6ee7b7}
+    .sub{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+    .idol-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+    .idol-card{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:#0b1120;border:2px solid #1e293b;cursor:pointer;text-align:left;color:inherit;transition:.2s}
+    .idol-card.active{border-color:var(--gold);background:rgba(245,158,11,.08)}
+    .idol-card img{width:64px;height:64px;border-radius:12px;object-fit:contain;background:#111827;border:1px solid #334155;flex-shrink:0}
+    .idol-name{font-weight:700;font-size:14px;color:#fff}
+    .idol-desc{font-size:12px;color:var(--muted);margin-top:2px}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 16px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-weight:700;font-size:13.5px;cursor:pointer;text-decoration:none}
+    .btn-primary{background:linear-gradient(135deg,#f59e0b,#d97706);border-color:transparent;color:#0b0f19}
+    .btn-blue{background:#2563eb;border-color:#2563eb;color:#fff}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+    .preview-box{background:#0b1120;border:1px solid #1e293b;border-radius:14px;padding:12px;text-align:center}
+    .preview-box h3{margin:0 0 8px;font-size:13px;color:#cbd5e1}
+    .preview-box img{width:100%;max-height:420px;object-fit:contain;border-radius:10px;background:#070b14;display:none}
+    .empty{padding:48px 12px;color:#64748b;font-size:13px}
+    .status{margin-top:10px;font-size:13px;color:#93c5fd;min-height:20px}
+    .err{color:#fca5a5}
+    @media (max-width:640px){.preview-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="top">
+        <h1>📸 Idol Selfie</h1>
+        <span class="pill">Pillow + OpenCV • Không dùng AI</span>
+      </div>
+      <p class="sub">Chọn mẫu idol PNG tách nền, chụp hoặc tải ảnh cá nhân để ghép selfie tự nhiên và tải về ngay.</p>
+      <div class="idol-grid" id="idolGrid"></div>
+      <div class="controls">
+        <label class="btn btn-blue">📷 Chụp ảnh selfie<input id="camInput" type="file" accept="image/*" capture="user" hidden></label>
+        <label class="btn">🖼️ Chọn ảnh từ máy<input id="fileInput" type="file" accept="image/*" hidden></label>
+        <button class="btn btn-primary" id="composeBtn" type="button" disabled>✨ Ghép ảnh cùng Idol</button>
+        <a class="btn" id="downloadBtn" href="#" download="khon-idol-selfie.png" style="display:none">⬇️ Tải ảnh về</a>
+        <a class="btn" href="/">⬅️ Trang chủ</a>
+      </div>
+      <div class="status" id="statusTxt"></div>
+      <div class="preview-grid">
+        <div class="preview-box">
+          <h3>Ảnh cá nhân của bạn</h3>
+          <div class="empty" id="srcEmpty">Chưa chọn ảnh</div>
+          <img id="srcPreview" alt="Ảnh gốc">
+        </div>
+        <div class="preview-box">
+          <h3>Kết quả ghép cùng Idol</h3>
+          <div class="empty" id="resEmpty">Chờ ghép ảnh</div>
+          <img id="resPreview" alt="Kết quả Idol Selfie">
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const FALLBACK = [{
+      id: "ai_idol_jack",
+      name: "Selfie cùng J97 (Jack)",
+      thumbnail: "/idol-thumb/ai_idol_jack.png",
+      description: "Ảnh PNG tách nền • Ghép selfie tự nhiên"
+    }];
+    let selectedId = "ai_idol_jack";
+    let imageBase64 = "";
+
+    function renderCatalog(items) {
+      const grid = document.getElementById("idolGrid");
+      grid.innerHTML = "";
+      items.forEach((item, idx) => {
+        if (idx === 0 && !items.some((x) => x.id === selectedId)) selectedId = item.id;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "idol-card" + (item.id === selectedId ? " active" : "");
+        btn.innerHTML = '<img src="' + item.thumbnail + '" alt=""><div><div class="idol-name"></div><div class="idol-desc"></div></div>';
+        btn.querySelector(".idol-name").textContent = item.name || item.id;
+        btn.querySelector(".idol-desc").textContent = item.description || "Idol Selfie PNG";
+        btn.onclick = () => { selectedId = item.id; renderCatalog(items); };
+        grid.appendChild(btn);
+      });
+    }
+
+    fetch("/idol/catalog").then((r) => r.json()).then((d) => {
+      renderCatalog(Array.isArray(d && d.items) && d.items.length ? d.items : FALLBACK);
+    }).catch(() => renderCatalog(FALLBACK));
+
+    function handlePick(file) {
+      if (!file) return;
+      const status = document.getElementById("statusTxt");
+      status.className = "status";
+      status.textContent = "Đang chuẩn bị ảnh...";
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 1280;
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const w = Math.max(64, Math.round(img.width * scale));
+          const h = Math.max(64, Math.round(img.height * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+          imageBase64 = dataUrl;
+          const srcImg = document.getElementById("srcPreview");
+          srcImg.src = dataUrl;
+          srcImg.style.display = "block";
+          document.getElementById("srcEmpty").style.display = "none";
+          document.getElementById("composeBtn").disabled = false;
+          status.textContent = "Ảnh đã sẵn sàng. Bấm 'Ghép ảnh cùng Idol'.";
+        };
+        img.src = String(reader.result || "");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById("camInput").addEventListener("change", (e) => handlePick(e.target.files[0]));
+    document.getElementById("fileInput").addEventListener("change", (e) => handlePick(e.target.files[0]));
+
+    document.getElementById("composeBtn").addEventListener("click", async () => {
+      if (!imageBase64) return;
+      const btn = document.getElementById("composeBtn");
+      const status = document.getElementById("statusTxt");
+      const dl = document.getElementById("downloadBtn");
+      btn.disabled = true;
+      dl.style.display = "none";
+      status.className = "status";
+      status.textContent = "Đang ghép ảnh cùng idol bằng Pillow/OpenCV...";
+      try {
+        const res = await fetch("/idol/compose", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ presetId: selectedId, imageBase64 })
+        });
+        const data = await res.json();
+        if (!res.ok || !data || !data.imageUrl) {
+          throw new Error((data && data.error && data.error.message) || "Ghép ảnh thất bại.");
+        }
+        const outUrl = data.imageUrl;
+        const resImg = document.getElementById("resPreview");
+        resImg.src = outUrl;
+        resImg.style.display = "block";
+        document.getElementById("resEmpty").style.display = "none";
+        dl.href = outUrl + (outUrl.includes("?") ? "&" : "?") + "download=1";
+        dl.download = selectedId + ".png";
+        dl.style.display = "inline-flex";
+        status.textContent = "Xong! Bạn có thể xem trước hoặc tải ảnh về máy.";
+      } catch (err) {
+        status.className = "status err";
+        status.textContent = String(err && err.message ? err.message : err);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>`;
+}
+
 function renderUsageHtml(data) {
   const esc = (s) =>
     String(s ?? "")
@@ -1380,6 +1679,21 @@ function renderUsageHtml(data) {
   const totals = data.totals || {};
   const limits = data.limits || {};
   const devices = Array.isArray(data.devices) ? data.devices : [];
+  const history = Array.isArray(data.history) ? data.history : [];
+  const selectedDate = String(data.date || "");
+  const isToday = !data.today || selectedDate === data.today;
+  const dateQuery = selectedDate ? `?date=${encodeURIComponent(selectedDate)}` : "";
+  const historyHtml = history.length
+    ? history
+        .map((h) => {
+          const active = h.date === selectedDate;
+          const style = active
+            ? "background:#1e3a8a;border-color:#60a5fa;color:#fff;font-weight:700"
+            : "";
+          return `<a class="date-pill" href="/usage?date=${encodeURIComponent(h.date)}" style="${style}">${esc(h.date)} <span style="opacity:.8">(${h.ai ?? 0} AI • ${h.photobooth ?? 0} PTB • ${h.devices ?? 0} máy)</span></a>`;
+        })
+        .join("")
+    : `<span style="color:#64748b;font-size:12px">Chưa có lịch sử các ngày trước.</span>`;
   const rows = devices.length
     ? devices
         .map((d) => {
@@ -1392,7 +1706,7 @@ function renderUsageHtml(data) {
           return `<tr><td><code>${esc(d.deviceKey)}</code></td><td><b>${d.aiUsed}</b> / ${aiLim}</td><td><b>${d.photoboothUsed}</b> / ${pbLim}</td><td>${presetHtml}</td></tr>`;
         })
         .join("")
-    : `<tr><td colspan="4" style="text-align:center;color:#94a3b8">Chưa có lượt sử dụng nào hôm nay (hoặc Render vừa khởi động lại).</td></tr>`;
+    : `<tr><td colspan="4" style="text-align:center;color:#94a3b8">Chưa có lượt sử dụng nào trong ngày ${esc(selectedDate)}.</td></tr>`;
 
   return `<!doctype html>
 <html lang="vi">
@@ -1403,7 +1717,7 @@ function renderUsageHtml(data) {
   <style>
     :root{color-scheme:dark}
     body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0b0f19;color:#e2e8f0;padding:20px;line-height:1.5}
-    .wrap{max-width:680px;margin:12px auto}
+    .wrap{max-width:740px;margin:12px auto}
     .card{background:#131a2a;border:1px solid #26324d;border-radius:18px;padding:20px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
     h1{margin:0 0 6px;font-size:21px;color:#fbbf24}
     .sub{margin:0 0 16px;color:#94a3b8;font-size:13px}
@@ -1411,6 +1725,10 @@ function renderUsageHtml(data) {
     .stat{background:#0b1120;border:1px solid #1e293b;border-radius:12px;padding:12px;text-align:center}
     .stat .num{font-size:24px;font-weight:800;color:#38bdf8}
     .stat .lbl{font-size:12px;color:#94a3b8}
+    .history-box{margin-bottom:16px;padding:12px;background:#0b1120;border:1px solid #1e293b;border-radius:12px}
+    .history-title{font-size:12.5px;font-weight:700;color:#cbd5e1;margin:0 0 8px}
+    .history-list{display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow-y:auto}
+    .date-pill{display:inline-block;padding:5px 10px;border-radius:8px;background:#131a2a;border:1px solid #334155;color:#cbd5e1;font-size:12px;text-decoration:none}
     table{width:100%;border-collapse:collapse;font-size:13px;background:#0b1120;border-radius:12px;overflow:hidden}
     th,td{padding:10px 12px;border-bottom:1px solid #1e293b;text-align:left}
     th{color:#94a3b8;font-weight:600;background:#0f172a}
@@ -1424,8 +1742,12 @@ function renderUsageHtml(data) {
 <body>
   <div class="wrap">
     <div class="card">
-      <h1>📊 Lượt sử dụng hôm nay (${esc(data.date || "")})</h1>
+      <h1>📊 Lượt sử dụng ${isToday ? "hôm nay" : "ngày"} (${esc(selectedDate)})</h1>
       <p class="sub">Giới hạn mặc định: <b>${limits.ai ?? 3} AI/ngày</b> • <b>${limits.photobooth ?? 10} Photobooth/ngày</b> (chỉ trừ khi thành công).</p>
+      <div class="history-box">
+        <div class="history-title">📅 Danh sách các ngày từ trước đến nay (${history.length} ngày)</div>
+        <div class="history-list">${historyHtml}</div>
+      </div>
       <div class="grid">
         <div class="stat"><div class="num">${totals.ai ?? 0}</div><div class="lbl">Tổng lượt AI</div></div>
         <div class="stat"><div class="num">${totals.photobooth ?? 0}</div><div class="lbl">Tổng lượt PTB</div></div>
@@ -1436,8 +1758,8 @@ function renderUsageHtml(data) {
         <tbody>${rows}</tbody>
       </table>
       <div class="actions">
-        <a class="btn btn-primary" href="/usage">🔄 Làm mới</a>
-        <a class="btn" href="/v1/usage">{} Xem JSON (/v1/usage)</a>
+        <a class="btn btn-primary" href="/usage${dateQuery}">🔄 Làm mới</a>
+        <a class="btn" href="/v1/usage${dateQuery}">{} Xem JSON (/v1/usage)</a>
         <a class="btn" href="/">⬅️ Trang chủ</a>
         <form method="POST" action="/usage/logout" style="margin:0"><button class="btn" type="submit" style="cursor:pointer;background:rgba(239,68,68,.18);border-color:rgba(239,68,68,.4);color:#fca5a5">🚪 Đăng xuất</button></form>
       </div>
@@ -1649,6 +1971,33 @@ export default {
       });
     }
 
+    if (path === "/idol" && (request.method === "GET" || request.method === "HEAD")) {
+      return new Response(request.method === "HEAD" ? null : renderIdolSelfieHtml(), {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+      });
+    }
+
+    if (path === "/idol/catalog" && request.method === "GET") {
+      return forwardToVps(request, env, "/v1/idol/catalog", null, ctx);
+    }
+
+    if (path === "/idol/compose" && request.method === "POST") {
+      const clen = Number(request.headers.get("Content-Length") || "0");
+      if (clen > CAPTION_MAX_BODY_BYTES) {
+        return jsonError(413, "request_too_large", "Ảnh vượt quá giới hạn 5MB.");
+      }
+      const bodyBuf = await request.arrayBuffer();
+      if (bodyBuf.byteLength > CAPTION_MAX_BODY_BYTES) {
+        return jsonError(413, "request_too_large", "Ảnh vượt quá giới hạn 5MB.");
+      }
+      return forwardToVps(request, env, "/v1/idol/compose", bodyBuf, ctx);
+    }
+
+    if (path.startsWith("/idol-thumb/") && (request.method === "GET" || request.method === "HEAD")) {
+      return forwardToVps(request, env, `${path}${url.search}`, null, ctx);
+    }
+
     if ((path.startsWith("/images/") || path.startsWith("/pb-result/")) && (request.method === "GET" || request.method === "HEAD")) {
       const prefix = path.startsWith("/images/") ? "/images/" : "/pb-result/";
       const filename = path.slice(prefix.length);
@@ -1667,6 +2016,8 @@ export default {
     const allowedRoutes = [
       "/v1/presets",
       "/v1/usage",
+      "/v1/idol/catalog",
+      "/v1/idol/compose",
       "/v1/camera/config",
       "/v1/camera/catalog",
       "/v1/camera/process",
@@ -1683,13 +2034,14 @@ export default {
 
     let bodyBuffer = null;
     if (request.method === "POST") {
+      const maxBytes = path === "/v1/idol/compose" ? CAPTION_MAX_BODY_BYTES : MAX_BODY_BYTES;
       const clen = Number(request.headers.get("Content-Length") || "0");
-      if (clen > MAX_BODY_BYTES) {
-        return jsonError(413, "request_too_large", "Payload vượt quá giới hạn 64KB.");
+      if (clen > maxBytes) {
+        return jsonError(413, "request_too_large", "Payload vượt quá giới hạn.");
       }
       bodyBuffer = await request.arrayBuffer();
-      if (bodyBuffer.byteLength > MAX_BODY_BYTES) {
-        return jsonError(413, "request_too_large", "Payload vượt quá giới hạn 64KB.");
+      if (bodyBuffer.byteLength > maxBytes) {
+        return jsonError(413, "request_too_large", "Payload vượt quá giới hạn.");
       }
     }
 

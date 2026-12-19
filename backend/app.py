@@ -28,7 +28,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from core import ai_providers, filters, fortune, net, studio
+from core import ai_providers, filters, fortune, idol_selfie, net, studio
 from core.camera_pipeline import PipelineError, process_camera_request
 from core.catalog import (
     AI_PRESETS,
@@ -155,6 +155,40 @@ _loaded_usage_dates: set[str] = set()
 
 def _usage_file_path(today: str) -> Path:
     return Path(DATA_DIR) / f"usage_{today}.json"
+
+
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _list_usage_dates() -> list[str]:
+    """Liệt kê tất cả các ngày (YYYY-MM-DD) đã từng có dữ liệu usage trên R2, ổ đĩa hoặc RAM."""
+    dates: set[str] = {_today_vn()}
+    with _state_lock:
+        for d, _ in _daily_usage.keys():
+            if _DATE_RE.match(d):
+                dates.add(d)
+    try:
+        data_path = Path(DATA_DIR)
+        if data_path.is_dir():
+            for p in data_path.glob("usage_*.json"):
+                d = p.stem.removeprefix("usage_")
+                if _DATE_RE.match(d):
+                    dates.add(d)
+    except Exception:
+        pass
+    if hasattr(store, "client") and hasattr(store, "bucket"):
+        try:
+            paginator = store.client.get_paginator("list_objects_v2")
+            for page in paginator.paginate(Bucket=store.bucket, Prefix="usage/"):
+                for obj in page.get("Contents", []) or []:
+                    key = str(obj.get("Key") or "")
+                    if key.startswith("usage/") and key.endswith(".json"):
+                        d = key[len("usage/") : -len(".json")]
+                        if _DATE_RE.match(d):
+                            dates.add(d)
+        except Exception:
+            pass
+    return sorted(dates, reverse=True)
 
 
 def _ensure_usage_loaded(today: str) -> None:
@@ -609,22 +643,34 @@ async def health():
 
 @app.get("/v1/usage")
 async def usage_stats(request: Request):
-    """Thống kê số lượt sử dụng AI và Photobooth theo ngày (giờ VN) cho từng máy."""
+    """Thống kê số lượt sử dụng AI và Photobooth theo ngày (giờ VN) và lịch sử các ngày trước."""
     try:
         _verify_worker_or_token(request)
         today = _today_vn()
-        _ensure_usage_loaded(today)
+        req_date = (request.query_params.get("date") or "").strip()
+        target_date = req_date if _DATE_RE.match(req_date) else today
+        all_dates = _list_usage_dates()
+        if target_date not in all_dates:
+            all_dates = sorted({*all_dates, target_date}, reverse=True)
+        for d in all_dates[:30]:
+            _ensure_usage_loaded(d)
+
         booth_param = (request.query_params.get("d") or "").strip()
         cur_key = _device_key(request, None, booth_param)
         with _state_lock:
-            stale = [k for k in _daily_usage if k[0] != today]
-            for k in stale:
-                del _daily_usage[k]
             snapshot = [
                 (dk, dict(counts))
                 for (d, dk), counts in _daily_usage.items()
-                if d == today
+                if d == target_date
             ]
+            history_map: dict[str, dict[str, int]] = {}
+            for d in all_dates[:30]:
+                day_rows = [counts for (dd, _), counts in _daily_usage.items() if dd == d]
+                history_map[d] = {
+                    "ai": sum(int(c.get("ai", 0)) for c in day_rows),
+                    "photobooth": sum(int(c.get("photobooth", 0)) for c in day_rows),
+                    "devices": len(day_rows),
+                }
         devices = []
         total_ai = 0
         total_pb = 0
@@ -657,11 +703,23 @@ async def usage_stats(request: Request):
             )
         devices.sort(key=lambda item: (item["aiUsed"] + item["photoboothUsed"], item["deviceKey"]), reverse=True)
         cur_ai_limit = _daily_limit_for("ai", cur_key)
+        history = [
+            {
+                "date": d,
+                "ai": history_map.get(d, {}).get("ai", 0),
+                "photobooth": history_map.get(d, {}).get("photobooth", 0),
+                "devices": history_map.get(d, {}).get("devices", 0),
+            }
+            for d in all_dates[:30]
+        ]
         return JSONResponse(
             {
                 "ok": True,
-                "date": today,
+                "date": target_date,
+                "today": today,
                 "timezone": "Asia/Ho_Chi_Minh",
+                "availableDates": all_dates,
+                "history": history,
                 "limits": {
                     "ai": DAILY_AI_LIMIT,
                     "photobooth": DAILY_PHOTOBOOTH_LIMIT,
@@ -734,6 +792,83 @@ async def list_presets(request: Request):
         _verify_worker_or_token(request)
         items = list_photobooth_presets(DEFAULT_TEMPLATE_DIR)
         return JSONResponse({"count": len(items), "presets": items}, headers={"Cache-Control": "no-store"})
+    except ApiError as exc:
+        return _err(exc.status, exc.code, exc.message)
+
+
+@app.get("/idol-thumb/{filename}")
+@app.head("/idol-thumb/{filename}")
+async def serve_idol_thumbnail(filename: str):
+    """Phục vụ ảnh thumbnail PNG của Idol Selfie từ thư mục images/."""
+    safe_name = Path(filename).name
+    if not safe_name.startswith("ai_idol_") or not safe_name.endswith(".png"):
+        return _err(404, "not_found", "Không tìm thấy thumbnail idol.")
+    path = (DEFAULT_TEMPLATE_DIR / safe_name).resolve()
+    if not path.is_file():
+        return _err(404, "not_found", "Không tìm thấy thumbnail idol.")
+    return Response(
+        content=path.read_bytes(),
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@app.get("/v1/idol/catalog")
+async def idol_catalog(request: Request):
+    """Trả về danh sách mẫu Idol Selfie sẵn có (không dùng AI tạo sinh)."""
+    try:
+        _verify_worker_or_token(request)
+        items = idol_selfie.list_idol_selfie_presets(DEFAULT_TEMPLATE_DIR)
+        return JSONResponse({"ok": True, "count": len(items), "items": items}, headers={"Cache-Control": "no-store"})
+    except ApiError as exc:
+        return _err(exc.status, exc.code, exc.message)
+
+
+@app.post("/v1/idol/compose")
+async def idol_compose(request: Request):
+    """Ghép ảnh cá nhân với ảnh idol PNG bằng Pillow/OpenCV và lưu kết quả lên R2/store."""
+    try:
+        _verify_worker_or_token(request)
+        body = await request.json()
+        if not isinstance(body, dict):
+            raise ApiError(400, "invalid_input", "Body phải là JSON object.")
+        preset_id = str(body.get("presetId") or body.get("preset_id") or "ai_idol_jack").strip()
+        raw_b64 = str(body.get("imageBase64") or body.get("image_base64") or "").strip()
+        image_url = str(body.get("imageUrl") or body.get("image_url") or "").strip()
+
+        await _admit_compose()
+        try:
+            if raw_b64:
+                src_bytes = _decode_b64_payload(raw_b64)
+            elif image_url:
+                def _dl():
+                    validated = net.validate_input_url(image_url, ALLOWED_HOSTS, timeout=DOWNLOAD_TIMEOUT)
+                    img_data, _ = net.download_image(validated, timeout=DOWNLOAD_TIMEOUT)
+                    return img_data
+                src_bytes = await run_in_threadpool(_dl)
+            else:
+                raise ApiError(400, "invalid_input", "Cần cung cấp imageBase64 hoặc imageUrl.")
+
+            out_bytes = await run_in_threadpool(idol_selfie.render_idol_selfie, src_bytes, preset_id, DEFAULT_TEMPLATE_DIR)
+            filename = await run_in_threadpool(store.save, out_bytes, "image/png")
+        except net.DownloadError as exc:
+            raise ApiError(502 if exc.code == "image_download_failed" else 400, exc.code, str(exc))
+        except idol_selfie.IdolSelfieError as exc:
+            raise ApiError(exc.status, exc.code, exc.message)
+        finally:
+            _release(is_ai=False)
+
+        out_url = f"{_origin(request)}/images/{filename}"
+        return JSONResponse(
+            {
+                "ok": True,
+                "presetId": preset_id,
+                "processing": "idol_selfie",
+                "filename": filename,
+                "imageUrl": out_url,
+            },
+            headers={"Cache-Control": "no-store"},
+        )
     except ApiError as exc:
         return _err(exc.status, exc.code, exc.message)
 
@@ -1272,17 +1407,72 @@ async def locket_generate_filtered_image(request: Request):
                 request=request,
             )
 
+        # 0c. Phân hệ Bộ lọc cục bộ (Pillow + OpenCV, miễn phí, không tốn lượt AI)
+        if preset_id in filters.LOCAL_FILTERS:
+            image_url = _extract_single_image_url(payload)
+            if not image_url:
+                raise ApiError(400, "invalid_input", "Thiếu imageUrl cho bộ lọc.")
+            await _admit_compose()
+            try:
+                def _run_local_filter():
+                    validated = net.validate_input_url(image_url, ALLOWED_HOSTS, timeout=DOWNLOAD_TIMEOUT)
+                    img_data, _ = net.download_image(validated, timeout=DOWNLOAD_TIMEOUT)
+                    return filters.apply_local_filter(img_data, preset_id)
+
+                out_bytes = await run_in_threadpool(_run_local_filter)
+                filename = await run_in_threadpool(store.save, out_bytes, "image/png")
+            except net.DownloadError as exc:
+                raise ApiError(502 if exc.code == "image_download_failed" else 400, exc.code, str(exc))
+            except filters.FilterError as exc:
+                raise ApiError(400, "filter_failed", str(exc))
+            finally:
+                _release(is_ai=False)
+            out_url = f"{_origin(request)}/images/{filename}"
+            return _capture_response(
+                image_url=out_url,
+                capture_id=capture_id or None,
+                shot_index=1,
+                total_shots=1,
+                complete=True,
+                filename=filename,
+                extra={"processing": "filter", "mode": "local_filter", "presetId": preset_id},
+                request=request,
+            )
+
+        # 0d. Phân hệ Idol Selfie (Pillow + OpenCV, miễn phí, không dùng AI tạo sinh)
+        if preset_id in idol_selfie.IDOL_SELFIE_PRESETS:
+            image_url = _extract_single_image_url(payload)
+            if not image_url:
+                raise ApiError(400, "invalid_input", "Thiếu imageUrl cho Idol Selfie.")
+            await _admit_compose()
+            try:
+                def _run_idol_selfie():
+                    validated = net.validate_input_url(image_url, ALLOWED_HOSTS, timeout=DOWNLOAD_TIMEOUT)
+                    img_data, _ = net.download_image(validated, timeout=DOWNLOAD_TIMEOUT)
+                    return idol_selfie.render_idol_selfie(img_data, preset_id, DEFAULT_TEMPLATE_DIR)
+
+                out_bytes = await run_in_threadpool(_run_idol_selfie)
+                filename = await run_in_threadpool(store.save, out_bytes, "image/png")
+            except net.DownloadError as exc:
+                raise ApiError(502 if exc.code == "image_download_failed" else 400, exc.code, str(exc))
+            except idol_selfie.IdolSelfieError as exc:
+                raise ApiError(exc.status, exc.code, exc.message)
+            finally:
+                _release(is_ai=False)
+            out_url = f"{_origin(request)}/images/{filename}"
+            return _capture_response(
+                image_url=out_url,
+                capture_id=capture_id or None,
+                shot_index=1,
+                total_shots=1,
+                complete=True,
+                filename=filename,
+                extra={"processing": "idol_selfie", "mode": "idol_selfie", "presetId": preset_id},
+                request=request,
+            )
+
         # 1. Phân hệ AI Camera / AI Filter (Cloudflare Workers AI hoặc Gemini)
         prompt_text = payload.get("prompt") if isinstance(payload.get("prompt"), str) else ""
-        if preset_id == "weekday_depth" and not prompt_text.strip():
-            vn_days = ["THỨ HAI", "THỨ BA", "THỨ TƯ", "THỨ NĂM", "THỨ SÁU", "THỨ BẢY", "CHỦ NHẬT"]
-            day_label = vn_days[datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).weekday()]
-            prompt_text = (
-                f"Add huge bold condensed white uppercase typography '{day_label}' across the upper-middle background of the photo, "
-                f"layered behind the main foreground person or subject so their head and body naturally overlap in front of the letters "
-                f"(depth-effect magazine cover style). Keep the foreground person's face, pose, and outfit identical, "
-                f"while making the large white letters '{day_label}' clearly visible and legible behind them."
-            )
         is_photobooth_tpl = preset_id not in AI_PRESETS and (
             preset_id.startswith(("pb_", "cmt_", "trend_"))
             or (DEFAULT_TEMPLATE_DIR / f"{preset_id}.png").is_file()

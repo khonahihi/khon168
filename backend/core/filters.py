@@ -35,6 +35,7 @@ LOCAL_FILTERS = {
     "fx_light_leak": "fx_light_leak",
     "fx_chromatic": "fx_chromatic",
     "fx_date_stamp": "fx_date_stamp",
+    "weekday_depth": "fx_weekday_depth",
     # 3. Alias tương thích Locket native IDs
     "cutesy": "fx_cutesy",
     "love_bug": "fx_love_bug",
