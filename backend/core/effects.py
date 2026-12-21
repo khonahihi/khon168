@@ -538,50 +538,30 @@ def fx_weekday_depth(img: np.ndarray, label: str | None = None) -> np.ndarray:
 
     font = _load_condensed_font(best_size)
     bb = probe_draw.textbbox((0, 0), label, font=font)
-    tw = bb[2] - bb[0]
+    tw, th = bb[2] - bb[0], bb[3] - bb[1]
     tx = int((w - tw) / 2 - bb[0])
     ty = max(int(h * 0.03), int(h * 0.05 - bb[1]))
 
-    # Vẽ bóng mờ nhẹ + chữ trắng sắc nét lên lớp RGBA
-    shadow_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    s_draw = ImageDraw.Draw(shadow_layer)
-    s_off = max(2, w // 180)
-    s_draw.text((tx + s_off, ty + s_off), label, font=font, fill=(0, 0, 0, 120))
-    shadow_layer = shadow_layer.filter(ImageFilter.GaussianBlur(radius=max(2.0, w / 160.0)))
-
-    text_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    t_draw = ImageDraw.Draw(text_layer)
-    t_draw.text((tx, ty), label, font=font, fill=(255, 255, 255, 244))
-    overlay = Image.alpha_composite(shadow_layer, text_layer)
-
-    rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-    base_rgba = Image.fromarray(rgb).convert("RGBA")
-    bg_with_text = np.array(Image.alpha_composite(base_rgba, overlay).convert("RGB"), dtype=np.float32)
-
-    # Tách chủ thể tiền cảnh bằng OpenCV: ưu tiên neo khuôn mặt (nếu có) + tương phản màu Lab so với viền nền
+    # Tách chủ thể tiền cảnh trước để tự động neo vị trí chữ ngay sau đỉnh vật thể chính
     scale = min(1.0, 320.0 / max(h, w))
     sw, sh = max(32, int(w * scale)), max(32, int(h * scale))
     small = cv2.resize(img, (sw, sh), interpolation=cv2.INTER_AREA)
     gray_s = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
     lab_s = cv2.cvtColor(small, cv2.COLOR_BGR2LAB).astype(np.float32)
 
-    border_pixels = np.concatenate(
-        [
-            lab_s[: max(2, int(sh * 0.10)), :, :].reshape(-1, 3),
-            lab_s[:, : max(2, int(sw * 0.08)), :].reshape(-1, 3),
-            lab_s[:, max(sw - 2, int(sw * 0.92)) :, :].reshape(-1, 3),
-        ],
-        axis=0,
-    )
-    bg_med = np.median(border_pixels, axis=0)
-    lab_diff = np.linalg.norm(lab_s - bg_med, axis=2)
-    edges = cv2.Canny(gray_s, 55, 150)
+    # Chỉ lấy mẫu nền từ dải trên cùng (trời / tường trên) để không cắt nhầm tiền cảnh 2 bên
+    top_strip = lab_s[: max(2, int(sh * 0.12)), :, :]
+    top_med = np.median(top_strip.reshape(-1, 3), axis=0)
+    col_top_med = np.median(top_strip, axis=0)
+    lab_diff_col = np.linalg.norm(lab_s - col_top_med[None, :, :], axis=2)
+    lab_diff_global = np.linalg.norm(lab_s - top_med, axis=2)
+    lab_diff = np.minimum(lab_diff_col, lab_diff_global)
+
+    edges = cv2.Canny(gray_s, 45, 135)
     edge_band = cv2.dilate(edges, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)), iterations=1)
 
     mask = np.full((sh, sw), cv2.GC_PR_BGD, np.uint8)
-    mask[: max(2, int(sh * 0.07)), :] = cv2.GC_BGD
-    mask[:, : max(2, int(sw * 0.07))] = cv2.GC_BGD
-    mask[:, max(sw - 2, int(sw * 0.93)) :] = cv2.GC_BGD
+    mask[: max(2, int(sh * 0.06)), :] = cv2.GC_BGD
 
     has_face = False
     try:
@@ -598,21 +578,21 @@ def fx_weekday_depth(img: np.ndarray, label: str | None = None) -> np.ndarray:
 
     if not has_face:
         upper_flat = np.zeros((sh, sw), dtype=bool)
-        upper_flat[: int(sh * 0.34), :] = True
-        upper_flat &= (lab_diff < 22.0) & (edge_band == 0)
+        upper_flat[: int(sh * 0.30), :] = True
+        upper_flat &= (lab_diff < 16.0) & (edge_band == 0)
         mask[upper_flat] = cv2.GC_BGD
 
-        core_box = np.zeros((sh, sw), dtype=bool)
-        core_box[int(sh * 0.34) : int(sh * 0.92), int(sw * 0.26) : int(sw * 0.74)] = True
-        core_fg = core_box & ((lab_diff >= 18.0) | (edge_band > 0))
-        if int(np.count_nonzero(core_fg)) >= int(sw * sh * 0.03):
-            mask[core_fg] = cv2.GC_PR_FGD
+        fg_cand = np.zeros((sh, sw), dtype=bool)
+        fg_cand[int(sh * 0.35) :, :] = (lab_diff[int(sh * 0.35) :, :] >= 16.0) | (edge_band[int(sh * 0.35) :, :] > 0)
+        fg_cand[int(sh * 0.72) :, :] = True
+        if int(np.count_nonzero(fg_cand)) >= int(sw * sh * 0.04):
+            mask[fg_cand] = cv2.GC_PR_FGD
         else:
-            mask[int(sh * 0.34) : int(sh * 0.90), int(sw * 0.28) : int(sw * 0.72)] = cv2.GC_PR_FGD
+            mask[int(sh * 0.42) :, int(sw * 0.15) : int(sw * 0.85)] = cv2.GC_PR_FGD
 
     bg_model = np.zeros((1, 65), np.float64)
     fg_model = np.zeros((1, 65), np.float64)
-    fg_alpha = None
+    fg_full: np.ndarray | None = None
     try:
         cv2.grabCut(small, mask, None, bg_model, fg_model, 5, cv2.GC_INIT_WITH_MASK)
         fg_bin = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
@@ -621,39 +601,58 @@ def fx_weekday_depth(img: np.ndarray, label: str | None = None) -> np.ndarray:
         fg_bin = cv2.morphologyEx(fg_bin, cv2.MORPH_OPEN, k_open)
         fg_bin = cv2.morphologyEx(fg_bin, cv2.MORPH_CLOSE, k_close)
 
-        # Chỉ giữ 1 khối tiền cảnh chính lớn nhất có chân ở nửa dưới khung hình
+        # Giữ các khối tiền cảnh có chân ở nửa dưới khung hình (hỗ trợ cả vật thể giữa lẫn dải mái nhà/công trình tràn ngang)
         num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(fg_bin, connectivity=8)
         filtered = np.zeros_like(fg_bin)
-        min_area = int(sw * sh * 0.04)
-        best_lbl = 0
-        best_area = 0
+        min_area = int(sw * sh * 0.03)
+        best_top = sh
         for lbl in range(1, num_labels):
             area = int(stats[lbl, cv2.CC_STAT_AREA])
             top = int(stats[lbl, cv2.CC_STAT_TOP])
             height = int(stats[lbl, cv2.CC_STAT_HEIGHT])
-            if area >= min_area and (top + height) >= int(sh * 0.50) and area > best_area:
-                best_area = area
-                best_lbl = lbl
-        if best_lbl > 0:
-            filtered[labels == best_lbl] = 255
-
-        fg_ratio = float(np.count_nonzero(filtered)) / float(filtered.size)
-        if 0.05 <= fg_ratio <= 0.72:
-            fg_full = cv2.resize(filtered, (w, h), interpolation=cv2.INTER_LINEAR).astype(np.float32)
-            # Kiểm tra tỷ lệ che chữ: nếu mask che quá 35% diện tích chữ (dễ xảy ra khi nền là ghế/tường phức tạp)
-            # thì không đè mask lên chữ để đảm bảo chữ luôn đọc rõ ràng.
-            txt_bin = np.array(text_layer.split()[3], dtype=np.uint8) > 32
-            txt_area = int(np.count_nonzero(txt_bin))
-            overlap_ratio = (
-                float(np.count_nonzero((fg_full > 128) & txt_bin)) / float(txt_area)
-                if txt_area > 0
-                else 0.0
-            )
-            if overlap_ratio <= 0.35:
-                fg_smooth = cv2.GaussianBlur(fg_full, (0, 0), max(0.8, w / 640.0))
-                fg_alpha = (fg_smooth / 255.0)[..., None]
+            if area >= min_area and (top + height) >= int(sh * 0.58):
+                filtered[labels == lbl] = 255
+                if top < best_top:
+                    best_top = top
+        if int(np.count_nonzero(filtered)) > 0:
+            fg_ratio = float(np.count_nonzero(filtered)) / float(filtered.size)
+            if 0.05 <= fg_ratio <= 0.78:
+                fg_full = cv2.resize(filtered, (w, h), interpolation=cv2.INTER_LINEAR).astype(np.float32)
+                # Neo vị trí chữ sao cho đỉnh vật thể chính (obj_top) chèn lên 1/3 dưới của chữ
+                obj_top_px = int(round(best_top / float(max(1, sh)) * h))
+                anchored_y = int(round(obj_top_px - th * 0.62)) - bb[1]
+                ty = max(int(h * 0.04) - bb[1], min(int(h * 0.36) - bb[1], anchored_y))
     except Exception:
-        fg_alpha = None
+        fg_full = None
+
+    # Vẽ bóng mờ nhẹ + chữ trắng sắc nét lên lớp RGBA tại vị trí đã neo
+    shadow_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    s_draw = ImageDraw.Draw(shadow_layer)
+    s_off = max(2, w // 180)
+    s_draw.text((tx + s_off, ty + s_off), label, font=font, fill=(0, 0, 0, 120))
+    shadow_layer = shadow_layer.filter(ImageFilter.GaussianBlur(radius=max(2.0, w / 160.0)))
+
+    text_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    t_draw = ImageDraw.Draw(text_layer)
+    t_draw.text((tx, ty), label, font=font, fill=(255, 255, 255, 244))
+    overlay = Image.alpha_composite(shadow_layer, text_layer)
+
+    rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+    base_rgba = Image.fromarray(rgb).convert("RGBA")
+    bg_with_text = np.array(Image.alpha_composite(base_rgba, overlay).convert("RGB"), dtype=np.float32)
+
+    fg_alpha = None
+    if fg_full is not None:
+        txt_bin = np.array(text_layer.split()[3], dtype=np.uint8) > 32
+        txt_area = int(np.count_nonzero(txt_bin))
+        overlap_ratio = (
+            float(np.count_nonzero((fg_full > 128) & txt_bin)) / float(txt_area)
+            if txt_area > 0
+            else 0.0
+        )
+        if overlap_ratio <= 0.42:
+            fg_smooth = cv2.GaussianBlur(fg_full, (0, 0), max(0.8, w / 640.0))
+            fg_alpha = (fg_smooth / 255.0)[..., None]
 
     if fg_alpha is not None:
         out_rgb = rgb.astype(np.float32) * fg_alpha + bg_with_text * (1.0 - fg_alpha)

@@ -380,19 +380,19 @@ function renderPortalHtml(origin) {
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root{
-      color-scheme:dark;
-      --bg:#050811;
-      --surface:rgba(15,23,42,.68);
-      --surface-2:rgba(15,23,42,.92);
-      --border:rgba(255,255,255,.09);
-      --border-gold:rgba(251,191,36,.38);
-      --text:#f8fafc;
-      --muted:#94a3b8;
-      --gold:#fbbf24;
-      --gold-deep:#d97706;
-      --blue:#3b82f6;
-      --green:#10b981;
-      --pink:#ec4899;
+      color-scheme:light;
+      --bg:linear-gradient(160deg,#fefce8 0%,#eff6ff 48%,#fdf2f8 100%);
+      --surface:rgba(255,255,255,.88);
+      --surface-2:rgba(248,250,252,.96);
+      --border:rgba(15,23,42,.08);
+      --border-gold:rgba(245,158,11,.45);
+      --text:#0f172a;
+      --muted:#475569;
+      --gold:#d97706;
+      --gold-deep:#b45309;
+      --blue:#2563eb;
+      --green:#059669;
+      --pink:#db2777;
     }
     *{box-sizing:border-box}
     html{scroll-behavior:smooth}
@@ -408,37 +408,37 @@ function renderPortalHtml(origin) {
       overflow-x:hidden;
     }
     .bg-orbs{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
-    .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.45;animation:floatOrb 14s ease-in-out infinite alternate}
-    .orb-1{width:380px;height:380px;background:rgba(245,158,11,.24);top:-90px;left:-90px}
-    .orb-2{width:340px;height:340px;background:rgba(59,130,246,.22);top:22%;right:-110px;animation-delay:-5s}
-    .orb-3{width:320px;height:320px;background:rgba(236,72,153,.16);bottom:-80px;left:20%;animation-delay:-9s}
+    .orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.65;animation:floatOrb 12s ease-in-out infinite alternate}
+    .orb-1{width:380px;height:380px;background:rgba(251,191,36,.32);top:-90px;left:-90px}
+    .orb-2{width:340px;height:340px;background:rgba(56,189,248,.28);top:22%;right:-110px;animation-delay:-5s}
+    .orb-3{width:320px;height:320px;background:rgba(244,114,182,.24);bottom:-80px;left:20%;animation-delay:-9s}
     @keyframes floatOrb{
       0%{transform:translate3d(0,0,0) scale(1)}
       100%{transform:translate3d(24px,32px,0) scale(1.08)}
     }
     .nav{
       position:sticky;top:10px;z-index:20;
-      max-width:780px;margin:12px auto 18px;
+      max-width:820px;margin:12px auto 18px;
       padding:10px 14px;border-radius:18px;
-      background:rgba(8,12,24,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-      border:1px solid var(--border);box-shadow:0 12px 32px rgba(0,0,0,.38);
+      background:rgba(255,255,255,.84);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+      border:1px solid var(--border);box-shadow:0 10px 30px rgba(15,23,42,.08);
       display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
     }
-    .nav-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;font-weight:800;font-size:15px}
-    .nav-avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);box-shadow:0 0 12px rgba(251,191,36,.35)}
+    .nav-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#0f172a;font-weight:800;font-size:15px}
+    .nav-avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid #f59e0b;box-shadow:0 4px 12px rgba(245,158,11,.28)}
     .nav-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
     .nav-links a{
-      color:#cbd5e1;text-decoration:none;font-size:12.5px;font-weight:600;
+      color:#334155;text-decoration:none;font-size:12.5px;font-weight:700;
       padding:6px 10px;border-radius:10px;transition:background .18s,color .18s;
     }
-    .nav-links a:hover{background:rgba(255,255,255,.07);color:#fff}
-    .wrap{max-width:780px;margin:0 auto;display:grid;gap:20px}
+    .nav-links a:hover{background:rgba(37,99,235,.08);color:#1d4ed8}
+    .wrap{max-width:820px;margin:0 auto;display:grid;gap:20px}
     .card{
       background:var(--surface);
       backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
       border:1px solid var(--border);
       border-radius:26px;padding:26px;
-      box-shadow:0 24px 48px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+      box-shadow:0 18px 42px rgba(15,23,42,.08), inset 0 1px 0 rgba(255,255,255,.9);
       opacity:0;transform:translateY(14px);
       transition:opacity .55s ease,transform .55s ease,border-color .25s ease;
     }
@@ -446,15 +446,15 @@ function renderPortalHtml(origin) {
     .hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
     .brand-pill{
       display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
-      background:rgba(245,158,11,.13);border:1px solid var(--border-gold);
-      color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+      background:rgba(245,158,11,.14);border:1px solid var(--border-gold);
+      color:#b45309;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
     }
     .status-pill{
       display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;
-      background:rgba(15,23,42,.88);border:1px solid var(--border);
-      color:var(--muted);font-size:12px;font-weight:600;
+      background:#f8fafc;border:1px solid var(--border);
+      color:#334155;font-size:12px;font-weight:600;
     }
-    .dot{width:8px;height:8px;border-radius:50%;background:#64748b;box-shadow:0 0 0 3px rgba(100,116,139,.2);transition:all .25s}
+    .dot{width:8px;height:8px;border-radius:50%;background:#94a3b8;box-shadow:0 0 0 3px rgba(148,163,184,.2);transition:all .25s}
     .dot.ok{background:var(--green);box-shadow:0 0 0 4px rgba(16,185,129,.22);animation:pulseDot 2s infinite}
     .dot.err{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.22)}
     @keyframes pulseDot{0%,100%{box-shadow:0 0 0 3px rgba(16,185,129,.24)}50%{box-shadow:0 0 0 7px rgba(16,185,129,.06)}}
@@ -466,15 +466,15 @@ function renderPortalHtml(origin) {
       box-shadow:0 12px 28px rgba(245,158,11,.24);
     }
     @keyframes gradShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
-    .avatar-ring img{width:100%;height:100%;border-radius:21px;object-fit:cover;display:block;background:#0b1120}
+    .avatar-ring img{width:100%;height:100%;border-radius:21px;object-fit:cover;display:block;background:#fff}
     .verified-badge{
       position:absolute;right:-5px;bottom:-5px;width:24px;height:24px;border-radius:50%;
-      background:#1d9bf0;color:#fff;display:grid;place-items:center;border:2px solid #0b1120;
-      font-size:12px;font-weight:800;box-shadow:0 4px 10px rgba(29,155,240,.45);
+      background:#1d9bf0;color:#fff;display:grid;place-items:center;border:2px solid #fff;
+      font-size:12px;font-weight:800;box-shadow:0 4px 10px rgba(29,155,240,.35);
     }
     h1{
       margin:0 0 6px;font-size:clamp(24px,4vw,32px);font-weight:800;letter-spacing:-.025em;
-      background:linear-gradient(135deg,#fff 20%,#fde68a 70%,#fbbf24 100%);
+      background:linear-gradient(135deg,#0f172a 15%,#b45309 65%,#db2777 100%);
       -webkit-background-clip:text;-webkit-text-fill-color:transparent;
     }
     .sub{margin:0;color:var(--muted);font-size:14.5px;max-width:560px}
@@ -490,71 +490,88 @@ function renderPortalHtml(origin) {
     .btn:active{transform:scale(.985)}
     .btn svg{width:18px;height:18px;flex-shrink:0}
     .btn-primary{
-      background:linear-gradient(135deg,#fbbf24 0%,#d97706 100%);
-      color:#090d16;box-shadow:0 10px 26px rgba(245,158,11,.26);
+      background:linear-gradient(135deg,#fbbf24 0%,#f59e0b 100%);
+      color:#0f172a;box-shadow:0 10px 24px rgba(245,158,11,.28);
     }
     .btn-primary::after{
       content:"";position:absolute;inset:0;transform:translateX(-100%);
-      background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);
+      background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);
       animation:shimmer 3.2s infinite;
     }
     @keyframes shimmer{0%{transform:translateX(-100%)}45%,100%{transform:translateX(100%)}}
     .btn-primary:hover{box-shadow:0 14px 30px rgba(245,158,11,.38);transform:translateY(-1px)}
     .btn-sr{
-      background:linear-gradient(135deg,#3b82f6 0%,#1d4ed8 100%);
+      background:linear-gradient(135deg,#3b82f6 0%,#2563eb 100%);
       color:#fff;box-shadow:0 10px 24px rgba(37,99,235,.24);
     }
     .btn-sr:hover{box-shadow:0 14px 28px rgba(37,99,235,.36);transform:translateY(-1px)}
     .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-    .btn-ghost{background:var(--surface-2);color:#e2e8f0;border-color:var(--border);font-size:13.5px;font-weight:600}
-    .btn-ghost:hover{border-color:rgba(255,255,255,.22);background:rgba(30,41,59,.95);transform:translateY(-1px)}
+    .btn-ghost{background:var(--surface-2);color:#1e293b;border-color:var(--border);font-size:13.5px;font-weight:600}
+    .btn-ghost:hover{border-color:rgba(37,99,235,.28);background:#fff;transform:translateY(-1px)}
     .url-box{
-      margin-top:16px;background:rgba(6,9,19,.78);border:1px solid var(--border);
+      margin-top:16px;background:#f8fafc;border:1px solid var(--border);
       border-radius:14px;padding:12px 14px;
     }
     .url-label{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
-    .url-code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#93c5fd;word-break:break-all}
+    .url-code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#2563eb;word-break:break-all}
     .section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
-    .section-title{margin:0;font-size:17px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px}
+    .section-title{margin:0;font-size:17px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:8px}
     .section-sub{margin:0;font-size:12.5px;color:var(--muted)}
     .feat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .feat{
-      padding:16px;border-radius:18px;background:rgba(6,9,19,.62);border:1px solid rgba(255,255,255,.07);
-      transition:transform .2s ease,border-color .2s ease,background .2s ease;
+      padding:16px;border-radius:18px;background:#f8fafc;border:1px solid rgba(15,23,42,.07);
+      transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease;
       display:flex;flex-direction:column;justify-content:space-between;gap:8px;
     }
     .feat[role="button"]{cursor:pointer}
-    .feat:hover{transform:translateY(-3px);border-color:var(--border-gold);background:rgba(15,23,42,.88)}
+    .feat:hover{transform:translateY(-3px);border-color:var(--border-gold);background:#fff;box-shadow:0 12px 28px rgba(15,23,42,.08)}
     .feat-more{font-size:11.5px;font-weight:700;color:var(--gold);display:inline-flex;align-items:center;gap:4px;margin-top:4px}
     .modal-backdrop{
       position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:16px;
-      background:rgba(3,6,14,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+      background:rgba(15,23,42,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
     }
     .modal-backdrop.open{display:flex}
     .modal{
       width:100%;max-width:760px;max-height:86dvh;overflow:auto;
-      background:#0f172a;border:1px solid var(--border-gold);border-radius:24px;padding:22px;
-      box-shadow:0 24px 64px rgba(0,0,0,.65);
+      background:#ffffff;border:1px solid var(--border-gold);border-radius:24px;padding:22px;
+      box-shadow:0 24px 64px rgba(15,23,42,.22);
     }
     .modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
-    .modal-head h3{margin:0;font-size:17px;color:#fff}
+    .modal-head h3{margin:0;font-size:17px;color:#0f172a}
     .modal-close{
       width:34px;height:34px;border-radius:10px;border:1px solid var(--border);
-      background:rgba(255,255,255,.06);color:#fff;font-size:18px;cursor:pointer;display:grid;place-items:center;
+      background:#f1f5f9;color:#0f172a;font-size:18px;cursor:pointer;display:grid;place-items:center;
     }
     .preview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
     .preview-item{
-      background:rgba(6,9,19,.75);border:1px solid var(--border);border-radius:14px;padding:8px;text-align:center;
+      background:#f8fafc;border:1px solid var(--border);border-radius:14px;padding:8px;text-align:center;
     }
-    .preview-item img{width:100%;height:145px;object-fit:contain;border-radius:10px;background:#070b14;display:block}
-    .preview-item span{display:block;margin-top:6px;font-size:11.5px;font-weight:600;color:#cbd5e1}
+    .preview-item img{width:100%;height:145px;object-fit:contain;border-radius:10px;background:#fff;display:block}
+    .preview-item span{display:block;margin-top:6px;font-size:11.5px;font-weight:600;color:#334155}
     .feat-icon{
       width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:19px;margin-bottom:10px;
-      background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.25);
+      background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.28);
     }
-    .feat h3{margin:0 0 4px;font-size:14.5px;font-weight:700;color:#fff}
+    .feat h3{margin:0 0 4px;font-size:14.5px;font-weight:700;color:#0f172a}
     .feat p{margin:0;font-size:12.8px;color:var(--muted);line-height:1.5}
+    .fp-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+    .fp-search{flex:1;min-width:190px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:#fff;color:#0f172a;font-size:13.5px}
+    .fp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+    .fp-tab{padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:#f8fafc;color:#334155;font-size:12px;font-weight:700;cursor:pointer;transition:.15s}
+    .fp-tab.active{background:#fef3c7;border-color:#f59e0b;color:#b45309}
+    .fp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:10px;max-height:46vh;overflow-y:auto;padding:2px 4px 6px}
+    .fp-item{position:relative;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#fff;border:2px solid #e2e8f0;cursor:pointer;text-align:center;color:#0f172a;transition:.18s}
+    .fp-item:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(15,23,42,.08)}
+    .fp-item.sel{border-color:#059669;background:#ecfdf5}
+    .fp-item img{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:8px;background:#f8fafc}
+    .fp-item .nm{font-size:11.5px;font-weight:700;line-height:1.25;word-break:break-word}
+    .fp-item .chk{position:absolute;top:7px;right:7px;width:20px;height:20px;border-radius:6px;background:#f1f5f9;border:1px solid #cbd5e1;display:grid;place-items:center;font-size:12px;font-weight:800;color:#0f172a}
+    .fp-item.sel .chk{background:#059669;border-color:#059669;color:#fff}
+    .fp-install{margin-top:14px;padding:14px;border-radius:16px;background:#f8fafc;border:1px solid var(--border);display:grid;gap:10px}
+    .fp-row{display:grid;grid-template-columns:1fr auto;gap:8px}
+    .btn-green{background:linear-gradient(135deg,#10b981,#047857);color:#fff;box-shadow:0 10px 22px rgba(16,185,129,.22)}
+    .btn-green:hover{box-shadow:0 14px 28px rgba(16,185,129,.32);transform:translateY(-1px)}
     .pricing-card{
       position:relative;border-radius:22px;padding:22px;
       background:linear-gradient(155deg,rgba(245,158,11,.14),rgba(15,23,42,.88) 48%,rgba(59,130,246,.12));
@@ -569,17 +586,17 @@ function renderPortalHtml(origin) {
     .steps{display:grid;gap:10px;margin-top:4px}
     .step{
       display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;
-      background:rgba(6,9,19,.6);border:1px solid rgba(255,255,255,.06);
+      background:#f8fafc;border:1px solid rgba(15,23,42,.07);
       transition:border-color .2s ease;
     }
-    .step:hover{border-color:rgba(255,255,255,.16)}
+    .step:hover{border-color:rgba(245,158,11,.35);background:#fff}
     .num{
       width:28px;height:28px;border-radius:9px;flex-shrink:0;
       display:grid;place-items:center;font-size:12px;font-weight:800;
-      background:rgba(245,158,11,.15);color:var(--gold);border:1px solid var(--border-gold);
+      background:rgba(245,158,11,.16);color:#b45309;border:1px solid var(--border-gold);
     }
-    .step-txt{font-size:13.5px;color:#cbd5e1}
-    .step-txt b{color:#fff}
+    .step-txt{font-size:13.5px;color:#334155}
+    .step-txt b{color:#0f172a}
     .foot{text-align:center;font-size:12px;color:#64748b;margin-top:6px}
     @media (max-width:600px){
       .feat-grid,.perk-list,.grid-2,.grid-3{grid-template-columns:1fr}
@@ -664,6 +681,7 @@ function renderPortalHtml(origin) {
     <div class="nav-links">
       <a href="#features">Tính năng</a>
       <a href="#guide">Hướng dẫn</a>
+      <a href="#frames-picker">🖼️ Chọn Khung</a>
       <a href="/idol">📸 Idol Selfie</a>
       <a href="/usage">📊 Lượt dùng</a>
     </div>
@@ -784,6 +802,34 @@ function renderPortalHtml(origin) {
           </div>
           <span class="feat-more">Xem danh sách 55+ App VIP</span>
         </div>
+      </div>
+    </section>
+
+    <!-- 3B. CHỌN KHUNG GIAO DIỆN WIDGET & CÀI MODULE NGAY TRÊN TRANG CHỦ -->
+    <section class="card" id="frames-picker">
+      <div class="section-head">
+        <h2 class="section-title">🖼️ Chọn Khung Giao Diện Widget</h2>
+        <p class="section-sub">Chọn 1 khung hiển thị cho Widget màn hình chính</p>
+      </div>
+      <div class="fp-bar">
+        <input class="fp-search" id="fpSearch" type="search" placeholder="Tìm tên khung Widget (vd: shin, conan, chiikawa, luffy...)">
+        <button class="btn btn-ghost" style="width:auto;min-height:40px;padding:8px 12px" type="button" onclick="fpClearAll()">🔄 Mặc định</button>
+      </div>
+      <div id="fpSelectedBadge" style="font-size:13px;font-weight:700;color:#059669;margin-bottom:10px">Đang chọn: Mặc định (Shin-chan)</div>
+      <div class="fp-grid" id="fpGrid"><div style="color:var(--muted);font-size:13px">Đang tải danh sách khung...</div></div>
+      <div class="fp-install">
+        <div class="section-sub" style="line-height:1.5">
+          Giữ <code>khon.module</code> (Full) đang bật nếu muốn dùng AI/Photobooth. Cài bản <b>Dùng kèm Full</b>, đưa lên đầu danh sách Module trong Shadowrocket. Bản <b>Dùng độc lập</b> dành cho máy không dùng Full. Nếu Widget còn giữ ảnh cũ, thử gửi ảnh mới rồi gỡ và thêm lại Widget.
+        </div>
+        <div class="fp-row">
+          <a class="btn btn-green" id="fpAddonInstall" href="#">Dùng kèm Full (giữ AI/Photobooth)</a>
+          <button class="btn btn-ghost" style="width:auto;padding:0 14px" type="button" onclick="fpCopy('addon')">Copy link dùng kèm Full</button>
+        </div>
+        <div class="fp-row">
+          <a class="btn btn-primary" id="fpLiteInstall" href="#">Dùng độc lập (không Full)</a>
+          <button class="btn btn-ghost" style="width:auto;padding:0 14px" type="button" onclick="fpCopy('lite')">Copy link tách riêng</button>
+        </div>
+        <div id="fpToast" style="font-size:12.5px;font-weight:600;color:#059669;min-height:18px"></div>
       </div>
     </section>
 
@@ -983,6 +1029,88 @@ function renderPortalHtml(origin) {
       document.getElementById("gwDot").className = "dot err";
       document.getElementById("gwText").textContent = "Không kết nối được Backend";
     });
+
+    // Inline Widget Frame Selector logic (Single-Select)
+    let FP_ITEMS = [];
+    let fpSelectedId = "";
+    let fpSelectedUrl = "";
+    let fpSelectedName = "";
+
+    function fpGetUrls() {
+      const origin = location.origin;
+      const q = fpSelectedUrl ? "?frame=" + encodeURIComponent(fpSelectedUrl) : "";
+      return { addon: origin + "/khon-addon.module" + q, lite: origin + "/khon-lite.module" + q };
+    }
+    function fpUpdateLinks() {
+      const badge = document.getElementById("fpSelectedBadge");
+      if (badge) badge.textContent = fpSelectedName ? ("Đang chọn: " + fpSelectedName) : "Đang chọn: Mặc định (Shin-chan)";
+      const u = fpGetUrls();
+      const a1 = document.getElementById("fpAddonInstall");
+      const a2 = document.getElementById("fpLiteInstall");
+      if (a1) a1.href = "shadowrocket://install?module=" + encodeURIComponent(u.addon);
+      if (a2) a2.href = "shadowrocket://install?module=" + encodeURIComponent(u.lite);
+    }
+    function fpCopy(kind) {
+      const u = fpGetUrls()[kind];
+      navigator.clipboard?.writeText(u).then(() => {
+        document.getElementById("fpToast").textContent = "Đã sao chép: " + u;
+      }).catch(() => prompt("Sao chép link module:", u));
+    }
+    function fpFiltered() {
+      const term = (document.getElementById("fpSearch")?.value || "").trim().toLowerCase();
+      return FP_ITEMS.filter((it) => {
+        if (term && !it.name.toLowerCase().includes(term) && !it.id.toLowerCase().includes(term)) return false;
+        return true;
+      });
+    }
+    function fpRenderGrid() {
+      const grid = document.getElementById("fpGrid");
+      if (!grid) return;
+      const list = fpFiltered();
+      grid.innerHTML = "";
+      if (!list.length) {
+        grid.innerHTML = '<div style="color:var(--muted);font-size:13px">Không có khung phù hợp.</div>';
+        return;
+      }
+      list.forEach((it) => {
+        const el = document.createElement("button");
+        el.type = "button";
+        const isSel = fpSelectedId === it.id;
+        el.className = "fp-item" + (isSel ? " sel" : "");
+        el.innerHTML = '<span class="chk">' + (isSel ? "✓" : "") + '</span><img loading="lazy" alt=""><div class="nm"></div>';
+        el.querySelector("img").src = it.imageUrl;
+        el.querySelector(".nm").textContent = it.name;
+        el.onclick = () => {
+          if (fpSelectedId === it.id) {
+            fpSelectedId = "";
+            fpSelectedUrl = "";
+            fpSelectedName = "";
+          } else {
+            fpSelectedId = it.id;
+            fpSelectedUrl = it.imageUrl;
+            fpSelectedName = it.name;
+          }
+          fpUpdateLinks();
+          fpRenderGrid();
+        };
+        grid.appendChild(el);
+      });
+    }
+    function fpClearAll() {
+      fpSelectedId = "";
+      fpSelectedUrl = "";
+      fpSelectedName = "";
+      fpUpdateLinks();
+      fpRenderGrid();
+    }
+    document.getElementById("fpSearch")?.addEventListener("input", fpRenderGrid);
+    fpUpdateLinks();
+    fetch("/frames/catalog").then((r) => r.json()).then((d) => {
+      const all = Array.isArray(d && d.items) ? d.items : [];
+      FP_ITEMS = all.filter((it) => it.groupId === "group_frames");
+      if (!FP_ITEMS.length) FP_ITEMS = all;
+      fpRenderGrid();
+    }).catch(() => {});
   </script>
 </body>
 </html>`;
@@ -1597,6 +1725,185 @@ async function handleGenerateCaption(request, env = {}) {
   });
 }
 
+function renderFramesSelectorHtml() {
+  return `<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>KHON • Chọn Khung Frame Riêng</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b0f19;--card:#131a2a;--border:#26324d;--gold:#f59e0b;--green:#10b981;--text:#e2e8f0;--muted:#94a3b8}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:18px;line-height:1.5}
+    .wrap{max-width:980px;margin:8px auto;display:grid;gap:14px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 14px 36px rgba(0,0,0,.38)}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    h1{margin:0;font-size:21px;color:#fbbf24}
+    .sub{margin:6px 0 12px;color:var(--muted);font-size:13px}
+    .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+    input[type=search]{flex:1;min-width:200px;padding:10px 12px;border-radius:10px;border:1px solid #334155;background:#0b1120;color:#fff;font-size:13.5px}
+    .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+    .tab{padding:6px 11px;border-radius:999px;border:1px solid #334155;background:#0b1120;color:#cbd5e1;font-size:12px;font-weight:600;cursor:pointer}
+    .tab.active{background:rgba(245,158,11,.18);border-color:var(--gold);color:#fbbf24}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px;max-height:54vh;overflow-y:auto;padding-right:4px}
+    .item{position:relative;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:#0b1120;border:2px solid #1e293b;cursor:pointer;text-align:center;color:inherit;transition:.15s}
+    .item.sel{border-color:var(--green);background:rgba(16,185,129,.1)}
+    .item img{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:8px;background:#070b14}
+    .item .nm{font-size:11.5px;font-weight:600;color:#e2e8f0;line-height:1.25;word-break:break-word}
+    .item .chk{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:6px;background:rgba(15,23,42,.85);border:1px solid #475569;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff}
+    .item.sel .chk{background:var(--green);border-color:var(--green);color:#052e16}
+    .mod-box{background:#0b1120;border:1px solid #1e293b;border-radius:14px;padding:14px;display:grid;gap:10px}
+    .btn-row{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none}
+    .btn-green{background:#047857;border-color:#10b981;color:#fff}
+    .btn-gold{background:linear-gradient(135deg,#f59e0b,#d97706);border-color:transparent;color:#0b0f19}
+    .note{font-size:12.5px;color:#94a3b8;line-height:1.5}
+    .toast{font-size:12.5px;color:#6ee7b7;min-height:18px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="top">
+        <h1>🖼️ Chọn Khung Frame Riêng</h1>
+        <a class="btn" href="/">⬅️ Trang chủ</a>
+      </div>
+      <p class="sub">Tích chọn các khung 1 ảnh yêu thích để tạo module riêng gọn nhẹ (không ảnh hưởng Photobooth, AI, Quote của bản Full).</p>
+      <div class="bar">
+        <input id="q" type="search" placeholder="Tìm tên khung (ví dụ: shin, conan, gojo, chiikawa...)">
+        <button class="btn" type="button" onclick="selectVisible(true)">✅ Chọn đang hiện</button>
+        <button class="btn" type="button" onclick="clearAll()">🧹 Bỏ chọn (<span id="cnt">0</span>)</button>
+      </div>
+      <div class="tabs" id="tabs"></div>
+      <div class="grid" id="grid"><div style="color:#94a3b8;font-size:13px">Đang tải danh sách khung...</div></div>
+    </div>
+
+    <div class="card">
+      <div class="mod-box">
+        <div class="note">
+          <b>Hướng dẫn cài nhanh:</b> Giữ <code>khon.module</code> (Full) đang bật nếu muốn dùng AI/Photobooth. Cài bản <b>Dùng kèm Full</b> và đưa lên đầu danh sách Module trong Shadowrocket. Bản <b>Dùng độc lập</b> dành cho máy không dùng Full hoặc Shadowrocket bản cũ.
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-green" id="btnAddonInstall" href="#">Dùng kèm Full (giữ AI/Photobooth)</a>
+          <button class="btn" type="button" onclick="copyUrl('addon')">Copy link dùng kèm Full</button>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-gold" id="btnLiteInstall" href="#">Dùng độc lập (không Full)</a>
+          <button class="btn" type="button" onclick="copyUrl('lite')">Copy link tách riêng</button>
+        </div>
+        <div class="toast" id="toast"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    let ALL_ITEMS = [];
+    let activeGroup = "all";
+    const selected = new Set();
+
+    function getModuleUrls() {
+      const origin = location.origin;
+      const ids = Array.from(selected).join(",");
+      const q = ids ? "?frames=" + encodeURIComponent(ids) : "";
+      return {
+        addon: origin + "/khon-addon.module" + q,
+        lite: origin + "/khon-lite.module" + q
+      };
+    }
+
+    function updateLinks() {
+      document.getElementById("cnt").textContent = String(selected.size);
+      const urls = getModuleUrls();
+      document.getElementById("btnAddonInstall").href = "shadowrocket://add/" + encodeURIComponent(urls.addon);
+      document.getElementById("btnLiteInstall").href = "shadowrocket://add/" + encodeURIComponent(urls.lite);
+    }
+
+    function copyUrl(kind) {
+      const urls = getModuleUrls();
+      const u = kind === "addon" ? urls.addon : urls.lite;
+      navigator.clipboard?.writeText(u).then(() => {
+        document.getElementById("toast").textContent = "Đã sao chép link: " + u;
+      }).catch(() => {
+        prompt("Sao chép link module:", u);
+      });
+    }
+
+    function filteredItems() {
+      const term = (document.getElementById("q").value || "").trim().toLowerCase();
+      return ALL_ITEMS.filter((it) => {
+        if (activeGroup !== "all" && it.groupId !== activeGroup) return false;
+        if (term && !it.name.toLowerCase().includes(term) && !it.id.toLowerCase().includes(term)) return false;
+        return true;
+      });
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("grid");
+      const list = filteredItems();
+      grid.innerHTML = "";
+      if (!list.length) {
+        grid.innerHTML = '<div style="color:#94a3b8;font-size:13px">Không có khung phù hợp.</div>';
+        return;
+      }
+      list.forEach((it) => {
+        const el = document.createElement("button");
+        el.type = "button";
+        const isSel = selected.has(it.id);
+        el.className = "item" + (isSel ? " sel" : "");
+        el.innerHTML = '<span class="chk">' + (isSel ? "✓" : "") + '</span><img loading="lazy" alt=""><div class="nm"></div>';
+        el.querySelector("img").src = it.imageUrl;
+        el.querySelector(".nm").textContent = it.name;
+        el.onclick = () => {
+          if (selected.has(it.id)) selected.delete(it.id);
+          else selected.add(it.id);
+          updateLinks();
+          renderGrid();
+        };
+        grid.appendChild(el);
+      });
+    }
+
+    function selectVisible(on) {
+      filteredItems().forEach((it) => { if (on) selected.add(it.id); });
+      updateLinks();
+      renderGrid();
+    }
+
+    function clearAll() {
+      selected.clear();
+      updateLinks();
+      renderGrid();
+    }
+
+    function renderTabs(groups) {
+      const tabs = document.getElementById("tabs");
+      tabs.innerHTML = "";
+      [{ id: "all", title: "Tất cả (" + ALL_ITEMS.length + ")" }, ...groups].forEach((g) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "tab" + (activeGroup === g.id ? " active" : "");
+        b.textContent = g.title;
+        b.onclick = () => { activeGroup = g.id; renderTabs(groups); renderGrid(); };
+        tabs.appendChild(b);
+      });
+    }
+
+    document.getElementById("q").addEventListener("input", renderGrid);
+    updateLinks();
+
+    fetch("/frames/catalog").then((r) => r.json()).then((d) => {
+      ALL_ITEMS = Array.isArray(d && d.items) ? d.items : [];
+      const groups = Array.isArray(d && d.groups) ? d.groups : [];
+      renderTabs(groups);
+      renderGrid();
+    }).catch(() => {
+      document.getElementById("grid").innerHTML = '<div style="color:#fca5a5;font-size:13px">Không tải được danh sách khung.</div>';
+    });
+  </script>
+</body>
+</html>`;
+}
+
 function renderIdolSelfieHtml() {
   return `<!doctype html>
 <html lang="vi">
@@ -2069,6 +2376,163 @@ export default {
       return new Response(JSON.stringify({ ok: true, lastCaptionShape: shapeData }), {
         status: 200,
         headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+      });
+    }
+
+    if (path === "/frames" && (request.method === "GET" || request.method === "HEAD")) {
+      return new Response(request.method === "HEAD" ? null : renderFramesSelectorHtml(), {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+      });
+    }
+
+    if (path === "/frames/catalog" && request.method === "GET") {
+      try {
+        const [fgRes, gfRes] = await Promise.all([
+          fetch("https://raw.githubusercontent.com/khonahihi/khon168/main/js/forceGold.js", {
+            cf: { cacheTtl: 180, cacheEverything: true },
+          }),
+          fetch("https://api.github.com/repos/khonahihi/khon168/contents/images/group_frames", {
+            headers: { "User-Agent": "khon168-worker", Accept: "application/vnd.github+json" },
+            cf: { cacheTtl: 180, cacheEverything: true },
+          }).catch(() => null),
+        ]);
+        const fgText = fgRes.ok ? await fgRes.text() : "";
+        const itemMap = new Map();
+        const defRe = /makePhotoboothFilter\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*"(https:\/\/[^"]+)"/g;
+        let m;
+        while ((m = defRe.exec(fgText)) !== null) {
+          itemMap.set(m[1], { id: m[1], name: m[2], imageUrl: m[3] });
+        }
+        const targetGroups = [
+          { id: "group_frames", title: "Khung Xinh Hết Cứu 🎀" },
+          { id: "group_single_frame", title: "Khung Viền Hot Trend 🖼️" },
+          { id: "group_trend_comment_tiktok", title: "Cư Dân Mạng Nói Gì 💬" },
+          { id: "group_trend", title: "Trend Hot 🔥" },
+        ];
+        const items = [];
+        const seen = new Set();
+        for (const tg of targetGroups) {
+          const gRe = new RegExp(`id:\\s*"${tg.id}"[\\s\\S]*?filter_ids:\\s*\\[([^\\]]*)\\]`);
+          const gm = fgText.match(gRe);
+          if (!gm) continue;
+          const idRe = /"([^"]+)"/g;
+          let im;
+          while ((im = idRe.exec(gm[1])) !== null) {
+            const fid = im[1];
+            if (seen.has(fid)) continue;
+            const info = itemMap.get(fid);
+            if (!info) continue;
+            if (/^pb_khung[234]_/.test(fid)) continue;
+            seen.add(fid);
+            items.push({ ...info, groupId: tg.id });
+          }
+        }
+        if (gfRes && gfRes.ok) {
+          const gfFiles = await gfRes.json().catch(() => null);
+          if (Array.isArray(gfFiles)) {
+            for (const f of gfFiles) {
+              const fname = String(f?.name || "");
+              if (!fname.endsWith(".png")) continue;
+              const fid = fname.slice(0, -4);
+              if (seen.has(fid)) continue;
+              seen.add(fid);
+              const nice = fid
+                .replace(/^(?:pb_khung1_|frame_)/, "")
+                .replace(/-[0-9a-f]{6,10}$/i, "")
+                .replace(/_/g, " ")
+                .replace(/\b\w/g, (c) => c.toUpperCase());
+              items.push({
+                id: fid,
+                name: nice || fid,
+                imageUrl: f.download_url || `${GITHUB_RAW_BASE}/images/group_frames/${encodeURIComponent(fname)}`,
+                groupId: "group_frames",
+              });
+            }
+          }
+        }
+        return new Response(JSON.stringify({ ok: true, count: items.length, groups: targetGroups, items }), {
+          status: 200,
+          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=180" },
+        });
+      } catch (err) {
+        return jsonError(502, "frames_catalog_error", String(err?.message || err || "Không đọc được danh sách khung."));
+      }
+    }
+
+    if (path === "/js/khonAddon.js" && (request.method === "GET" || request.method === "HEAD")) {
+      const frameParam = (url.searchParams.get("frame") || url.searchParams.get("frames") || "").trim();
+      const jsBody = `(function(){try{if(typeof $persistentStore!=="undefined"){$persistentStore.write(${JSON.stringify(frameParam)},"khon_widget_frame_url");}}catch(e){}$done({});})();`;
+      return new Response(request.method === "HEAD" ? null : jsBody, {
+        status: 200,
+        headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-store" },
+      });
+    }
+
+    if (path === "/khon-addon.module" && (request.method === "GET" || request.method === "HEAD")) {
+      const frameParam = (url.searchParams.get("frame") || url.searchParams.get("frames") || "").trim();
+      const origin = (env.GATEWAY_ORIGIN || url.origin).replace(/\/+$/, "");
+      const scriptUrl = frameParam
+        ? `${origin}/js/khonAddon.js?frame=${encodeURIComponent(frameParam)}`
+        : `${origin}/js/khonAddon.js`;
+      const mod = [
+        "#!name=Khon Khung Widget (Addon)",
+        "#!desc=Dùng kèm khon.module Full: đổi khung giao diện Widget mà vẫn giữ nguyên AI, Photobooth & Quote. Đưa lên đầu danh sách Module.",
+        "#!author=Khon",
+        "",
+        "[MITM]",
+        "hostname = %APPEND% firebaseremoteconfig.googleapis.com",
+        "",
+        "[Script]",
+        `khon_frames_addon = type=http-request,pattern=^https:\\/\\/firebaseremoteconfig\\.googleapis\\.com\\/.+,script-path=${scriptUrl},requires-body=false,timeout=15`,
+        "",
+      ].join("\n");
+      return new Response(request.method === "HEAD" ? null : mod, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Content-Disposition": 'inline; filename="khon-addon.module"',
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    if (path === "/khon-lite.module" && (request.method === "GET" || request.method === "HEAD")) {
+      const frameParam = (url.searchParams.get("frame") || url.searchParams.get("frames") || "").trim();
+      const origin = (env.GATEWAY_ORIGIN || url.origin).replace(/\/+$/, "");
+      const scriptUrl = frameParam
+        ? `${origin}/js/khonAddon.js?frame=${encodeURIComponent(frameParam)}`
+        : `${origin}/js/khonAddon.js`;
+      const mod = [
+        "#!name=Khon Khung & Caption (Lite)",
+        "#!desc=Dùng độc lập: Khung 1 ảnh tự chọn + Custom Captions + Lốc két gôn (không dùng AI/Photobooth).",
+        "#!author=Khon",
+        "",
+        "[General]",
+        "force-http-engine-hosts = %APPEND% firebaseremoteconfig.googleapis.com:443, api.revenuecat.com:443, api.rc-backup.com:443",
+        "",
+        "[MITM]",
+        "hostname = %APPEND% firebaseremoteconfig.googleapis.com, api.revenuecat.com, api.rc-backup.com",
+        "",
+        "[Script]",
+        `khon_frames_addon = type=http-request,pattern=^https:\\/\\/firebaseremoteconfig\\.googleapis\\.com\\/.+,script-path=${scriptUrl},requires-body=false,timeout=15`,
+        "revenuecat = type=http-response,pattern=^https:\\/\\/api\\.(revenuecat|rc-backup)\\.com\\/.+\\/(receipts|subscribers\\/[^/?]+)(?:\\?.*)?$,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/revenuecat_multi.js,requires-body=true,max-size=-1,timeout=60",
+        "deleteHeader = type=http-request,pattern=^https:\\/\\/(api\\.revenuecat\\.com|api\\.rc-backup\\.com|firebaseremoteconfig\\.googleapis\\.com)\\/.+,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/header.js,timeout=60",
+        "locket_rc = type=http-response,pattern=^https:\\/\\/firebaseremoteconfig\\.googleapis\\.com\\/.+,script-path=https://raw.githubusercontent.com/khonahihi/khon168/main/js/forceGold.js,requires-body=true,max-size=-1,timeout=60",
+        "",
+        "[Header Rewrite]",
+        "http-request ^https?:\\/\\/api\\.(revenuecat|rc-backup)\\.com\\/.+\\/(receipts$|subscribers(\\/.*)?\\/?) header-del If-None-Match",
+        "http-request ^https?:\\/\\/firebaseremoteconfig\\.googleapis\\.com\\/.+ header-del If-None-Match",
+        "http-request ^https?:\\/\\/firebaseremoteconfig\\.googleapis\\.com\\/.+ header-del X-Goog-If-None-Match",
+        "",
+      ].join("\n");
+      return new Response(request.method === "HEAD" ? null : mod, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Content-Disposition": 'inline; filename="khon-lite.module"',
+          "Cache-Control": "no-store",
+        },
       });
     }
 

@@ -81,7 +81,7 @@ SESSION_TTL = _int_env("SESSION_TTL_SECONDS", 900, 60, 86400)
 
 LOCAL_RATE_LIMIT = _int_env("LOCAL_RATE_LIMIT_PER_MINUTE", 60, 1, 2000)
 AI_RATE_LIMIT = _int_env("AI_RATE_LIMIT_PER_MINUTE", 10, 1, 120)
-DAILY_AI_LIMIT = _int_env("DAILY_AI_LIMIT_PER_DEVICE", 15, 0, 10000)
+DAILY_AI_LIMIT = _int_env("DAILY_AI_LIMIT_PER_DEVICE", 3, 0, 10000)
 DAILY_PHOTOBOOTH_LIMIT = _int_env("DAILY_PHOTOBOOTH_LIMIT_PER_DEVICE", 10, 0, 10000)
 
 
@@ -403,7 +403,7 @@ app = FastAPI(
 
 def _err(status: int, code: str, message: str):
     if status >= 400:
-        log.info("error status=%s code=%s", status, code)
+        log.info("error status=%s code=%s msg=%s", status, code, str(message or "")[:280])
     return JSONResponse(
         {"error": {"code": code, "message": message}},
         status_code=status,
@@ -811,7 +811,10 @@ async def serve_idol_thumbnail(filename: str):
         return _err(404, "not_found", "Không tìm thấy thumbnail idol.")
     path = (DEFAULT_TEMPLATE_DIR / safe_name).resolve()
     if not path.is_file():
-        return _err(404, "not_found", "Không tìm thấy thumbnail idol.")
+        found = next((p.resolve() for p in DEFAULT_TEMPLATE_DIR.rglob(safe_name) if p.is_file()), None)
+        if found is None or not found.is_relative_to(DEFAULT_TEMPLATE_DIR):
+            return _err(404, "not_found", "Không tìm thấy thumbnail idol.")
+        path = found
     return Response(
         content=path.read_bytes(),
         media_type="image/png",
@@ -1482,6 +1485,7 @@ async def locket_generate_filtered_image(request: Request):
         is_photobooth_tpl = preset_id not in AI_PRESETS and (
             preset_id.startswith(("pb_", "cmt_", "trend_"))
             or (DEFAULT_TEMPLATE_DIR / f"{preset_id}.png").is_file()
+            or any(DEFAULT_TEMPLATE_DIR.rglob(f"{preset_id}.png"))
         )
         if preset_id in AI_PRESETS or preset_id.startswith("ai_") or (
             prompt_text and not is_photobooth_tpl

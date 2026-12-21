@@ -219,14 +219,14 @@ AI_PRESETS: dict[str, dict] = {
         "prompt": "Show the person in the photo with the exact same pose, expression, and background, wearing cute fluffy pastel bunny ears headband.",
     },
     "ai_cr7_portugal": {
-        "name": "CR7 Bồ Đào Nha 2026",
+        "name": "CR7 Bồ Đào Nha",
         "group": "khon_boi",
         "reference_image": "ai_cr7_portugal.png",
         "prompt": (
             "Virtual try-on edit: Keep the exact camera framing, crop, head size, body scale, pose, face, facial expression, "
             "hairstyle, skin tone, natural arms, lighting, and exact original background from the first image. "
             "Do NOT zoom out, do NOT shrink the person, and do NOT generate legs, shorts, or shoes that are not in the first image. "
-            "Replace ONLY the visible upper-body shirt with a crimson-red short-sleeve Portugal football jersey from the reference image: "
+            "Replace ONLY the visible upper-body shirt with a crimson-red short-sleeve Portugal World Cup football jersey from the reference image: "
             "subtle horizontal wavy pattern, teal-green V-neck collar and sleeve cuff trim, small white sportswear logo on the right chest, "
             "national crest on the left chest, white number 7 centered on the chest, and a blue captain armband on the left sleeve. "
             "Match natural fabric folds and shadows to the first image."
@@ -240,7 +240,7 @@ AI_PRESETS: dict[str, dict] = {
             "Virtual try-on edit: Keep the exact camera framing, crop, head size, body scale, pose, face, facial expression, "
             "hairstyle, skin tone, natural arms without adding tattoos, lighting, and exact original background from the first image. "
             "Do NOT zoom out, do NOT shrink the person, and do NOT generate legs, shorts, or shoes that are not in the first image. "
-            "Replace ONLY the visible upper-body shirt with a white and sky-blue vertical striped Argentina football jersey from the reference image: "
+            "Replace ONLY the visible upper-body shirt with a white and sky-blue vertical striped Argentina World Cup football jersey from the reference image: "
             "dark navy collar, sleeve trim, and shoulder stripes, gold sportswear logo on the right chest, gold champions shield centered above a dark navy number 10, "
             "and gold crest with 3 stars on the left chest. Match natural fabric folds and lighting to the first image."
         ),
@@ -253,9 +253,48 @@ AI_PRESETS: dict[str, dict] = {
             "Virtual try-on edit: Keep the exact camera framing, crop, head size, body scale, pose, face, facial expression, "
             "hairstyle, skin tone, natural arms without adding tattoos, lighting, and exact original background from the first image. "
             "Do NOT zoom out, do NOT shrink the person, and do NOT generate legs, shorts, or shoes that are not in the first image. "
-            "Replace ONLY the visible upper-body shirt with a bright canary-yellow Brazil football jersey from the reference image: "
+            "Replace ONLY the visible upper-body shirt with a bright canary-yellow Brazil World Cup football jersey from the reference image: "
             "teal-blue collar and sleeve trim, teal sportswear swoosh on the right chest, national crest with 5 stars on the left chest, "
             "and royal-blue number 10 centered on the chest. Match natural fabric folds and lighting to the first image."
+        ),
+    },
+    "ai_barcelona": {
+        "name": "Barcelona",
+        "group": "khon_boi",
+        "reference_image": "ai_barcelona.png",
+        "prompt": (
+            "Virtual try-on edit: Keep the exact camera framing, crop, head size, body scale, pose, face, facial expression, "
+            "hairstyle, skin tone, natural arms, lighting, and exact original background from the first image. "
+            "Do NOT zoom out, do NOT shrink the person, and do NOT generate legs, shorts, or shoes that are not in the first image. "
+            "Replace ONLY the visible upper-body shirt with the current season FC Barcelona home football jersey from the reference image: "
+            "deep blaugrana blue and garnet red design, club crest on the left chest, sportswear logo on the right chest, and sponsor print across the front. "
+            "Match natural fabric folds and lighting to the first image."
+        ),
+    },
+    "ai_real_madrid": {
+        "name": "Real Madrid",
+        "group": "khon_boi",
+        "reference_image": "ai_real_madrid.png",
+        "prompt": (
+            "Virtual try-on edit: Keep the exact camera framing, crop, head size, body scale, pose, face, facial expression, "
+            "hairstyle, skin tone, natural arms, lighting, and exact original background from the first image. "
+            "Do NOT zoom out, do NOT shrink the person, and do NOT generate legs, shorts, or shoes that are not in the first image. "
+            "Replace ONLY the visible upper-body shirt with the current season Real Madrid home football jersey from the reference image: "
+            "clean crisp white jersey with dark/gold trim and shoulder stripes, club crest on the left chest, sportswear logo on the right chest, and front sponsor print. "
+            "Match natural fabric folds and lighting to the first image."
+        ),
+    },
+    "ai_man_united": {
+        "name": "Man United",
+        "group": "khon_boi",
+        "reference_image": "ai_man_united.png",
+        "prompt": (
+            "Virtual try-on edit: Keep the exact camera framing, crop, head size, body scale, pose, face, facial expression, "
+            "hairstyle, skin tone, natural arms, lighting, and exact original background from the first image. "
+            "Do NOT zoom out, do NOT shrink the person, and do NOT generate legs, shorts, or shoes that are not in the first image. "
+            "Replace ONLY the visible upper-body shirt with the current season Manchester United home football jersey from the reference image: "
+            "classic vibrant red jersey with black/white collar and shoulder stripes, club crest on the left chest, sportswear logo on the right chest, and front sponsor print. "
+            "Match natural fabric folds and lighting to the first image."
         ),
     },
 }
@@ -311,13 +350,16 @@ def list_photobooth_presets(template_dir: Path | None = None) -> list[dict]:
     if not root.is_dir():
         return []
     items: list[dict] = []
-    for p in sorted(root.glob("*.png")):
+    seen: set[str] = set()
+    for p in sorted(root.rglob("*.png")):
         pid = p.stem
-        if pid.startswith(("pb_khung", "cmt_", "trend_")):
+        if pid.startswith(("pb_khung", "cmt_", "trend_")) and pid not in seen:
+            seen.add(pid)
+            rel = p.relative_to(root).as_posix()
             items.append(
                 {
                     "id": pid,
-                    "file": p.name,
+                    "file": rel,
                     "slotCount": infer_slot_count(pid),
                     "processing": "photobooth",
                 }
@@ -334,7 +376,8 @@ def build_unified_catalog(template_dir: Path | None = None, *, ai_providers: lis
             "name": meta["name"],
             "group": meta["group"],
             "processing": "ai",
-            "hasIcon": ((template_dir or DEFAULT_TEMPLATE_DIR) / f"{aid}.png").is_file(),
+            "hasIcon": ((template_dir or DEFAULT_TEMPLATE_DIR) / f"{aid}.png").is_file()
+            or any((template_dir or DEFAULT_TEMPLATE_DIR).rglob(f"{aid}.png")),
         }
         for aid, meta in AI_PRESETS.items()
     ]

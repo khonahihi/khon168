@@ -233,10 +233,13 @@ def _load_preset(preset_id: str, *, manifest_path=None, template_dir=None) -> Pr
     try:
         preset = _load_from_manifest(preset_id, manifest_file, manifest_file.parent)
         if preset is None:
-            # Tìm trực tiếp file <preset_id>.png trong thư mục images/ của KHON168
+            # Tìm trực tiếp trong images/ hoặc trong các thư mục con group_* của KHON168
             candidate = (tpl_root / f"{preset_id}.png").resolve()
             if not candidate.is_relative_to(tpl_root) or not candidate.is_file():
-                _fail(400, "unknown_preset", f"Không tìm thấy template cho presetId '{preset_id}'.")
+                found = next((p.resolve() for p in tpl_root.rglob(f"{preset_id}.png") if p.is_file()), None)
+                if found is None or not found.is_relative_to(tpl_root):
+                    _fail(400, "unknown_preset", f"Không tìm thấy template cho presetId '{preset_id}'.")
+                candidate = found
             expected_count = infer_slot_count(preset_id)
             size, slots, full_canvas = _detect_slots_from_overlay(candidate, expected_count)
             preset = Preset(

@@ -47,13 +47,23 @@ IDOL_SELFIE_PRESETS: dict[str, dict] = {
 }
 
 
+def _find_idol_asset(root: Path, filename: str) -> Path | None:
+    direct = (root / filename).resolve()
+    if direct.is_relative_to(root) and direct.is_file():
+        return direct
+    for p in root.rglob(Path(filename).name):
+        rp = p.resolve()
+        if rp.is_relative_to(root) and rp.is_file():
+            return rp
+    return None
+
+
 def list_idol_selfie_presets(template_dir: Path | None = None) -> list[dict]:
     """Trả về danh sách preset Idol Selfie có file PNG hợp lệ trong thư mục images/."""
     root = Path(template_dir).resolve() if template_dir else DEFAULT_TEMPLATE_DIR
     items: list[dict] = []
     for pid, meta in IDOL_SELFIE_PRESETS.items():
-        png_path = root / meta["file"]
-        if png_path.is_file():
+        if _find_idol_asset(root, meta["file"]) is not None:
             items.append({**meta, "available": True})
     return items
 
@@ -155,8 +165,8 @@ def render_idol_selfie(
         raise IdolSelfieError(404, "idol_not_found", f"Không tìm thấy mẫu idol '{preset_id}'.")
 
     root = Path(template_dir).resolve() if template_dir else DEFAULT_TEMPLATE_DIR
-    idol_path = (root / meta["file"]).resolve()
-    if not idol_path.is_file():
+    idol_path = _find_idol_asset(root, meta["file"])
+    if idol_path is None:
         raise IdolSelfieError(404, "idol_asset_missing", f"Thiếu file ảnh idol '{meta['file']}'.")
 
     try:
