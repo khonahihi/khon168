@@ -277,11 +277,29 @@ def render_idol_selfie(
     idol_layer.paste(idol_final, (px, py), idol_final)
     canvas = Image.alpha_composite(canvas, idol_layer)
 
-    # Đưa phần đầu & vai người dùng lên trước vai trong của idol (giống ảnh selfie thật 2 người đứng cạnh nhau)
+    # Đưa phần đầu & vai người dùng lên trước vai trong của idol, nhưng tuyệt đối không che vùng đầu/mặt idol
     if user_face is not None:
         user_bgr = cv2.cvtColor(user_np, cv2.COLOR_RGB2BGR)
         user_fg_alpha = _extract_user_foreground_alpha(user_bgr, user_face)
         if user_fg_alpha is not None:
+            ufx, ufy, ufw, ufh = user_face
+            # Chỉ giữ phần vai/ngực người dùng phía dưới cằm để đè lên vai idol; không cho mảng nền tối phía trên che mặt idol
+            shoulder_y = min(uh, int(round(ufy + ufh * 1.02)))
+            if side == "right":
+                cut_x = max(0, int(round(ufx + ufw * 1.05)))
+                user_fg_alpha[:shoulder_y, cut_x:, :] = 0.0
+            else:
+                cut_x = min(uw, int(round(ufx - ufw * 0.05)))
+                user_fg_alpha[:shoulder_y, :cut_x, :] = 0.0
+            if idol_face is not None:
+                ifx, ify, ifw, ifh = idol_face
+                sc = target_h / float(max(1, ih))
+                ix1 = max(0, int(round(px + ifx * sc - ifw * sc * 0.25)))
+                iy1 = max(0, int(round(py + ify * sc - ifh * sc * 0.45)))
+                ix2 = min(uw, int(round(px + (ifx + ifw) * sc + ifw * sc * 0.25)))
+                iy2 = min(uh, int(round(py + (ify + ifh) * sc + ifh * sc * 0.15)))
+                if ix2 > ix1 and iy2 > iy1:
+                    user_fg_alpha[iy1:iy2, ix1:ix2, :] = 0.0
             comp_rgb = np.array(canvas.convert("RGB"), dtype=np.float32)
             blended_rgb = user_np.astype(np.float32) * user_fg_alpha + comp_rgb * (1.0 - user_fg_alpha)
             canvas = Image.fromarray(np.clip(blended_rgb, 0, 255).astype(np.uint8), mode="RGB").convert("RGBA")

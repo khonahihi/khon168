@@ -455,9 +455,7 @@ def edit_image_with_ai(
         except ProviderError as exc:
             last_err = exc
             errors.append(str(exc))
-            if exc.code == "generation_blocked":
-                break
 
-    if last_err is not None and last_err.code != "generation_blocked" and len(errors) > 1:
+    if last_err is not None and len(errors) > 1:
         raise ProviderError(last_err.code, " | ".join(errors)[:900])
     raise last_err or ProviderError("provider_unavailable", "Không có provider AI khả dụng.")

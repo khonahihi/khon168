@@ -558,54 +558,84 @@ def fx_weekday_depth(img: np.ndarray, label: str | None = None) -> np.ndarray:
     base_rgba = Image.fromarray(rgb).convert("RGBA")
     bg_with_text = np.array(Image.alpha_composite(base_rgba, overlay).convert("RGB"), dtype=np.float32)
 
-    # Tách chủ thể tiền cảnh bằng OpenCV Saliency/Edges + GrabCut để bám đúng viền vật thể, tránh lem nền phẳng
+    # Tách chủ thể tiền cảnh bằng OpenCV: ưu tiên neo khuôn mặt (nếu có) + tương phản màu Lab so với viền nền
     scale = min(1.0, 320.0 / max(h, w))
     sw, sh = max(32, int(w * scale)), max(32, int(h * scale))
     small = cv2.resize(img, (sw, sh), interpolation=cv2.INTER_AREA)
     gray_s = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
-    edges = cv2.Canny(gray_s, 50, 140)
-    edge_band = cv2.dilate(edges, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)), iterations=1)
-    top_med = np.median(small[: max(2, int(sh * 0.12))], axis=(0, 1)).astype(np.float32)
-    color_diff = np.linalg.norm(small.astype(np.float32) - top_med, axis=2)
+    lab_s = cv2.cvtColor(small, cv2.COLOR_BGR2LAB).astype(np.float32)
+
+    border_pixels = np.concatenate(
+        [
+            lab_s[: max(2, int(sh * 0.10)), :, :].reshape(-1, 3),
+            lab_s[:, : max(2, int(sw * 0.08)), :].reshape(-1, 3),
+            lab_s[:, max(sw - 2, int(sw * 0.92)) :, :].reshape(-1, 3),
+        ],
+        axis=0,
+    )
+    bg_med = np.median(border_pixels, axis=0)
+    lab_diff = np.linalg.norm(lab_s - bg_med, axis=2)
+    edges = cv2.Canny(gray_s, 55, 150)
+    edge_band = cv2.dilate(edges, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)), iterations=1)
 
     mask = np.full((sh, sw), cv2.GC_PR_BGD, np.uint8)
-    mask[: max(2, int(sh * 0.08)), :] = cv2.GC_BGD
-    mask[:, : max(2, int(sw * 0.08))] = cv2.GC_BGD
-    mask[:, max(sw - 2, int(sw * 0.92)) :] = cv2.GC_BGD
-    # Vùng chữ phía trên nếu phẳng (ít cạnh và gần màu nền trên) -> ép là nền để không lem lên chữ
-    upper_flat = np.zeros((sh, sw), dtype=bool)
-    upper_flat[: int(sh * 0.36), :] = True
-    upper_flat &= (color_diff < 26.0) & (edge_band == 0)
-    mask[upper_flat] = cv2.GC_BGD
+    mask[: max(2, int(sh * 0.07)), :] = cv2.GC_BGD
+    mask[:, : max(2, int(sw * 0.07))] = cv2.GC_BGD
+    mask[:, max(sw - 2, int(sw * 0.93)) :] = cv2.GC_BGD
 
-    # Vùng trung tâm-dưới có cạnh hoặc khác biệt màu rõ rệt -> tiền cảnh tiềm năng
-    center_box = np.zeros((sh, sw), dtype=bool)
-    center_box[int(sh * 0.24) : int(sh * 0.92), int(sw * 0.20) : int(sw * 0.80)] = True
-    center_fg = center_box & ((color_diff >= 22.0) | (edge_band > 0))
-    if int(np.count_nonzero(center_fg)) >= int(sw * sh * 0.03):
-        mask[center_fg] = cv2.GC_PR_FGD
-    else:
-        mask[int(sh * 0.24) : int(sh * 0.90), int(sw * 0.22) : int(sw * 0.78)] = cv2.GC_PR_FGD
+    has_face = False
+    try:
+        cas = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+        if not cas.empty():
+            faces = cas.detectMultiScale(gray_s, 1.1, 4, minSize=(max(16, sw // 10), max(16, sh // 10)))
+            if len(faces) > 0:
+                fx, fy, fw, fh = [int(v) for v in max(faces, key=lambda f: int(f[2]) * int(f[3]))]
+                has_face = True
+                mask[max(0, fy) : min(sh, fy + fh), max(0, fx) : min(sw, fx + fw)] = cv2.GC_FGD
+                mask[max(0, fy + fh // 2) : sh, max(0, fx - fw // 2) : min(sw, fx + int(fw * 1.5))] = cv2.GC_PR_FGD
+    except Exception:
+        has_face = False
+
+    if not has_face:
+        upper_flat = np.zeros((sh, sw), dtype=bool)
+        upper_flat[: int(sh * 0.34), :] = True
+        upper_flat &= (lab_diff < 22.0) & (edge_band == 0)
+        mask[upper_flat] = cv2.GC_BGD
+
+        core_box = np.zeros((sh, sw), dtype=bool)
+        core_box[int(sh * 0.34) : int(sh * 0.92), int(sw * 0.26) : int(sw * 0.74)] = True
+        core_fg = core_box & ((lab_diff >= 18.0) | (edge_band > 0))
+        if int(np.count_nonzero(core_fg)) >= int(sw * sh * 0.03):
+            mask[core_fg] = cv2.GC_PR_FGD
+        else:
+            mask[int(sh * 0.34) : int(sh * 0.90), int(sw * 0.28) : int(sw * 0.72)] = cv2.GC_PR_FGD
+
     bg_model = np.zeros((1, 65), np.float64)
     fg_model = np.zeros((1, 65), np.float64)
     fg_alpha = None
     try:
-        cv2.grabCut(small, mask, None, bg_model, fg_model, 3, cv2.GC_INIT_WITH_MASK)
+        cv2.grabCut(small, mask, None, bg_model, fg_model, 5, cv2.GC_INIT_WITH_MASK)
         fg_bin = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
-        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
-        fg_bin = cv2.morphologyEx(fg_bin, cv2.MORPH_OPEN, kernel)
-        fg_bin = cv2.morphologyEx(fg_bin, cv2.MORPH_CLOSE, kernel)
+        k_open = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+        k_close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+        fg_bin = cv2.morphologyEx(fg_bin, cv2.MORPH_OPEN, k_open)
+        fg_bin = cv2.morphologyEx(fg_bin, cv2.MORPH_CLOSE, k_close)
 
-        # Chỉ giữ các khối tiền cảnh đủ lớn và có chân ở nửa dưới/giữa khung hình
+        # Chỉ giữ 1 khối tiền cảnh chính lớn nhất có chân ở nửa dưới khung hình
         num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(fg_bin, connectivity=8)
         filtered = np.zeros_like(fg_bin)
         min_area = int(sw * sh * 0.04)
+        best_lbl = 0
+        best_area = 0
         for lbl in range(1, num_labels):
             area = int(stats[lbl, cv2.CC_STAT_AREA])
             top = int(stats[lbl, cv2.CC_STAT_TOP])
             height = int(stats[lbl, cv2.CC_STAT_HEIGHT])
-            if area >= min_area and (top + height) >= int(sh * 0.50):
-                filtered[labels == lbl] = 255
+            if area >= min_area and (top + height) >= int(sh * 0.50) and area > best_area:
+                best_area = area
+                best_lbl = lbl
+        if best_lbl > 0:
+            filtered[labels == best_lbl] = 255
 
         fg_ratio = float(np.count_nonzero(filtered)) / float(filtered.size)
         if 0.05 <= fg_ratio <= 0.72:
@@ -620,8 +650,7 @@ def fx_weekday_depth(img: np.ndarray, label: str | None = None) -> np.ndarray:
                 else 0.0
             )
             if overlap_ratio <= 0.35:
-                fg_eroded = cv2.erode(fg_full, np.ones((3, 3), np.uint8), iterations=1)
-                fg_smooth = cv2.GaussianBlur(fg_eroded, (0, 0), max(0.8, w / 640.0))
+                fg_smooth = cv2.GaussianBlur(fg_full, (0, 0), max(0.8, w / 640.0))
                 fg_alpha = (fg_smooth / 255.0)[..., None]
     except Exception:
         fg_alpha = None
